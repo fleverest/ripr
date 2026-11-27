@@ -11,7 +11,9 @@ NULL
 #' in the standard simplex. Use [simplex_region()] when the vertices are
 #' affinely independent. [cells()] triangulates a polytope into simplices,
 #' which is what [certify()] works on.
-#' @param vertices `(V, d)` numeric matrix, one vertex per row.
+#' @param vertices `(V, d)` matrix, one vertex per row: numeric, read as the
+#'   doubles given, or character, read as exact rationals such as `"1/3"` (see
+#'   [rationalise()]).
 #' @param .hv Internal only: the underlying dual-representation record in both
 #'   double and rational representation.
 #' @return A `polytope_region`, which is also a [polyhedron_region()] with
@@ -43,7 +45,9 @@ polytope_region <- new_class(
         call. = FALSE
       )
     }
-    if (!all(is.finite(vertices))) {
+    if (is.character(vertices)) {
+      vertices <- as_qmatrix(vertices)
+    } else if (!all(is.finite(vertices))) {
       stop("`vertices` must all be finite.", call. = FALSE)
     }
     new_object(polyhedron_region(vertices = vertices))

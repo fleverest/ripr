@@ -9,8 +9,10 @@
 polyhedron_region(vertices = NULL, rays = NULL, lines = NULL, .hv = NULL)
 }
 \arguments{
-\item{vertices}{\verb{(nv, d)} numeric matrix, one vertex per row, or \code{NULL}
-for a cone anchored at the origin.}
+\item{vertices}{\verb{(nv, d)} matrix, one vertex per row, or \code{NULL} for a cone
+anchored at the origin. Numeric entries are read as the doubles given;
+character entries as exact rationals such as \code{"1/3"} (see
+\code{\link[=rationalise]{rationalise()}}). The same holds for \code{rays} and \code{lines}.}
 
 \item{rays}{\verb{(nr, d)} numeric matrix of recession directions, one per row,
 or \code{NULL}.}

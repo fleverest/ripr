@@ -14,13 +14,18 @@
 
 # --- Elementwise conversions --------------------------------------------------
 
-#' Doubles to rcdd's rational form
+#' Doubles, or rationals written as strings, to rcdd's rational form
 #'
 #' Exact for the double given: `d2q(1/3)` is the double nearest a third, not a
-#' third.
+#' third. A character `x` is taken as exact rationals (`"1/3"`, `"-2"`), checked
+#' and put in canonical form; see [rationalise()] to read doubles as the simple
+#' fractions they round.
 #' @keywords internal
 #' @noRd
 as_qmatrix <- function(x) {
+  if (is.character(x)) {
+    return(check_qstrings(x))
+  }
   storage.mode(x) <- "double"
   if (!all(is.finite(x))) {
     # rcdd's own error here is uninformative.
@@ -30,6 +35,151 @@ as_qmatrix <- function(x) {
   dim(out) <- dim(x)
   dimnames(out) <- dimnames(x)
   out
+}
+
+
+#' Check strings are rationals `p` or `p/q` and canonicalise them
+#'
+#' We check its form here before it reaches GMP to avoid disaster!!
+#' For example, a zero denominator (`"1/0"`) may raise a floating-point
+#' exception that kills R, rather than just throwing an error.
+#' @keywords internal
+#' @noRd
+check_qstrings <- function(x) {
+  bad <- !grepl("^-?[0-9]+(/0*[1-9][0-9]*)?$", x)
+  if (any(bad)) {
+    stop(
+      "rationals must be written as \"p\" or \"p/q\" with integers p and ",
+      "q != 0; got ",
+      paste0("\"", utils::head(x[bad], 3L), "\"", collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  # Adding zero puts each in lowest terms ("2/4" -> "1/2", "3/1" -> "3"), so
+  # string comparisons elsewhere see one spelling per value.
+  out <- rcdd::qpq(as.vector(x), rep("0", length(x)))
+  dim(out) <- dim(x)
+  dimnames(out) <- dimnames(x)
+  out
+}
+
+
+#' Read doubles as the simple fractions they round
+#'
+#' Region constructors such as [simplex_region()] take numeric coordinates
+#' literally, and the region algebra operates in exact rational arithmetic.
+#' Therefore, we need to be careful with coordinates typed as `1/3`; R will
+#' interpret is as the double nearest a third, not exactly a third, so a vertex
+#' such as `c(1, 1, 1) / 3` sums to slightly less than `1`, and lies exactly
+#' outside the probability simplex. `rationalise()` tries to replace these
+#' kinds of doubles (ones very close to a rational) by its exact rational form
+#' that it is a rounding of. This way, we may hope that the intended coordinates
+#' are represented exactly.
+#'
+#' Each entry `x` becomes the first continued-fraction convergent `p/q` of `x`
+#' within `tol * max(1, |x|)` of it, provided `q <= max_denominator`. An entry
+#' with no such convergent, such as `sqrt(2)`, is kept as the exact rational
+#' value of the double. With the defaults, only doubles that are within a few
+#' units in the last place of a fraction with a denominator below about a
+#' million are changed, by less than `tol` relative to their size.
+#' @param x A finite numeric vector or matrix.
+#' @param tol Tolerance, relative to `max(1, |x|)`, within which a fraction is
+#'   accepted as what `x` rounds.
+#' @param max_denominator The largest denominator accepted.
+#' @return A character vector or matrix of the same shape as `x`, holding exact
+#'   rationals written as `"p"` or `"p/q"` in lowest terms.
+#' @examples
+#' rationalise(c(1 / 3, 0.1, 0.5, sqrt(2)))
+#'
+#' # The K = 3 plurality alternative {theta_1 >= theta_2 >= theta_3}, whose
+#' # vertex (1/3, 1/3, 1/3) is not a double:
+#' v <- rbind(c(1, 0, 0), c(1, 1, 0) / 2, c(1, 1, 1) / 3)
+#' simplex_region(vertices = rationalise(v))
+#' @export
+rationalise <- function(
+  x,
+  tol = 8 * .Machine$double.eps,
+  max_denominator = 2^20
+) {
+  if (!is.numeric(x)) {
+    stop("`x` must be numeric.", call. = FALSE)
+  }
+  if (!all(is.finite(x))) {
+    stop("`x` must be finite to have a rational form.", call. = FALSE)
+  }
+  if (!(is.numeric(tol) && length(tol) == 1L && tol >= 0)) {
+    stop("`tol` must be a single nonnegative number.", call. = FALSE)
+  }
+  if (
+    !(is.numeric(max_denominator) &&
+      length(max_denominator) == 1L &&
+      max_denominator >= 1 &&
+      max_denominator <= 2^26)
+  ) {
+    stop(
+      "`max_denominator` must be a single number in [1, 2^26].",
+      call. = FALSE
+    )
+  }
+  out <- vapply(
+    as.vector(x),
+    rationalise_one,
+    character(1),
+    tol = tol,
+    max_den = max_denominator
+  )
+  dim(out) <- dim(x)
+  dimnames(out) <- dimnames(x)
+  out
+}
+
+
+#' `rationalise()` for one finite double
+#'
+#' Walks the continued-fraction convergents `h/k` of `|x|`. The cap of 2^26 on
+#' `k` keeps `h` and `k` exact in doubles for every `|x| < 2^26`; larger
+#' non-integers fall back to the exact double.
+#' @keywords internal
+#' @noRd
+rationalise_one <- function(x, tol, max_den) {
+  if (x == round(x)) {
+    return(rcdd::d2q(x))
+  }
+  y <- abs(x)
+  bound <- tol * max(1, y)
+  h_prev <- 0
+  h <- 1
+  k_prev <- 1
+  k <- 0
+  z <- y
+  repeat {
+    a <- floor(z)
+    h_next <- a * h + h_prev
+    k_next <- a * k + k_prev
+    if (k_next > max_den || h_next > 2^52) {
+      break
+    }
+    if (abs(y - h_next / k_next) <= bound) {
+      q <- paste0(
+        if (x < 0) "-",
+        formatC(h_next, format = "f", digits = 0),
+        "/",
+        formatC(k_next, format = "f", digits = 0)
+      )
+      return(check_qstrings(q))
+    }
+    frac <- z - a
+    if (frac <= 0) {
+      break
+    }
+    z <- 1 / frac
+    h_prev <- h
+    h <- h_next
+    k_prev <- k
+    k <- k_next
+  }
+  rcdd::d2q(x)
 }
 
 

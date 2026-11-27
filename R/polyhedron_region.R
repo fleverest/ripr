@@ -48,8 +48,10 @@ make_generators <- function(vertices, rays, lines) {
 #' coordinate, so `n_par = nv + nl + nr` when `nv > 1` and `nl + nr`
 #' otherwise.
 #'
-#' @param vertices `(nv, d)` numeric matrix, one vertex per row, or `NULL`
-#'   for a cone anchored at the origin.
+#' @param vertices `(nv, d)` matrix, one vertex per row, or `NULL` for a cone
+#'   anchored at the origin. Numeric entries are read as the doubles given;
+#'   character entries as exact rationals such as `"1/3"` (see
+#'   [rationalise()]). The same holds for `rays` and `lines`.
 #' @param rays `(nr, d)` numeric matrix of recession directions, one per row,
 #'   or `NULL`.
 #' @param lines `(nl, d)` numeric matrix whose rows span the lineality space,
@@ -107,6 +109,11 @@ polyhedron_region <- new_class(
       return(new_object(S7_object(), hv = .hv))
     }
     g <- make_generators(vertices, rays, lines)
+    if (any(vapply(g, is.character, logical(1)))) {
+      # Exact rationals: build the rational V directly, so the doubles are
+      # derived from it rather than the other way round.
+      return(new_object(S7_object(), hv = hv_fill(qv = as_vmatrix(g))))
+    }
     new_object(S7_object(), hv = hv_fill(v = g))
   },
   validator = function(self) {

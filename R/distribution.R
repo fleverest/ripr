@@ -177,9 +177,38 @@ mixes_over_problem <- function(mixing, parameter_space) {
       "."
     ))
   }
+  if (inside_up_to_rounding(mixing@sample_space, parameter_space)) {
+    return(paste0(
+      "`mixing` lies in the family's parameter space only up to rounding: ",
+      "its region has coordinates given as doubles, such as `1/3`, that are ",
+      "not exactly the fractions meant, and the support check is exact. Give ",
+      "them exactly, e.g. `simplex_region(vertices = rationalise(v))`, or ",
+      "build the region by set algebra on exact regions."
+    ))
+  }
   paste0(
     "`mixing` puts mass outside the family's parameter space, where the ",
     "family is not defined. A mixture over it would not be a distribution."
+  )
+}
+
+
+#' Is every generator of `region` within `tol` of `space`?
+#' @keywords internal
+#' @noRd
+inside_up_to_rounding <- function(region, space, tol = 1e-9) {
+  tryCatch(
+    all(vapply(
+      parts(region),
+      function(p) {
+        g <- p@generators
+        nrow(g$r) == 0L &&
+          nrow(g$l) == 0L &&
+          all(apply(g$v, 1L, \(theta) contains(space, theta, tol = tol)))
+      },
+      logical(1)
+    )),
+    error = function(e) FALSE
   )
 }
 

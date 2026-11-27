@@ -45,6 +45,7 @@ reference:
   - h_region
   - polytope_region
   - simplex_region
+  - rationalise
   - halfspace_region
   - point_region
   - real_region

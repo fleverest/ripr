@@ -20,14 +20,14 @@ rationals written as \code{"p"} or \code{"p/q"} in lowest terms.
 }
 \description{
 Region constructors such as \code{\link[=simplex_region]{simplex_region()}} take numeric coordinates
-literally, as the doubles they are, and the region algebra and support
-checks then work in exact rational arithmetic. A coordinate typed as \code{1/3}
-is the double nearest a third, not a third, so a vertex such as
-\code{c(1, 1, 1) / 3} sums to slightly less than one and lies, exactly, outside
-the probability simplex. \code{rationalise()} replaces each double by the fraction
-with the smallest denominator that it is a rounding of, so that such
-coordinates become exact; pass the result to the constructor in place of the
-numeric matrix.
+literally, and the region algebra operates in exact rational arithmetic.
+Therefore, we need to be careful with coordinates typed as \code{1/3}; R will
+interpret is as the double nearest a third, not exactly a third, so a vertex
+such as \code{c(1, 1, 1) / 3} sums to slightly less than \code{1}, and lies exactly
+outside the probability simplex. \code{rationalise()} tries to replace these
+kinds of doubles (ones very close to a rational) by its exact rational form
+that it is a rounding of. This way, we may hope that the intended coordinates
+are represented exactly.
 }
 \details{
 Each entry \code{x} becomes the first continued-fraction convergent \code{p/q} of \code{x}

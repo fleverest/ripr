@@ -360,3 +360,207 @@ gh_engine <- function(n_nodes, max_nodes = 1e6) {
   }
   engine_spec(label = sprintf("gh_engine(%d)", n_nodes), resolve = resolve)
 }
+
+
+# --- Truncated sums -----------------------------------------------------------
+
+#' Summation over a countable sample space, cut off in the tail
+#'
+#' For families of unbounded counts, such as [poisson_family()] and
+#' [negative_binomial_family()], and products with them. Nodes are the outcomes
+#' with each unbounded count at most `m`, weighted by the alternative's
+#' probabilities, with `m` doubled until the alternative's mass beyond the
+#' nodes is at most `tail`. The least probable nodes are then dropped while
+#' the omitted mass stays within `tail`.
+#'
+#' Expectations are sums over the kept nodes only, so they omit at most
+#' `tail` of the alternative's mass.
+#' @param tail The alternative's mass that may be left out, at most `1e-9`.
+#' @param max_nodes Refuse sums larger than this.
+#' @return An engine spec, to pass as the `engine` argument of [ripr_init()].
+#' @examples
+#' fam <- poisson_family(exposure = 10)
+#' null <- null_model(fam, polytope_region(vertices = matrix(c(0, 1))))
+#' ripr_init(fam(1.5), null, engine = truncated_engine())
+#' @export
+truncated_engine <- function(tail = 1e-12, max_nodes = 1e6) {
+  if (
+    !is.numeric(tail) ||
+      length(tail) != 1L ||
+      is.na(tail) ||
+      tail <= 0 ||
+      tail > tol_weight_sum
+  ) {
+    stop(
+      "`tail` must be a single positive number, at most ",
+      tol_weight_sum,
+      ".",
+      call. = FALSE
+    )
+  }
+  resolve <- function(alternative, family) {
+    space <- family@sample_space
+    m <- 16
+    repeat {
+      nodes <- enumerate_upto(space, m)
+      if (nrow(nodes) > max_nodes) {
+        stop(
+          "leaving out at most ",
+          format(tail),
+          " of the alternative needs more than `max_nodes` (",
+          max_nodes,
+          ") outcomes. Raise `tail` or use `mc_engine()`.",
+          call. = FALSE
+        )
+      }
+      log_q <- log_density(alternative, nodes)
+      # Summed smallest first, so the omitted mass is not lost to rounding.
+      by_mass <- order(log_q)
+      below <- cumsum(exp(log_q[by_mass]))
+      omitted <- 1 - below[[length(below)]]
+      if (omitted <= tail / 2 || is_finite_space(space)) {
+        break
+      }
+      m <- 2 * m
+    }
+    live <- by_mass[below > tail / 2 & is.finite(log_q[by_mass])]
+    live <- sort(live)
+    quadrature(
+      nodes = nodes[live, , drop = FALSE],
+      log_w = log_q[live],
+      log_q = log_q[live],
+      family = family,
+      deterministic = TRUE
+    )
+  }
+  engine_spec(
+    label = sprintf("truncated_engine(%s)", format(tail)),
+    resolve = resolve
+  )
+}
+
+
+# --- Gauss-Laguerre -----------------------------------------------------------
+
+#' The shapes of a gamma family or a product of them, else `NULL`
+#' @keywords internal
+#' @noRd
+gamma_shapes <- function(family) {
+  if (!S7_inherits(family, exponential_family)) {
+    return(NULL)
+  }
+  if (identical(family@name, "gamma")) {
+    return(family@params$shape)
+  }
+  if (identical(family@name, "product")) {
+    shapes <- lapply(family@params$factors, gamma_shapes)
+    if (!any(vapply(shapes, is.null, logical(1)))) {
+      return(unlist(shapes))
+    }
+  }
+  NULL
+}
+
+
+#' Gauss-Laguerre quadrature against a gamma alternative
+#'
+#' A deterministic rule for [gamma_family()] and products of gamma families,
+#' applicable when the alternative is a member or a finite mixture of members.
+#' Under \eqn{X \sim \mathrm{Gamma}(a, r)}{X ~ Gamma(a, r)},
+#' \deqn{E f(X) = \frac{1}{\Gamma(a)} \int_0^\infty t^{a-1} e^{-t} f(t / r)\,dt
+#'   \approx \sum_{i=1}^n \frac{w_i}{\Gamma(a)} f(t_i / r),}{E f(X) = 1/Gamma(a) int_0^Inf t^(a-1) exp(-t) f(t / r) dt ~ sum_i w_i / Gamma(a) f(t_i / r),}
+#' where \eqn{t_i}{t_i} and \eqn{w_i}{w_i} are the nodes and weights of the
+#' `n`-point Gauss rule for the weight \eqn{t^{a-1} e^{-t}}{t^(a-1) exp(-t)}
+#' on the half-line: the \eqn{t_i}{t_i} are the zeros of the generalised
+#' Laguerre polynomial \eqn{L_n^{(a-1)}}{L_n^(a-1)}. The error is a multiple
+#' of the derivative \eqn{f^{(2n)}}{f^(2n)} at some point, so the rule is
+#' exact when \eqn{f}{f} is a polynomial of degree up to `2 * n_nodes - 1`.
+#' For \eqn{a = 1}{a = 1} the formula, weights and error term are equation
+#' 25.4.45 on page 890 of Abramowitz and Stegun (1964); for general
+#' \eqn{a}{a} they are the unnumbered formula and equations (1) to (3) on
+#' pages 245 and 246 of Concus et al. (1963), whose \eqn{\beta}{beta} is
+#' \eqn{a - 1}{a - 1}.
+#'
+#' Each mixture component gets its own rule, weighted by the component, and a
+#' product family gets the tensor product over its factors.
+#'
+#' The integrands of a fit are not polynomials: a likelihood ratio between
+#' members grows or decays exponentially in `x`. The error is bias, not
+#' variance: raise `n_nodes` and compare.
+#'
+#' The nodes and weights come from `statmod::gauss.quad.prob()`, which finds
+#' them as the eigenvalues and eigenvectors of the Jacobi matrix of the
+#' recurrence (Golub and Welsch, 1969).
+#' @param n_nodes Univariate nodes per dimension.
+#' @param max_nodes Refuse grids larger than this.
+#' @return An engine spec, to pass as the `engine` argument of [ripr_init()].
+#' @references
+#'   \insertRef{AbramowitzStegun1964}{ripr}
+#'
+#'   \insertRef{ConcusEtAl1963}{ripr}
+#'
+#'   \insertRef{GolubWelsch1969}{ripr}
+#' @examples
+#' # Five exponential observations of rate 2, against the null `rate <= 1`.
+#' fam <- gamma_family(shape = 5)
+#' null <- null_model(fam, polytope_region(vertices = matrix(c(0, 1))))
+#' ripr_init(fam(2), null, engine = gl_engine(n_nodes = 40L))
+#' @export
+gl_engine <- function(n_nodes, max_nodes = 1e6) {
+  n_nodes <- as.integer(n_nodes)
+  if (length(n_nodes) != 1L || is.na(n_nodes) || n_nodes <= 0L) {
+    stop("`n_nodes` must be a single positive integer.", call. = FALSE)
+  }
+
+  resolve <- function(alternative, family) {
+    shapes <- gamma_shapes(family)
+    mixing <- if (S7_inherits(alternative, mixture)) alternative@mixing
+    if (is.null(shapes) || !S7_inherits(mixing, finite_dist)) {
+      stop(
+        "Gauss-Laguerre quadrature needs a gamma family, or a product of ",
+        "them, and an alternative that is a member or a finite mixture of ",
+        "members. Use `mc_engine()` instead.",
+        call. = FALSE
+      )
+    }
+    rates <- -to_natural(family, mixing@atoms)
+    total <- nrow(rates) * n_nodes^length(shapes)
+    if (total > max_nodes) {
+      stop(
+        "a ",
+        n_nodes,
+        "-point grid in ",
+        length(shapes),
+        " dimensions over ",
+        count_label(nrow(rates), "component"),
+        " needs ",
+        total,
+        " nodes, above `max_nodes` (",
+        max_nodes,
+        "). Lower `n_nodes` or use `mc_engine()`.",
+        call. = FALSE
+      )
+    }
+    # One rule per component: the factors' rules for a unit rate, scaled.
+    grid <- tensor_rule(lapply(shapes, function(a) {
+      statmod::gauss.quad.prob(n_nodes, dist = "gamma", alpha = a, beta = 1)
+    }))
+    nodes <- do.call(
+      rbind,
+      lapply(seq_len(nrow(rates)), function(i) {
+        sweep(grid$nodes, 2L, rates[i, ], `/`)
+      })
+    )
+    log_w <- as.numeric(outer(grid$log_w, log(mixing@weights), `+`))
+    live <- is.finite(log_w)
+    nodes <- nodes[live, , drop = FALSE]
+    quadrature(
+      nodes = nodes,
+      log_w = log_w[live],
+      log_q = log_density(alternative, nodes),
+      family = family,
+      deterministic = TRUE
+    )
+  }
+  engine_spec(label = sprintf("gl_engine(%d)", n_nodes), resolve = resolve)
+}

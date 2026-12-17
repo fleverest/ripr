@@ -383,3 +383,103 @@ test_that("log_expect_q beats exponentiating before integrating", {
   expect_equal(log(e_q(eng, exp(log_v))), -Inf)
   expect_lt(abs(log_expect_q(eng, log_v) + 1000), rounding_tol(1000))
 })
+
+
+# --- Truncated sums -----------------------------------------------------------
+
+test_that("a truncated sum leaves out at most `tail` of the alternative", {
+  fam <- poisson_family(exposure = 10)
+  for (tail in c(1e-9, 1e-12)) {
+    engine <- resolve_engine(truncated_engine(tail), fam(1.5), fam)
+    omitted <- 1 - sum(exp(engine@log_w))
+    expect_gte(omitted, 0)
+    expect_lte(omitted, tail)
+  }
+  expect_lt(
+    n_nodes(resolve_engine(truncated_engine(1e-9), fam(1.5), fam)),
+    n_nodes(engine)
+  )
+})
+
+test_that("a truncated sum over a finite space is the exact engine", {
+  fam <- binomial_family(n_trials = 6L)
+  expect_identical(
+    resolve_engine(truncated_engine(), fam(0.3), fam)@nodes,
+    resolve_engine(exact_engine(), fam(0.3), fam)@nodes
+  )
+})
+
+test_that("a truncated sum covers a product of counts", {
+  fam <- product_family(poisson_family(3), binomial_family(4L))
+  engine <- resolve_engine(truncated_engine(), fam(c(1.2, 0.3)), fam)
+  expect_equal(
+    expect_q(engine, engine@nodes[, 1L] * engine@nodes[, 2L]),
+    3.6 * 1.2
+  )
+})
+
+test_that("a truncated sum refuses a continuous space and too many nodes", {
+  fam <- gamma_family(2)
+  expect_error(resolve_engine(truncated_engine(), fam(1), fam), "enumerated")
+  counts <- poisson_family(1000)
+  expect_error(
+    resolve_engine(truncated_engine(max_nodes = 100), counts(1), counts),
+    "max_nodes"
+  )
+  expect_error(truncated_engine(tail = 0), "positive")
+  expect_error(truncated_engine(tail = 1e-6), "at most")
+})
+
+# --- Gauss-Laguerre -----------------------------------------------------------
+
+test_that("Gauss-Laguerre integrates polynomials of degree 2n - 1 exactly", {
+  fam <- gamma_family(shape = 2.5)
+  engine <- resolve_engine(gl_engine(4L), fam(1.7), fam)
+  x <- engine@nodes[, 1L]
+  # Moments of Gamma(a, r): `a (a + 1) ... (a + k - 1) / r^k`.
+  for (k in 0:7) {
+    expect_equal(expect_q(engine, x^k), prod(2.5 + seq_len(k) - 1) / 1.7^k)
+  }
+  expect_false(isTRUE(all.equal(
+    expect_q(engine, x^8),
+    prod(2.5 + 0:7) / 1.7^8,
+    tolerance = 1e-10
+  )))
+})
+
+test_that("Gauss-Laguerre reproduces a closed-form likelihood ratio", {
+  fam <- gamma_family(shape = 3)
+  engine <- resolve_engine(gl_engine(60L), fam(2), fam)
+  log_ratio <- log_density(fam(1.5), engine@nodes) -
+    log_density(fam(2.5), engine@nodes)
+  expect_equal(
+    log_expect_q(engine, log_ratio),
+    log_ratio_expectation(fam, theta = 2, mu = 1.5, nu = 2.5),
+    tolerance = 1e-10
+  )
+})
+
+test_that("Gauss-Laguerre gives a mixture one grid per atom and a product a tensor grid", {
+  fam <- product_family(gamma_family(2), gamma_family(3))
+  Q <- fam(finite_dist(
+    atoms = rbind(c(1, 2), c(3, 0.5)),
+    weights = c(0.3, 0.7)
+  ))
+  engine <- resolve_engine(gl_engine(5L), Q, fam)
+  expect_identical(n_nodes(engine), 50L)
+  expect_equal(
+    expect_q(engine, engine@nodes[, 1L] * engine@nodes[, 2L]),
+    0.3 * (2 / 1) * (3 / 2) + 0.7 * (2 / 3) * (3 / 0.5)
+  )
+})
+
+test_that("Gauss-Laguerre refuses other families and oversized grids", {
+  counts <- poisson_family(1)
+  expect_error(resolve_engine(gl_engine(5L), counts(1), counts), "gamma")
+  fam <- product_family(gamma_family(2), gamma_family(3))
+  expect_error(
+    resolve_engine(gl_engine(50L, max_nodes = 100), fam(c(1, 1)), fam),
+    "max_nodes"
+  )
+  expect_error(gl_engine(0L), "positive integer")
+})

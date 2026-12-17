@@ -68,7 +68,14 @@ method(
   cell,
   x
 ) {
-  why <- bernstein_obstruction(cell)
+  why <- if (family@chart != "probabilities") {
+    list(
+      because = paste0("the family is in its `", family@chart, "` chart"),
+      remedy = "Bound in the `probabilities` chart."
+    )
+  } else {
+    bernstein_obstruction(cell)
+  }
   if (is.null(why)) {
     return(bernstein_enclosure())
   }

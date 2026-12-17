@@ -2,6 +2,8 @@
 % Please edit documentation in R/space.R, R/count_space.R
 \name{contains}
 \alias{contains}
+\alias{contains,ripr::integer_space-method}
+\alias{contains,ripr::product_space-method}
 \alias{contains,ripr::count_space-method}
 \title{Does a point belong to a space?}
 \usage{
@@ -19,6 +21,12 @@ contains(space, theta, tol = 1e-08)
 }
 \description{
 Checks whether \code{theta} belongs to \code{space}.
+
+A number belongs to an \code{\link[=integer_space]{integer_space()}} when it is whole and
+between zero and \code{max}; \code{tol} is unused.
+
+A point belongs to a \code{\link[=product_space]{product_space()}} when each block of it
+belongs to its factor.
 
 A count vector belongs when its entries are non-negative whole
 numbers summing to \code{n_trials}; \code{tol} is unused.

@@ -14,17 +14,23 @@ log_multinom_coef <- function(x, n) {
 #' The `n_trials`-trial, `k`-category multinomial over [count_space()], with
 #' parameter space equal to the full probability simplex.
 #'
+#' The `log_odds` chart has `k - 1` coordinates, the log-odds of each category
+#' against the last, and all of \eqn{\mathbb{R}^{k-1}}{R^(k-1)} as its
+#' parameter space. Bounding is implemented in `probabilities` only.
+#'
 #' @param n_trials Integer. Trials per observation.
 #' @param k Integer. Number of categories.
+#' @param chart The working chart.
 #' @return A `multinomial_family`, which is an [exponential_family] with
-#'   natural parameter the log probabilities and one chart, `probabilities`.
+#'   natural parameter the log probabilities and charts `probabilities` and
+#'   `log_odds`.
 #' @examples
 #' multinomial_family(n_trials = 20L, k = 3L)
 #' @export
 multinomial_family <- new_class(
   "multinomial_family",
   parent = exponential_family,
-  constructor = function(n_trials, k) {
+  constructor = function(n_trials, k, chart = c("probabilities", "log_odds")) {
     space <- count_space(n_trials = n_trials, k = k)
     n <- space@n_trials
     k <- space@k
@@ -46,14 +52,36 @@ multinomial_family <- new_class(
           from_natural = function(eta) exp(eta - row_logsumexp(eta)),
           jacobian = function(theta) diag(1 / theta, nrow = length(theta)),
           space = simplex_region(vertices = diag(k))
+        ),
+        log_odds = family_chart(
+          to_natural = function(theta) {
+            logits <- cbind(theta, 0)
+            logits - row_logsumexp(logits)
+          },
+          from_natural = function(eta) eta[, -k, drop = FALSE] - eta[, k],
+          # `d log p_i / d theta_j = 1{i = j} - p_j`.
+          jacobian = function(theta) {
+            p <- exp(c(theta, 0) - max(theta, 0))
+            p <- p / sum(p)
+            diag(k)[, -k, drop = FALSE] -
+              matrix(p[-k], nrow = k, ncol = k - 1L, byrow = TRUE)
+          },
+          space = real_region(max(k - 1L, 1L))
         )
-      )
+      ),
+      chart = rlang::arg_match(chart)
     ))
   }
 )
 
 
+# The methods below are written for the `probabilities` chart; any other
+# chart takes the generic formulas.
+
 method(compile_loglik, multinomial_family) <- function(family, x) {
+  if (family@chart != "probabilities") {
+    return(expfam_loglik(family, x))
+  }
   x <- as_row_matrix(x)
   log_coef <- log_multinom_coef(x, family@params$n_trials)
 
@@ -66,6 +94,9 @@ method(compile_loglik, multinomial_family) <- function(family, x) {
 
 
 method(score, multinomial_family) <- function(family, theta, x) {
+  if (family@chart != "probabilities") {
+    return(expfam_score(family, theta, x))
+  }
   nan_to_zero(div_by_col(as_row_matrix(x), theta))
 }
 
@@ -74,6 +105,9 @@ method(score, multinomial_family) <- function(family, theta, x) {
 # `0 log 0 = 0`. Finite on a face `theta_j = 0`, where `p_theta s_theta` is
 # `0 * Inf` and the default would drop the outcomes with `x_j = 1`.
 method(compile_density_grad, multinomial_family) <- function(family, x) {
+  if (family@chart != "probabilities") {
+    return(density_grad_by_score(family, x))
+  }
   x <- as_row_matrix(x)
   log_coef <- log_multinom_coef(x, family@params$n_trials)
   blocks <- lapply(seq_len(ncol(x)), function(j) {

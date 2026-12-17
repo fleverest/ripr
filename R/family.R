@@ -13,7 +13,8 @@ NULL
 #' parameter space is the [mixture()] \eqn{P_W}{P_W}.
 #'
 #' This is effectively an abstract class. It has no [compile_loglik()] method,
-#' so use a concrete family instead, or extend it to implement a new family.
+#' so use a concrete family instead. To add a family, extend
+#' [exponential_family] if it is one, and this class otherwise.
 #'
 #' @param sample_space The [space] that outcomes belong to.
 #' @param parameter_space The [polyhedron_region] that parameter lives in. For
@@ -212,21 +213,22 @@ draw_at <- new_generic(
 #'
 #' A family with densities
 #' \eqn{p_\eta(x) = h(x) \exp\{\langle \eta, T(x) \rangle - A(\eta)\}}{p_eta(x) = h(x) exp(<eta, T(x)> - A(eta))},
-#' written in terms of the natural parameter \eqn{\eta}{eta}. Fitting and bounding
-#' requires at least the following for exponential family mixtures: the
-#' log-likelihood, score, and null expectations of ratios between two members of
-#' the family (which is closed-form in terms of the log partition \eqn{A}{A}).
+#' written in terms of the natural parameter \eqn{\eta}{eta}. From
+#' \eqn{T}{T}, \eqn{h}{h}, \eqn{A}{A} and the mean map, the package derives
+#' what fitting and bounding need: the log-likelihood, the score, and the null
+#' expectation of a ratio of two members, which is closed form in the log
+#' partition \eqn{A}{A}.
 #'
-#' When users do not wish to operate within the natural parametrisation, e.g.
-#' using probabilities for multinomial rather than log-odds with respect to a
-#' reference category, we may hide the natural parametrisation via a *chart*:
-#' coordinates \eqn{\theta}{theta} with a map to the natural parameter, such as
-#' A family carries one working chart, and its `parameter_space` is that chart's.
+#' When users do not wish to work in the natural parametrisation, e.g. using
+#' probabilities for the multinomial rather than log-probabilities, we may hide
+#' it behind a *chart*: coordinates \eqn{\theta}{theta} with a map to the
+#' natural parameter. A family carries one working chart, and its
+#' `parameter_space` is that chart's.
 #'
 #' [multinomial_family()] and [gaussian_location_family()] are the families
 #' provided. A family may override a generic formula with its own method,
-#' where it has a faster one or one that has nicer properties (e.g. well-behaved
-#' on the boundaries of the parameter space).
+#' where it has a faster one or one that is exact on the boundary of the
+#' parameter space.
 #'
 #' @param name A label, such as `"multinomial"`.
 #' @param params A named list of the family's constants.

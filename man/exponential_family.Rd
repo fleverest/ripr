@@ -59,22 +59,23 @@ A callable \code{exponential_family}, which is a \link{parametric_family}.
 \description{
 A family with densities
 \eqn{p_\eta(x) = h(x) \exp\{\langle \eta, T(x) \rangle - A(\eta)\}}{p_eta(x) = h(x) exp(<eta, T(x)> - A(eta))},
-written in terms of the natural parameter \eqn{\eta}{eta}. Fitting and bounding
-requires at least the following for exponential family mixtures: the
-log-likelihood, score, and null expectations of ratios between two members of
-the family (which is closed-form in terms of the log partition \eqn{A}{A}).
+written in terms of the natural parameter \eqn{\eta}{eta}. From
+\eqn{T}{T}, \eqn{h}{h}, \eqn{A}{A} and the mean map, the package derives
+what fitting and bounding need: the log-likelihood, the score, and the null
+expectation of a ratio of two members, which is closed form in the log
+partition \eqn{A}{A}.
 }
 \details{
-When users do not wish to operate within the natural parametrisation, e.g.
-using probabilities for multinomial rather than log-odds with respect to a
-reference category, we may hide the natural parametrisation via a \emph{chart}:
-coordinates \eqn{\theta}{theta} with a map to the natural parameter, such as
-A family carries one working chart, and its \code{parameter_space} is that chart's.
+When users do not wish to work in the natural parametrisation, e.g. using
+probabilities for the multinomial rather than log-probabilities, we may hide
+it behind a \emph{chart}: coordinates \eqn{\theta}{theta} with a map to the
+natural parameter. A family carries one working chart, and its
+\code{parameter_space} is that chart's.
 
 \code{\link[=multinomial_family]{multinomial_family()}} and \code{\link[=gaussian_location_family]{gaussian_location_family()}} are the families
 provided. A family may override a generic formula with its own method,
-where it has a faster one or one that has nicer properties (e.g. well-behaved
-on the boundaries of the parameter space).
+where it has a faster one or one that is exact on the boundary of the
+parameter space.
 }
 \section{Functions}{
 \itemize{

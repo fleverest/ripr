@@ -102,11 +102,6 @@ method(compile_density_grad, multinomial_family) <- function(family, x) {
 }
 
 
-method(draw_at, multinomial_family) <- function(family, theta_mat) {
-  multinomial_draw(theta_mat, family@params$n_trials)
-}
-
-
 #' One multinomial outcome per row of `theta_mat`
 #' @keywords internal
 #' @noRd

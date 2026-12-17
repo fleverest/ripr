@@ -185,7 +185,10 @@ test_that("the callable closure captures nothing", {
   # a size, since S7 class metadata dominates either number.
   fam <- multinomial_family(n_trials = 60L, k = 4L)
   expect_identical(environment(fam), asNamespace("ripr"))
-  expect_identical(environment(fam), environment(gaussian_family(d = 2L)))
+  expect_identical(
+    environment(fam),
+    environment(gaussian_location_family(d = 2L))
+  )
 })
 
 test_that("a family survives a serialisation round trip and stays callable", {
@@ -194,8 +197,7 @@ test_that("a family survives a serialisation round trip and stays callable", {
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   back <- unserialize(serialize(fam, NULL))
   expect_true(S7_inherits(back, multinomial_family))
-  expect_identical(back@n_trials, fam@n_trials)
-  expect_identical(back@k, fam@k)
+  expect_identical(back@params, fam@params)
   expect_identical(environment(back), environment(fam))
 
   theta <- c(0.5, 0.3, 0.2)
@@ -290,7 +292,7 @@ test_that("one mixture_draw method serves every mixing measure", {
 test_that("a closed-form pairing still overrides the general method", {
   # A Gaussian prior through a Gaussian kernel is N(m, Sigma + V) directly and
   # never samples a parameter, so it must beat the generic two-step method.
-  fam <- gaussian_family(d = 1L, sigma = matrix(1))
+  fam <- gaussian_location_family(d = 1L, sigma = matrix(1))
   prior <- gaussian_dist(mean = 0, cov = matrix(3))
   set.seed(1)
   x <- draw(fam(prior), 2e5)

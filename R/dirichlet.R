@@ -176,12 +176,12 @@ log_region_integral <- new_generic(
 method(mixture_log_density, list(dirichlet_dist, multinomial_family)) <-
   function(mixing, family, x) {
     k <- length(mixing@alpha)
-    if (k != family@k) {
+    if (k != family@params$k) {
       stop(
         "`alpha` has ",
         k,
         " entries but the family has ",
-        family@k,
+        family@params$k,
         " categories; a Dirichlet prior needs one concentration per category.",
         call. = FALSE
       )
@@ -200,7 +200,7 @@ method(mixture_log_density, list(dirichlet_dist, multinomial_family)) <-
     shape <- rbind(add_by_col(x, mixing@alpha), mixing@alpha)
     log_i <- log_region_integral(mixing, shape)
     denom <- length(log_i)
-    log_multinom_coef(x, family@n_trials) + log_i[-denom] - log_i[denom]
+    log_multinom_coef(x, family@params$n_trials) + log_i[-denom] - log_i[denom]
   }
 
 

@@ -334,7 +334,7 @@ c(searched = estimate_sup(X, plurality)@sup_lb, bounded = bound@sup_ub)
 Where no bounding method has been implemented for a given combination of family and region geometry, `bound_sup()` refuses outright:
 
 ```{r refuse, error = TRUE}
-gaussian <- gaussian_family(d = 2L)
+gaussian <- gaussian_location_family(d = 2L)
 null <- null_model(
   gaussian,
   halfspace_region(normal = c(1, -1), offset = 0)

@@ -472,10 +472,10 @@ test_that("a fit starts from inside the alternative's region", {
 })
 
 test_that("a Dirichlet mixed through the wrong family errors naming both", {
-  wrong <- gaussian_family(d = 3L)(dirichlet(alpha = c(2, 2, 2)))
+  wrong <- gaussian_location_family(d = 3L)(dirichlet(alpha = c(2, 2, 2)))
   expect_error(
     log_density(wrong, c(0, 0, 0)),
-    "`dirichlet` over a `gaussian_family`"
+    "`dirichlet` over a `gaussian_location_family`"
   )
   # And it says there is no silent Monte Carlo fallback, and what to reach for
   # instead of one.

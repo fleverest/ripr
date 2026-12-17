@@ -157,7 +157,7 @@ method(format, random_variable) <- function(x, ...) rv_expression(x)
 #' @return A [likelihood_ratio] with no denominator.
 #' @seealso [likelihood_ratio], [random_variable_arithmetic]
 #' @examples
-#' fam <- gaussian_family(d = 2)
+#' fam <- gaussian_location_family(d = 2)
 #' Q <- likelihood(mixture(fam, dirac(c(0.5, 0.5))))
 #' Q
 #' Q(c(2, 2))
@@ -188,7 +188,7 @@ likelihood <- function(dist, label = NULL) {
 #' @return A callable `likelihood_ratio`, a subclass of [random_variable].
 #' @seealso [likelihood()]
 #' @examples
-#' fam <- gaussian_family(d = 1)
+#' fam <- gaussian_location_family(d = 1)
 #' X <- likelihood_ratio(fam(1), fam(0))
 #' X
 #' X(as.matrix(0:2))
@@ -304,7 +304,7 @@ likelihood_label <- function(dist) {
 #'   random variable.
 #' @return A [random_variable].
 #' @examples
-#' fam <- gaussian_family(d = 1)
+#' fam <- gaussian_location_family(d = 1)
 #' X <- random_variable(\(x) dnorm(x, 1), sample_space = fam@sample_space)
 #' Y <- 2 * X + 3
 #' Y(as.matrix(0:2))

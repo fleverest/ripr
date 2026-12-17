@@ -23,8 +23,11 @@ reference:
     log-likelihood, score and sampler over a sample space.
   contents:
   - parametric_family
+  - exponential_family
+  - family_chart
+  - log_ratio_expectation
   - multinomial_family
-  - gaussian_family
+  - gaussian_location_family
   - compile_loglik
   - score
   - kernel_draw

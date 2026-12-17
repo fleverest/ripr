@@ -31,7 +31,7 @@ including a quotient of two ratios that already have denominators: that is
 a likelihood ratio mathematically, but it is not simplified.
 }
 \examples{
-fam <- gaussian_family(d = 1)
+fam <- gaussian_location_family(d = 1)
 X <- likelihood_ratio(fam(1), fam(0))
 X
 X(as.matrix(0:2))

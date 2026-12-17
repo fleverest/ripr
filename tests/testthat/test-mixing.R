@@ -202,7 +202,7 @@ test_that("discretise unblocks a pairing that has no induced density", {
   # A Dirichlet over a Gaussian family: the spaces are compatible (the simplex
   # sits inside R^3), so the mixture builds
   set.seed(1)
-  fam <- gaussian_family(d = 3L)
+  fam <- gaussian_location_family(d = 3L)
   W <- dirichlet(alpha = c(4, 3, 2))
 
   expect_error(log_density(fam(W), c(0, 0, 0)), "no induced density")

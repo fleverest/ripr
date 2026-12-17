@@ -5,7 +5,7 @@
 # against closed forms rather than against enumeration.
 
 test_that("the univariate Gaussian density matches dnorm", {
-  fam <- gaussian_family(d = 1, sigma = matrix(4))
+  fam <- gaussian_location_family(d = 1, sigma = matrix(4))
   x <- matrix(seq(-5, 5, by = 0.5), ncol = 1L)
   expect_equal(
     log_density(fam(1.5), x),
@@ -15,7 +15,7 @@ test_that("the univariate Gaussian density matches dnorm", {
 
 test_that("the multivariate density matches an explicit quadratic form", {
   sigma <- matrix(c(2, 0.6, 0.6, 1), 2, 2)
-  fam <- gaussian_family(d = 2, sigma = sigma)
+  fam <- gaussian_location_family(d = 2, sigma = sigma)
   theta <- c(0.3, -0.7)
   x <- rbind(c(0, 0), c(1, 2), c(-1.5, 0.4))
 
@@ -31,7 +31,7 @@ test_that("compile_loglik matches log_density across parameter rows", {
   # The Gaussian compiles by splitting the quadratic form, not by caching a
   # constant, so this checks a different algebraic path from the multinomial.
   sigma <- matrix(c(1.5, -0.4, -0.4, 0.8), 2, 2)
-  fam <- gaussian_family(d = 2, sigma = sigma)
+  fam <- gaussian_location_family(d = 2, sigma = sigma)
   set.seed(1)
   x <- matrix(rnorm(40), ncol = 2L)
   theta_mat <- rbind(c(0, 0), c(1, -1), c(2.5, 0.25))
@@ -44,7 +44,7 @@ test_that("compile_loglik matches log_density across parameter rows", {
 
 test_that("score matches a central finite difference", {
   sigma <- matrix(c(1.2, 0.3, 0.3, 2), 2, 2)
-  fam <- gaussian_family(d = 2, sigma = sigma)
+  fam <- gaussian_location_family(d = 2, sigma = sigma)
   set.seed(2)
   x <- matrix(rnorm(20), ncol = 2L)
   theta <- c(0.4, -0.2)
@@ -64,7 +64,7 @@ test_that("score matches a central finite difference", {
 test_that("draws have the right mean and covariance", {
   skip_on_cran()
   sigma <- matrix(c(2, 0.5, 0.5, 1), 2, 2)
-  fam <- gaussian_family(d = 2, sigma = sigma)
+  fam <- gaussian_location_family(d = 2, sigma = sigma)
   theta <- c(1, -2)
   set.seed(3)
   d <- kernel_draw(
@@ -78,14 +78,14 @@ test_that("draws have the right mean and covariance", {
 
 test_that("the covariance must be symmetric positive definite", {
   expect_error(
-    gaussian_family(d = 2, sigma = matrix(c(1, 2, 3, 4), 2)),
+    gaussian_location_family(d = 2, sigma = matrix(c(1, 2, 3, 4), 2)),
     "symmetric"
   )
   expect_error(
-    gaussian_family(d = 2, sigma = matrix(c(1, 2, 2, 1), 2)),
+    gaussian_location_family(d = 2, sigma = matrix(c(1, 2, 2, 1), 2)),
     "positive definite"
   )
-  expect_error(gaussian_family(d = 2, sigma = diag(3)), "2 by 2")
+  expect_error(gaussian_location_family(d = 2, sigma = diag(3)), "2 by 2")
 })
 
 # --- Conjugate mixing measure -------------------------------------------------
@@ -93,12 +93,12 @@ test_that("the covariance must be symmetric positive definite", {
 test_that("a Gaussian prior induces a mixture with inflated covariance", {
   sigma <- matrix(c(1, 0.2, 0.2, 1.5), 2, 2)
   prior_cov <- matrix(c(0.5, 0, 0, 0.25), 2, 2)
-  fam <- gaussian_family(d = 2, sigma = sigma)
+  fam <- gaussian_location_family(d = 2, sigma = sigma)
   m <- c(0.5, -1)
   p <- mixture(fam, gaussian_dist(mean = m, cov = prior_cov))
 
   x <- rbind(c(0, 0), c(1, 1), c(-2, 0.5))
-  direct <- gaussian_family(d = 2, sigma = sigma + prior_cov)
+  direct <- gaussian_location_family(d = 2, sigma = sigma + prior_cov)
   expect_equal(log_density(p, x), log_density(direct(m), x))
 })
 
@@ -106,7 +106,7 @@ test_that("draws from the induced mixture match the inflated covariance", {
   skip_on_cran()
   sigma <- diag(c(1, 2))
   prior_cov <- diag(c(0.5, 0.5))
-  fam <- gaussian_family(d = 2, sigma = sigma)
+  fam <- gaussian_location_family(d = 2, sigma = sigma)
   p <- mixture(fam, gaussian_dist(mean = c(1, 0), cov = prior_cov))
   set.seed(4)
   d <- draw(p, 2e5)
@@ -149,7 +149,7 @@ test_that("a Gaussian mixing measure prints its mean and covariance", {
 # the bound on a simplex, and bound_sup() on Gaussian nulls.
 
 correlated_family <- function() {
-  gaussian_family(d = 2L, sigma = matrix(c(1, 0.3, 0.3, 2), 2L))
+  gaussian_location_family(d = 2L, sigma = matrix(c(1, 0.3, 0.3, 2), 2L))
 }
 
 # `log E_theta[X]` by 40-point Gauss-Hermite under `P_theta`.
@@ -195,8 +195,8 @@ test_that("Q heavier-tailed than P gives an infinite expectation", {
   # With `P` from the null's own family its covariance is at least `Sigma`, so
   # the integral always converges. A `P` from a tighter family, under `Q =
   # N(0, 10)`, leaves `H = 1 + 1/10 - 1/0.1 < 0`, and the integral diverges.
-  fam <- gaussian_family(d = 1L)
-  tight <- gaussian_family(d = 1L, sigma = matrix(0.1))
+  fam <- gaussian_location_family(d = 1L)
+  tight <- gaussian_location_family(d = 1L, sigma = matrix(0.1))
   x <- likelihood(fam(gaussian_dist(0, matrix(9)))) / likelihood(tight(0))
   expect_identical(exact_log_g(x, fam, 0), Inf)
 })

@@ -114,7 +114,7 @@ test_that("a simplex part contains its own vertices", {
 # needs it, with maximum 1.
 
 peak_at <- function(fam, target) {
-  n <- fam@n_trials
+  n <- fam@params$n_trials
   random_variable(
     function(x) {
       x <- matrix(x, ncol = length(target))
@@ -372,7 +372,7 @@ test_that("the search finds an interior optimum on a real region", {
   # this exercises the plain quasi-Newton behaviour of the refinement. Under
   # the unit-covariance Gaussian `E[||x - t||^2] = ||theta - t||^2 + 2`, and a
   # three-point Gauss-Hermite rule integrates the quadratic exactly.
-  fam <- gaussian_family(d = 2L)
+  fam <- gaussian_location_family(d = 2L)
   target <- c(1.5, -0.5)
   peak <- random_variable(
     function(x) 3 - rowSums(sweep(matrix(x, ncol = 2L), 2L, target)^2),
@@ -456,7 +456,7 @@ test_that("a part with nothing inside the parameter space is dropped", {
 })
 
 test_that("a region inside an unbounded parameter space is left alone", {
-  fam <- gaussian_family(d = 2L)
+  fam <- gaussian_location_family(d = 2L)
   half <- halfspace_region(normal = c(1, -1))
   expect_identical(null_model(fam, half)@region, half)
 })

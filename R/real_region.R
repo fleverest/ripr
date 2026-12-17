@@ -6,8 +6,8 @@ NULL
 #' The whole of `R^d` as a region
 #'
 #' \eqn{\Theta = \mathbb{R}^d}{Theta = R^d} with identity search coordinates: the
-#' parameter space of a [gaussian_family()], or an unconstrained null. Being
-#' unbounded, it cannot be bounded unless [null_model()] clips it to a
+#' parameter space of a [gaussian_location_family()], or an unconstrained null.
+#' Being unbounded, it cannot be bounded unless [null_model()] clips it to a
 #' bounded parameter space, such as a multinomial's simplex.
 #'
 #' @param d Integer dimension.

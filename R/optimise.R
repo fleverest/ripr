@@ -1,4 +1,4 @@
-# --- Optimisation over a polyhedron_region's chart ---------------------------------
+# --- Optimisation over a polyhedron_region's search coordinates ---------------------------------
 
 #' Bundle an objective for [maximise_over()]
 #'
@@ -40,8 +40,8 @@ memoise_last <- function(f) {
 
 #' Maximise an objective over a parameter space
 #'
-#' Multi-start SLSQP in the space's own [chart()]: seeds are scored in batch,
-#' the best `n_restarts` are refined under the chart's constraints, and the
+#' Multi-start SLSQP in the space's own [search_coords()]: seeds are scored in batch,
+#' the best `n_restarts` are refined under the coordinates' constraints, and the
 #' best refinement wins.
 #'
 #' **The result is a lower bound on the supremum, not the supremum**: the
@@ -55,9 +55,9 @@ memoise_last <- function(f) {
 #' @param obj An [objective()].
 #' @param seeds Optional `(m, d)` matrix of parameter-space points to seed
 #'   from, one per row.
-#' @param n_seeds Random seeds drawn from the chart.
+#' @param n_seeds Random seeds drawn from the search coordinates.
 #' @param n_restarts How many of the best seeds to refine.
-#' @param xtol,max_eval SLSQP's relative tolerance on chart coordinates, and
+#' @param xtol,max_eval SLSQP's relative tolerance on search coordinates, and
 #'   its cap on objective evaluations, per refined seed.
 #' @param keep_maxima Also return every refined restart's end point and value.
 #' @return `list(theta = , value = )` with `theta` in the space, and with
@@ -75,9 +75,9 @@ maximise_over <- function(
   max_eval = 1000L,
   keep_maxima = FALSE
 ) {
-  ch <- chart(space)
+  ch <- search_coords(space)
 
-  # A zero-dimensional chart has nothing to search: the space is a point.
+  # Zero-dimensional search coordinates have nothing to search: the space is a point.
   if (ch$n_par == 0L) {
     theta <- ch$to_theta(numeric(0))
     value <- obj$value(theta)

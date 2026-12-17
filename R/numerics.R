@@ -2,7 +2,7 @@
 #
 # Dimension convention, used throughout the package: every collection of points
 # is a matrix with one point per row (outcomes and quadrature nodes `(M, K)`,
-# atoms `(C, d)`, vertices and generators `(V, d)`, chart coordinates
+# atoms `(C, d)`, vertices and generators `(V, d)`, search coordinates
 # `(N, n_par)`). A bare vector is one point, i.e. one row (`as_row_matrix()`).
 #
 #   M | #outcomes, or quadrature nodes

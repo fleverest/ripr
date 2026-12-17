@@ -414,7 +414,7 @@ test_that("lower-dimensional nulls are fitted and bounded", {
   null <- null_model(fam, list(tie))
   Q <- fam(c(0.6, 0.2, 0.2))
 
-  # chart() gives one coordinate, project() and the oracle's search are
+  # search_coords() gives one coordinate, project() and the oracle's search are
   # indifferent to the cell's dimension, and the KL objective is defined.
   set.seed(1)
   state <- ripr_init(Q, null)
@@ -971,7 +971,7 @@ test_that("a polytope null is bounded through its triangulation", {
   # One-sidedness, against a dense grid over the square. The grid is a lower
   # bound on the true supremum, so this is necessary and not sufficient, which
   # is the same standard the simplex cases here are held to.
-  chart <- chart(null@cells[[1L]])
+  coords <- search_coords(null@cells[[1L]])
   grid <- do.call(
     rbind,
     lapply(null@cells, function(cell) {

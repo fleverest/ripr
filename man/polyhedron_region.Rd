@@ -38,7 +38,7 @@ The Minkowski--Weyl form
 vertices of a small polytope.
 }
 \details{
-The \code{\link[=chart]{chart()}} is \eqn{\theta(u) = a V + z L + c R}{theta(u) = a V + z L + c R}
+The \code{\link[=search_coords]{search_coords()}} is \eqn{\theta(u) = a V + z L + c R}{theta(u) = a V + z L + c R}
 with \verb{u = (a, z, c)} (vertex weights, lineality, rays), subject to
 \code{a >= 0}, \code{sum(a) = 1} and \code{c >= 0}. A lone vertex contributes no
 coordinate, so \code{n_par = nv + nl + nr} when \code{nv > 1} and \code{nl + nr}

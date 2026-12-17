@@ -9,12 +9,12 @@ region()
 \description{
 A \code{region} is a subset of \eqn{\mathbb{R}^d}{R^d} with convex geometry: a
 null hypothesis, a family's parameter space, or a truncated prior's support.
-Unlike a \link{count_space}, it can be charted, projected onto and combined with
+Unlike a \link{count_space}, it can be given search coordinates, projected onto and combined with
 the set algebra.
 }
 \details{
 \code{region} is abstract. A \link{polyhedron_region} carries the geometry
-(\code{\link[=space_dim]{space_dim()}}, \code{\link[=contains]{contains()}}, \code{\link[=project]{project()}}, \code{\link[=chart]{chart()}}); a \link{union_region} is a
+(\code{\link[=space_dim]{space_dim()}}, \code{\link[=contains]{contains()}}, \code{\link[=project]{project()}}, \code{\link[=search_coords]{search_coords()}}); a \link{union_region} is a
 finite union of convex regions and need not be convex. Every region answers
 \code{\link[=parts]{parts()}} (the convex regions it was declared as) and \code{\link[=cells]{cells()}} (the convex
 regions the algorithms decompose it into); these differ once a region is

@@ -368,7 +368,7 @@ test_that("a Li-Barron row records the KL its step leaves as the objective", {
 # --- EM -----------------------------------------------------------------------
 
 test_that("an EM sweep keeps every atom in its own part", {
-  # The M-step optimises each component over its own chart, so an atom cannot
+  # The M-step optimises each component over its own search coordinates, so an atom cannot
   # migrate between parts however the responsibilities fall.
   st <- fw_step(plurality(), 2L)
   expect_true(in_own_part(em_step(st, 1L)))
@@ -414,7 +414,7 @@ test_that("the EM M-step survives a node its atom gives zero probability", {
   # for the same reason. Left unhandled it reaches the optimiser, which
   # compares `NaN < Inf` and errors with "missing value where TRUE/FALSE
   # needed", naming nothing that points back here. The plain multinomial
-  # reaches this state because the chart covers the closed region: an atom
+  # reaches this state because the coordinates cover the closed region: an atom
   # with an exact zero coordinate gives zero probability to every outcome
   # using that category, and EM genuinely produces such atoms whenever a
   # responsibility-weighted optimum lies on a facet.

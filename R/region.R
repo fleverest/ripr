@@ -7,11 +7,11 @@ NULL
 #'
 #' A `region` is a subset of \eqn{\mathbb{R}^d}{R^d} with convex geometry: a
 #' null hypothesis, a family's parameter space, or a truncated prior's support.
-#' Unlike a [count_space], it can be charted, projected onto and combined with
+#' Unlike a [count_space], it can be given search coordinates, projected onto and combined with
 #' the set algebra.
 #'
 #' `region` is abstract. A [polyhedron_region] carries the geometry
-#' ([space_dim()], [contains()], [project()], [chart()]); a [union_region] is a
+#' ([space_dim()], [contains()], [project()], [search_coords()]); a [union_region] is a
 #' finite union of convex regions and need not be convex. Every region answers
 #' [parts()] (the convex regions it was declared as) and [cells()] (the convex
 #' regions the algorithms decompose it into); these differ once a region is
@@ -103,7 +103,7 @@ method(cells, region) <- function(
 
 # --- Generics on convex regions ------------------------------------------------
 
-#' Coordinate chart for a parameter space
+#' Search coordinates for a region
 #'
 #' Closures mapping between the parameter space and a coordinate space, with
 #' the coordinate constraints stated so a constrained optimiser (SLSQP) can run
@@ -128,7 +128,7 @@ method(cells, region) <- function(
 #' @examples
 #' # One part of the K = 3 plurality null: `theta_1 <= theta_2` in the simplex.
 #' s <- simplex_region(vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1)))
-#' ch <- chart(s)
+#' ch <- search_coords(s)
 #' ch$n_par
 #'
 #' # Coordinates are barycentric weights over the three vertices ...
@@ -142,11 +142,13 @@ method(cells, region) <- function(
 #' # An unbounded region also has lineality and cone coordinates. The halfspace
 #' # `{theta_1 <= theta_2}` has one on its bounding hyperplane and one for the
 #' # distance inward, the latter bounded below:
-#' ch <- chart(halfspace_region(normal = c(1, -1), offset = 0))
+#' ch <- search_coords(halfspace_region(normal = c(1, -1), offset = 0))
 #' ch$lower
 #' ch$to_theta(c(0, sqrt(2)))
 #' @export
-chart <- new_generic("chart", "space", function(space) S7::S7_dispatch())
+search_coords <- new_generic("search_coords", "space", function(space) {
+  S7::S7_dispatch()
+})
 
 
 #' Euclidean projection onto a parameter space

@@ -157,3 +157,26 @@ test_that("a weight solve that stops short warns, once per call", {
   roomy <- weights_fixture(control = ripr_control(weight_solver = "slsqp"))
   expect_no_warning(weight_step(roomy))
 })
+
+
+test_that("the SLSQP solve keeps an atom of negligible weight", {
+  # Two outcomes, each carried by one atom alone, and an alternative that puts
+  # 1e-14 on the second. The optimal weights are the alternative's own, and
+  # zeroing the small one leaves the mixture without density where the
+  # alternative has some: an infinite divergence, and no bound downstream.
+  eps <- 1e-14
+  engine <- quadrature(
+    nodes = diag(2),
+    log_w = log(c(1 - eps, eps)),
+    log_q = log(c(1 - eps, eps)),
+    family = multinomial_family(n_trials = 1L, k = 2L),
+    deterministic = TRUE
+  )
+  ld_all <- log(diag(2))
+  for (start in list(c(1 - eps, eps), c(0.5, 0.5))) {
+    fit <- slsqp_weights(ld_all, start, engine, tol = 1e-10, max_iter = 500L)
+    w <- fit$weights
+    expect_gt(w[2L], 0)
+    expect_true(is.finite(kl_at(engine, mixture_log_p(ld_all, w))))
+  }
+})

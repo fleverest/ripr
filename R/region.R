@@ -222,12 +222,15 @@ is_bounded <- new_generic("is_bounded", "space", function(space) {
 #' Read off the region itself, however it was built: the result of an
 #' intersection that happens to be a simplex is one.
 #' @param space A [region].
-#' @return `TRUE` or `FALSE`; always `FALSE` for a [union_region] or the empty
-#'   region.
+#' @return `TRUE` or `FALSE`, always `FALSE` for a [union_region] or the empty
+#'   region; for `region_kind()`, a string.
 #' @examples
 #' is_simplex(simplex_region(vertices = diag(3)))
 #' is_simplex(h_region(a = rbind(diag(2), -diag(2)), b = c(1, 1, 0, 0)))
 #' is_point(point_region(theta = c(0.5, 0.3, 0.2)))
+#' is_halfspace(halfspace_region(normal = c(1, -1)))
+#' is_whole_space(real_region(2L))
+#' region_kind(h_region(a = rbind(diag(2), -diag(2)), b = c(1, 1, 0, 0)))
 #' @name region_kinds
 NULL
 
@@ -248,26 +251,29 @@ is_simplex <- function(space) {
     is.null(simplex_defect(space@hv))
 }
 
-#' No constraints at all: the whole of `R^d`.
-#' @keywords internal
-#' @noRd
+#' @describeIn region_kinds No constraints at all: the whole of `R^d`.
+#' @export
 is_whole_space <- function(space) {
   S7_inherits(space, polyhedron_region) && nrow(space@facets$a) == 0L
 }
 
-#' One inequality and nothing else.
-#' @keywords internal
-#' @noRd
+#' @describeIn region_kinds One inequality and nothing else.
+#' @export
 is_halfspace <- function(space) {
   S7_inherits(space, polyhedron_region) &&
     nrow(space@facets$a) == 1L &&
     !space@facets$eq
 }
 
-#' The constructor a polyhedron could have come from, for messages and print
-#' @keywords internal
-#' @noRd
+#' @describeIn region_kinds The name of the most specific kind that holds,
+#'   as a string such as `"simplex_region"`; a [union_region] or the empty
+#'   region is named by its class. It is what messages and `print()` call the
+#'   region.
+#' @export
 region_kind <- function(space) {
+  if (!S7_inherits(space, polyhedron_region)) {
+    return(attr(S7_class(space), "name"))
+  }
   if (is_point(space)) {
     "point_region"
   } else if (is_simplex(space)) {

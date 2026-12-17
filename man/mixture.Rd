@@ -9,7 +9,7 @@
 mixture(family, mixing)
 }
 \arguments{
-\item{family}{The \link{parametric_family} whose kernel is pushed forward.}
+\item{family}{The \link{parametric_family} the mixing measure is pushed through.}
 
 \item{mixing}{A \link{distribution} over its parameter space, or a parameter
 vector for a point mass.}

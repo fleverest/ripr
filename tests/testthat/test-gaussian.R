@@ -67,7 +67,7 @@ test_that("draws have the right mean and covariance", {
   fam <- gaussian_location_family(d = 2, sigma = sigma)
   theta <- c(1, -2)
   set.seed(3)
-  d <- kernel_draw(
+  d <- draw_at(
     fam,
     matrix(theta, nrow = 2e5, ncol = length(theta), byrow = TRUE)
   )

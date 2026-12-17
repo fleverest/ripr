@@ -102,7 +102,7 @@ method(compile_density_grad, multinomial_family) <- function(family, x) {
 }
 
 
-method(kernel_draw, multinomial_family) <- function(family, theta_mat) {
+method(draw_at, multinomial_family) <- function(family, theta_mat) {
   multinomial_draw(theta_mat, family@params$n_trials)
 }
 

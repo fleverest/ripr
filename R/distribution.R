@@ -77,7 +77,7 @@ method(family, distribution) <- function(object, ...) NULL
 #' A bare parameter vector is taken as a point mass. Calling the family,
 #' `fam(theta)` or `fam(W)`, is the usual shorthand.
 #'
-#' @param family The [parametric_family] whose kernel is pushed forward.
+#' @param family The [parametric_family] the mixing measure is pushed through.
 #' @param mixing A [distribution] over its parameter space, or a parameter
 #'   vector for a point mass.
 #' @return A `mixture`.
@@ -289,5 +289,5 @@ method(mixture_draw, list(distribution, parametric_family)) <- function(
   family,
   n
 ) {
-  kernel_draw(family, draw(mixing, n))
+  draw_at(family, draw(mixing, n))
 }

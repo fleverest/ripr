@@ -111,7 +111,7 @@ method(score, gaussian_location_family) <- function(family, theta, x) {
 }
 
 
-method(kernel_draw, gaussian_location_family) <- function(family, theta_mat) {
+method(draw_at, gaussian_location_family) <- function(family, theta_mat) {
   theta_mat <- as_row_matrix(theta_mat)
   theta_mat +
     mvtnorm::rmvnorm(

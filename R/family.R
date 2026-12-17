@@ -109,7 +109,7 @@ compile_loglik <- new_generic("compile_loglik", "family", function(family, x) {
 #' every call; in a loop, call [compile_loglik()] once instead.
 #' @keywords internal
 #' @noRd
-kernel_loglik_batch <- function(family, theta_mat, x) {
+loglik_batch <- function(family, theta_mat, x) {
   compile_loglik(family, x)(theta_mat)
 }
 
@@ -192,14 +192,14 @@ method(compile_density_grad, parametric_family) <- function(family, x) {
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
 #'
 #' # Five draws from one parameter: repeat it across five rows.
-#' kernel_draw(fam, matrix(c(0.5, 0.3, 0.2), nrow = 5L, ncol = 3L, byrow = TRUE))
+#' draw_at(fam, matrix(c(0.5, 0.3, 0.2), nrow = 5L, ncol = 3L, byrow = TRUE))
 #'
 #' # One draw from each of three different parameters.
-#' kernel_draw(fam, rbind(c(0.5, 0.3, 0.2), c(0.2, 0.2, 0.6), c(0.9, 0.05, 0.05)))
+#' draw_at(fam, rbind(c(0.5, 0.3, 0.2), c(0.2, 0.2, 0.6), c(0.9, 0.05, 0.05)))
 #' @seealso [compile_loglik()], the density half of the same pair.
 #' @export
-kernel_draw <- new_generic(
-  "kernel_draw",
+draw_at <- new_generic(
+  "draw_at",
   "family",
   function(family, theta_mat) {
     S7::S7_dispatch()
@@ -383,7 +383,7 @@ method(score, exponential_family) <- function(family, theta, x) {
 }
 
 
-method(kernel_draw, exponential_family) <- function(family, theta_mat) {
+method(draw_at, exponential_family) <- function(family, theta_mat) {
   family@draw(to_natural(family, theta_mat))
 }
 

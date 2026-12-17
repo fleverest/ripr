@@ -152,15 +152,15 @@ test_that("mixture rejects components of the wrong type", {
 # --- Callable families --------------------------------------------------------
 
 test_that("calling a family is the map theta -> p_theta", {
-  # A family IS the kernel, so applying it to a parameter should be spelled the
-  # way applying a function is.
+  # A family IS the map theta -> p_theta, so applying it to a parameter should
+  # be spelled the way applying a function is.
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   theta <- c(0.5, 0.3, 0.2)
   expect_identical(fam(theta), mixture(fam, theta))
   expect_true(S7_inherits(fam(theta), distribution))
 })
 
-test_that("a kernel extends from points to measures, so fam(W) is the same map", {
+test_that("a family extends from points to measures, so fam(W) is the same map", {
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   w <- finite_dist(
     atoms = rbind(c(0.6, 0.2, 0.2), c(0.2, 0.6, 0.2)),
@@ -271,7 +271,8 @@ test_that("draw samples every distribution over a parameter space", {
 
 test_that("one mixture_draw method serves every mixing measure", {
   # The collapse must not have changed any measure's behaviour: a point mass
-  # still gives its own kernel, a finite mixture still respects its weights.
+  # still gives its own family member, a finite mixture still respects its
+  # weights.
   fam <- multinomial_family(n_trials = 30L, k = 3L)
 
   set.seed(1)
@@ -290,7 +291,7 @@ test_that("one mixture_draw method serves every mixing measure", {
 })
 
 test_that("a closed-form pairing still overrides the general method", {
-  # A Gaussian prior through a Gaussian kernel is N(m, Sigma + V) directly and
+  # A Gaussian prior through a Gaussian family is N(m, Sigma + V) directly and
   # never samples a parameter, so it must beat the generic two-step method.
   fam <- gaussian_location_family(d = 1L, sigma = matrix(1))
   prior <- gaussian_dist(mean = 0, cov = matrix(3))

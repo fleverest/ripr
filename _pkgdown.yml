@@ -30,7 +30,7 @@ reference:
   - gaussian_location_family
   - compile_loglik
   - score
-  - kernel_draw
+  - draw_at
 
 - title: Regions
   desc: >
@@ -78,7 +78,7 @@ reference:
 - title: Distributions
   desc: >
     A `distribution` is a law over a `space`. Pushing one over a parameter space
-    through a family's kernel induces a mixture distribution over the family's
+    through a family induces a mixture distribution over the family's
     sample space.
   contents:
   - distribution

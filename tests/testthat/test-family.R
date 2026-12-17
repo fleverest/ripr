@@ -32,7 +32,7 @@ test_that("the multinomial pmf sums to 1 over its support", {
   for (theta in list(
     c(1 / 3, 1 / 3, 1 / 3),
     c(0.7, 0.2, 0.1),
-    c(0.5, 0.5, 0) # a boundary parameter: log(0) = -Inf in the kernel
+    c(0.5, 0.5, 0) # a boundary parameter: log(0) = -Inf in the log-likelihood
   )) {
     expect_equal(
       sum(exp(log_density(fam(theta), x))),
@@ -51,7 +51,7 @@ test_that("a boundary parameter gives -Inf, not NaN, off its face", {
   expect_true(all(is.finite(ld[!dead])))
 })
 
-test_that("kernel_loglik_batch column c equals the density at row c", {
+test_that("loglik_batch column c equals the density at row c", {
   fam <- multinomial_family(n_trials = 6, k = 4)
   x <- enumerate_space(fam@sample_space)
   theta_mat <- rbind(
@@ -59,7 +59,7 @@ test_that("kernel_loglik_batch column c equals the density at row c", {
     c(0.7, 0.1, 0.1, 0.1),
     c(0.4, 0.3, 0.2, 0.1)
   )
-  batched <- kernel_loglik_batch(fam, theta_mat, x)
+  batched <- loglik_batch(fam, theta_mat, x)
   for (i in seq_len(nrow(theta_mat))) {
     expect_equal(batched[, i], log_density(fam(theta_mat[i, ]), x))
   }
@@ -156,7 +156,7 @@ test_that("draw returns the right shape and respects the trial total", {
     for (k in 1:5) {
       fam <- multinomial_family(n_trials = n_trials, k = k)
       theta <- seq_len(k) / sum(seq_len(k))
-      d <- kernel_draw(fam, matrix(theta, nrow = n, ncol = k, byrow = TRUE))
+      d <- draw_at(fam, matrix(theta, nrow = n, ncol = k, byrow = TRUE))
       expect_equal(dim(d), c(n, k))
       expect_true(all(rowSums(d) == n_trials))
     }
@@ -164,19 +164,19 @@ test_that("draw returns the right shape and respects the trial total", {
 })
 
 
-test_that("kernel_draw draws one observation per parameter row", {
+test_that("draw_at draws one observation per parameter row", {
   set.seed(1)
   fam <- multinomial_family(n_trials = 20L, k = 3L)
 
   # Three different parameters, one draw each -- not three draws from one.
   theta <- rbind(c(1, 0, 0), c(0, 1, 0), c(0, 0, 1))
-  expect_equal(kernel_draw(fam, theta), theta * 20L)
+  expect_equal(draw_at(fam, theta), theta * 20L)
 
   # A bare vector is one row, so one draw.
-  expect_equal(dim(kernel_draw(fam, c(0.5, 0.3, 0.2))), c(1L, 3L))
+  expect_equal(dim(draw_at(fam, c(0.5, 0.3, 0.2))), c(1L, 3L))
 })
 
-test_that("kernel_draw agrees in distribution with the per-row sampler", {
+test_that("draw_at agrees in distribution with the per-row sampler", {
   # The conditional-binomial construction has to match `rmultinom()`, which is
   # what it replaced. Compared on the full sample space rather than on moments.
   set.seed(1)
@@ -188,7 +188,7 @@ test_that("kernel_draw agrees in distribution with the per-row sampler", {
   key <- function(m) apply(m, 1L, paste, collapse = ",")
   tally <- function(d) tabulate(match(key(d), key(outcomes)), nrow(outcomes))
 
-  got <- tally(kernel_draw(
+  got <- tally(draw_at(
     fam,
     matrix(theta, nrow = n, ncol = 3L, byrow = TRUE)
   ))
@@ -197,13 +197,13 @@ test_that("kernel_draw agrees in distribution with the per-row sampler", {
   expect_gt(pchisq(chi, nrow(outcomes) - 1L, lower.tail = FALSE), 1e-4)
 })
 
-test_that("kernel_draw handles parameters with zero-probability categories", {
+test_that("draw_at handles parameters with zero-probability categories", {
   # `p_j / (1 - sum p)` is 0/0 once the remaining probability is spent, which
   # a row ending in zeros reaches before its last category.
   set.seed(1)
   fam <- multinomial_family(n_trials = 8L, k = 4L)
   theta <- rbind(c(0.5, 0.5, 0, 0), c(1, 0, 0, 0), c(0, 0, 0, 1))
-  d <- kernel_draw(fam, theta)
+  d <- draw_at(fam, theta)
 
   expect_false(anyNA(d))
   expect_equal(rowSums(d), rep(8L, 3L))

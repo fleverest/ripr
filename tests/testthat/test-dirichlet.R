@@ -423,7 +423,7 @@ test_that("a region the prior barely reaches errors rather than looping", {
   expect_error(draw(pinched, 10L), "proposals")
 })
 
-test_that("draw goes through the kernel one parameter at a time", {
+test_that("draw goes through the family one parameter at a time", {
   set.seed(1)
   family <- k3_family(9L)
   Q <- family(truncated(c(4, 3, 2), plurality_complement()))

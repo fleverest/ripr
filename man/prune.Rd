@@ -4,12 +4,14 @@
 \alias{prune}
 \title{Drop atoms below a weight threshold and renormalise}
 \usage{
-prune(x, threshold = 1e-08)
+prune(x, threshold = 0)
 }
 \arguments{
 \item{x}{A \link{finite_dist}.}
 
-\item{threshold}{Atoms with weight \verb{<= threshold} are dropped.}
+\item{threshold}{Atoms with weight \verb{<= threshold} are dropped. The default
+drops only atoms of zero weight: a small weight can still matter to a
+bound.}
 }
 \value{
 A \link{finite_dist} over the survivors.

@@ -307,7 +307,9 @@ discretise <- function(dist, n) {
 #' coincide in parameter space.
 #'
 #' @param x A [finite_dist].
-#' @param threshold Atoms with weight `<= threshold` are dropped.
+#' @param threshold Atoms with weight `<= threshold` are dropped. The default
+#'   drops only atoms of zero weight: a small weight can still matter to a
+#'   bound.
 #' @return A [finite_dist] over the survivors.
 #' @examples
 #' w <- finite_dist(
@@ -316,12 +318,12 @@ discretise <- function(dist, n) {
 #' )
 #' prune(w, threshold = 0.05)
 #' @export
-prune <- new_generic("prune", "x", function(x, threshold = 1e-8) {
+prune <- new_generic("prune", "x", function(x, threshold = 0) {
   S7::S7_dispatch()
 })
 
 
-method(prune, finite_dist) <- function(x, threshold = 1e-8) {
+method(prune, finite_dist) <- function(x, threshold = 0) {
   keep <- x@weights > threshold
   if (!any(keep)) {
     stop(

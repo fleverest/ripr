@@ -163,10 +163,7 @@ slide_state <- function(
     ld
   )
   kl <- kl_at(st@engine, corrected$log_p)
-  if (
-    kl_at(st@engine, merged$log_p) <=
-      kl + tol_kl_rounding_merge * max(1, abs(kl))
-  ) {
+  if (kl_at(st@engine, merged$log_p) <= kl + tol_rounding * max(1, abs(kl))) {
     out$state <- merged$state
     out$kkt <- merged$kkt
     out$converged <- merged$converged

@@ -26,7 +26,7 @@ correct_state <- function(state, ld) {
     # The solve is convex, so a KL that "rises" by rounding is not worse; a
     # strict comparison would reject exact solves and keep stale weights.
     kl <- kl_at(engine, log_p)
-    if (kl_at(engine, solved_log_p) <= kl + tol_kl_rounding * max(1, abs(kl))) {
+    if (kl_at(engine, solved_log_p) <= kl + tol_rounding * max(1, abs(kl))) {
       w <- solved$weights
       log_p <- solved_log_p
       kkt <- solved$kkt

@@ -63,7 +63,7 @@ sqp_nonneg <- function(x, fn, gr, hess, tol = 1e-12, max_iter = 500L) {
 
     # Backtracking line search (N&W §3.1, Alg. 3.1) along the feasible segment
     # from x to the QP minimiser.
-    rounding <- tol_kl_rounding * max(1, abs(f))
+    rounding <- tol_rounding * max(1, abs(f))
     t <- 1
     accepted <- FALSE
     step_size <- max(abs(step))

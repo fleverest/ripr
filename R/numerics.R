@@ -14,34 +14,42 @@
 # which is `(M, C)`: its columns are indexed by the rows of `theta_mat`.
 
 # ---- Internal tolerances -----------------------------------------------------
-# User-facing ones are arguments, or live in `ripr_control()`.
+# User-facing ones are arguments, or live in `ripr_control()`. Internal ones
+# sit on three levels, each well clear of the next:
+#
+#   1e-12  rounding: noise in a sum of thousands of doubles (a few ulps each)
+#   1e-9   equality: exact geometry and normalisation agree to better than
+#          this; optimiser output (resolution about 1e-8) does not
+#   1e-8   optimiser resolution: sqrt(.Machine$double.eps), `search_xtol`
 
-# Bounding: a vertex is on the simplex if no coordinate is below minus this ...
+# Rounding level.
+# Relative rise in an objective that counts as no rise.
+tol_rounding <- 1e-12
+# Relative ridge on a singular quadratic term: invisible at every other level.
+tol_ridge <- 1e-12
+# Bounding: a vertex coordinate this far below zero is a rounded zero.
 tol_simplex_neg <- 1e-12
-# ... and its coordinates sum to one within this.
-tol_simplex_sum <- 1e-9
+# Absolute term of the line search, small so Brent's relative floor governs.
+tol_line_search <- 1e-12
 
-# Geometry: a generator or cell this close to a region counts as on it.
+# Equality level.
+# Bounding: a vertex's coordinates sum to one.
+tol_simplex_sum <- 1e-9
+# A generator or cell lies on a region.
 tol_on_region <- 1e-9
-# Generator weights below this are dropped before the exact re-solve.
-tol_generator_weight <- 1e-7
-# Weights count as summing to one within this.
-tol_weight_sum <- 1e-8
-# A concentration counts as an integer within this.
+# Weights sum to one.
+tol_weight_sum <- 1e-9
+# A concentration is an integer.
 tol_integer <- 1e-9
 
-# Solvers: relative ridge on a singular quadratic term.
-tol_ridge <- 1e-12
-# Relative rise in KL that counts as rounding, after a weight solve ...
-tol_kl_rounding <- 1e-14
-# ... and after a merge in the sliding step.
-tol_kl_rounding_merge <- 1e-12
-# Armijo sufficient-decrease constant (N&W eq. 3.4).
-armijo_c1 <- 1e-4
-# Relative size below which a bound multiplier counts as non-negative.
+# Off the ladder.
+# Sign test on one multiplier: a few ulps, far below `weight_sqp_tol`.
 tol_multiplier <- 1e-15
-# Tolerance of the exact line search on the step size.
-tol_line_search <- 1e-12
+# Generator weights dropped before the exact re-solve, which verifies the
+# result, so this affects speed only.
+tol_generator_weight <- 1e-7
+# Armijo sufficient-decrease constant (N&W eq. 3.4), the textbook value.
+armijo_c1 <- 1e-4
 
 
 #' Replace NaN entries with zero

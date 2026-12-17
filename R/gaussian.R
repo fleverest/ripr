@@ -29,7 +29,7 @@ as_covariance <- function(sigma, d, what = "sigma") {
 #' with \eqn{\Sigma}{sigma} known, so the parameter is the mean.
 #'
 #' The sample space [real_region()] cannot be enumerated: use [mc_engine()] or
-#' [gh_engine()], not [exact_engine()]. No certified gap bound is available at
+#' [gh_engine()], not [exact_engine()]. No rigorous gap bound is available at
 #' the time of writing.
 #'
 #' @param d Integer dimension of the observation.

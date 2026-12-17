@@ -4,13 +4,13 @@
 \alias{e_variable}
 \alias{e_variable,ripr::ripr_estimate-method}
 \alias{e_variable,ripr::ripr_fit-method}
-\title{An e-variable from a certified bound}
+\title{An e-variable from a rigorous bound}
 \usage{
 e_variable(x, ...)
 }
 \arguments{
 \item{x}{A \link{ripr_bound}, as returned by \code{\link[=bound_sup]{bound_sup()}}, or a
-\link{ripr_fit}, whose likelihood ratio is certified first.}
+\link{ripr_fit}, whose likelihood ratio is bounded first.}
 
 \item{...}{Passed to \code{\link[=bound_sup]{bound_sup()}} for a \link{ripr_fit}; otherwise unused.}
 }
@@ -22,7 +22,7 @@ Returns \code{X / sup_ub}, which has expectation at most 1 under every
 distribution in \code{H0}. If \code{sup_ub <= 1}, \code{X} is returned unchanged. The
 result keeps \code{X}'s log form.
 
-Given a \link{ripr_fit}, \code{e_variable()} certifies its likelihood
+Given a \link{ripr_fit}, \code{e_variable()} bounds its likelihood
 ratio with \code{\link[=bound_sup]{bound_sup()}}, passing \code{...} on, and rescales it.
 }
 \details{
@@ -39,7 +39,7 @@ plurality <- null_model(
   )
 )
 # Against a uniform null point that is not the RIPr, the likelihood ratio
-# is not an e-variable as it stands, and the certificate says by how much.
+# is not an e-variable as it stands, and the bound says by how much.
 Q <- fam(c(0.4, 0.35, 0.25))
 X <- likelihood(Q) / likelihood(fam(c(1, 1, 1) / 3))
 bound <- bound_sup(X, plurality, tol = 1e-6)

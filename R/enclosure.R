@@ -54,7 +54,7 @@
 #' Bernstein branch and bound converges at a rate of O(h^2), where h is the box
 #' diameter.
 #'
-#' @param label Name of the method, reported in a certificate's `method`.
+#' @param label Name of the method, reported in a bound's `method`.
 #' @return An `enclosure`.
 #' @seealso [bound_sup()]
 #' @export

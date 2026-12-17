@@ -14,7 +14,7 @@ An engine spec, to pass as the \code{engine} argument of \code{\link[=ripr_init]
 }
 \description{
 Nodes are \code{n} draws from the alternative with equal weights, fixed for the
-fit (reproducible under \code{set.seed()}). Certification re-resolves the spec to
+fit (reproducible under \code{set.seed()}). Bounding re-resolves the spec to
 get an independent sample.
 }
 \examples{

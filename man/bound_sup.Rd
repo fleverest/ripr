@@ -2,7 +2,7 @@
 % Please edit documentation in R/bound_sup.R
 \name{bound_sup}
 \alias{bound_sup}
-\title{Certify an upper bound on the largest null expectation}
+\title{Bound the largest null expectation from above}
 \usage{
 bound_sup(
   x,
@@ -14,11 +14,11 @@ bound_sup(
 )
 }
 \arguments{
-\item{x}{A \link{random_variable}, or a \link{ripr_fit} to certify its likelihood
-ratio (see "Certifying a fit").}
+\item{x}{A \link{random_variable}, or a \link{ripr_fit} to bound its likelihood
+ratio (see "Bounding a fit").}
 
 \item{null}{A \link{null_model}. Required for a \link{random_variable}; leave unset
-for a \link{ripr_fit}, which is certified over its own null.}
+for a \link{ripr_fit}, which is bounded over its own null.}
 
 \item{tol}{Stop once the bound is within \code{tol} of the best value found.}
 
@@ -43,14 +43,14 @@ available. For non-negative \code{X}, \code{X / bound} is then an e-variable for
 (or \code{X} itself if the bound is at most 1); \code{\link[=e_variable]{e_variable()}} makes that choice.
 }
 \details{
-Two methods are implemented. A \code{\link[=point_region]{point_region()}} is certified by exact
+Two methods are implemented. A \code{\link[=point_region]{point_region()}} is bounded by exact
 evaluation, for any family with an enumerable sample space. Otherwise,
 multinomial families over simplices use branch and bound
 \insertCite{Leroy2012}{ripr} on the simplicial Bernstein range enclosure
 \insertCite{Garloff1986}{ripr}, subdividing by de Casteljau's algorithm
 \insertCite{PrautzschBoehmPaluszny2002}{ripr}. Bounded polytopes are
 triangulated first, and \code{\link[=null_model]{null_model()}} clips every part to the simplex, so
-any multinomial null certifies, even one declared with a
+any multinomial null is bounded, even one declared with a
 \code{\link[=halfspace_region]{halfspace_region()}}. Anything else is refused with a message saying why.
 \subsection{Speeding things up: seeding the incumbent}{
 
@@ -61,7 +61,7 @@ that is close to the supremum early can save a lot of unnecessary branching.
 A good value to seed from is the Frank--Wolfe oracle value; it is a direct
 result of a local optimisation that seeks the supremum. However, to guarantee
 that the incumbent is attained at a point in the null that is actively being
-certified, we accept incumbents (via \code{incumbent_at}) only by the location
+bounded, we accept incumbents (via \code{incumbent_at}) only by the location
 that attains it. So rather than passing the incumbent value directly, you
 would pass a point \eqn{\theta}{theta} in the null for which
 \eqn{E_\theta[X]}{E_theta[X]} is the incumbent; i.e. the argmax instead of
@@ -77,11 +77,11 @@ starts, and is effective as a principled starting point for the incumbent.
 
 The geometry (triangulation, set algebra) is exact in GMP rationals, so the
 cells tile the null exactly. The bounding arithmetic is IEEE double with no
-accounting for rounding, so a certificate is a mathematical bound computed in
+accounting for rounding, so the result is a mathematical bound computed in
 floating point, not a formally proven one.
 }
 
-\subsection{Certifying a fit}{
+\subsection{Bounding a fit}{
 
 When \code{x} is a \link{ripr_fit}, \code{bound_sup()} bounds the likelihood ratio
 \eqn{Q / \widehat{P}^*}{Q / P_star} over the fit's own null, and seeds the
@@ -114,7 +114,7 @@ seeded <- bound_sup(X, plurality, tol = 1e-6, incumbent_at = found@theta)
 c(bound@sup_ub, seeded@sup_ub)
 c(sum(bound@iterations), sum(seeded@iterations))
 
-# A fit certifies its own likelihood ratio, seeded from its atoms.
+# A fit has its own likelihood ratio bounded, seeded from its atoms.
 fit <- ripr(fam(c(0.4, 0.35, 0.25)), plurality, tol = 1e-8)
 bound_sup(fit, tol = 1e-8)
 }

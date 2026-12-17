@@ -1128,7 +1128,7 @@ fit_ratio <- function(fit) {
 }
 
 
-#' Points of a fit's null worth seeding certification with
+#' Points of a fit's null worth seeding the bound with
 #'
 #' The atoms of `W0`, where the supremum is attained at the RIPr, and the last
 #' point the Frank--Wolfe oracle found, if any.
@@ -1145,7 +1145,7 @@ fit_seeds <- function(fit) {
 }
 
 
-#' @description Given a [ripr_fit], `e_variable()` certifies its likelihood
+#' @description Given a [ripr_fit], `e_variable()` bounds its likelihood
 #'   ratio with [bound_sup()], passing `...` on, and rescales it.
 #' @rdname e_variable
 #' @usage NULL

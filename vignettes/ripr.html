@@ -383,11 +383,11 @@ e-variable. The quality of the approximation determines only how much
 e-power survives the correction. That splits a hard, non-convex
 optimisation problem into an easy one (approximate) and a proof (bound),
 and this split is what <code>ripr</code> facilitates: fitting is handled
-by sliding Frank–Wolfe, and certification by Bernstein
+by sliding Frank–Wolfe, and bounding by Bernstein
 branch-and-bound.</p>
 <p>This vignette walks through both halves on a worked example, then
 shows what happens when the fit is deliberately bad, and finally
-contrasts a proven bound against an uncertified search.</p>
+contrasts a proven bound against an estimate from a search.</p>
 </div>
 <div id="a-first-null-the-plurality-null" class="section level2">
 <h2>A first null: the plurality null</h2>
@@ -475,7 +475,7 @@ only an estimate, so it is not itself an upper bound and cannot be used
 directly to get an e-variable. <code>fit@gap_final</code>, requested
 here via <code>record_gap = TRUE</code>, is a fresh sweep over the
 <em>returned</em> mixture, and is what we compare against the true
-certified bound below.</p>
+rigorous bound below.</p>
 </div>
 <div id="from-a-fit-to-an-e-variable" class="section level2">
 <h2>From a fit to an e-variable</h2>
@@ -515,7 +515,7 @@ the fit stopped on.</p>
 <span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt;    2.823231e-10    1.776357e-15</span></span></code></pre></div>
 <p>The rescaled random variable <code>E = X / bound@sup_ub</code> is then
 a genuine e-variable for <code>plurality</code>.
-<code>e_variable()</code> builds it from the certificate, dividing by
+<code>e_variable()</code> builds it from the bound, dividing by
 the bound only when the bound is above one (a bound of one or less says
 <code>X</code> is an e-variable already):</p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>E <span class="ot">&lt;-</span> <span class="fu">e_variable</span>(bound)</span>
@@ -527,10 +527,10 @@ the bound only when the bound is above one (a bound of one or less says
 </div>
 <div id="the-correction-doesnt-need-a-good-fit" class="section level2">
 <h2>The correction doesn’t need a good fit</h2>
-<p>The whole point of splitting fitting from certification is that
+<p>The whole point of splitting fitting from bounding is that
 validity does not depend on the quality of the fit. To demonstrate,
 replace the projection with something that is not the RIPr at all (a
-uniform point mass) and certify the resulting ratio:</p>
+uniform point mass) and bound the resulting ratio:</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>bad <span class="ot">&lt;-</span> <span class="fu">family</span>(<span class="fu">rep</span>(<span class="dv">1</span> <span class="sc">/</span> K, K))</span>
 <span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>X_bad <span class="ot">&lt;-</span> <span class="fu">likelihood</span>(Q, <span class="at">label =</span> <span class="st">&quot;Q&quot;</span>) <span class="sc">/</span></span>
 <span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="fu">likelihood</span>(bad, <span class="at">label =</span> <span class="st">&quot;P0&quot;</span>)</span>
@@ -549,7 +549,7 @@ alternative:</p>
 <span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co">#&gt;  0.02822068 -1.99396747</span></span></code></pre></div>
 <p>A negative growth rate means evidence is lost on average even when
 the alternative is true. This means our e-variable is useless, but not
-invalid. <strong>Validity is free from the certification and correction
+invalid. <strong>Validity is free from the bounding and correction
 procedure; fitting a good approximation is what buys
 e-power.</strong></p>
 <p>When <code>P*</code> is the true RIPr of <code>Q</code> onto the
@@ -559,7 +559,7 @@ the growth rate of the resulting e-variable. For any fitted
 <code>fit@kl</code> upper bounds the optimal growth rate. The true
 optimum therefore lies somewhere between the growth this fit achieved
 and <code>fit@kl</code>. The width of that interval is exactly the log
-of the certified bound, since <code>E = X / b</code> gives
+of the rigorous bound, since <code>E = X / b</code> gives
 <code>E_Q[log E] = KL(Q || P*) - log b</code>:</p>
 <div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">c</span>(</span>
 <span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="at">lower =</span> E_gr,</span>
@@ -625,11 +625,11 @@ Medial-triangle null, with the support of W_maj and W0 (fitted).
 <p><code>estimate_sup()</code> hunts for the largest null expectation by
 multi-start gradient ascent. It is much cheaper than proving a bound,
 and it works on families and geometries that have no implemented
-bounding procedure, but it is <strong>not</strong> a gap certificate. It
+bounding procedure, but it is <strong>not</strong> a bound on the gap. It
 reports a <em>lower</em> bound on the supremum: something larger may sit
 somewhere gradient ascent could not reach.</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">c</span>(<span class="at">searched =</span> <span class="fu">estimate_sup</span>(X, plurality)<span class="sc">@</span>sup_lb, <span class="at">certified =</span> bound<span class="sc">@</span>sup_ub)</span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="co">#&gt;  searched certified </span></span>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">c</span>(<span class="at">searched =</span> <span class="fu">estimate_sup</span>(X, plurality)<span class="sc">@</span>sup_lb, <span class="at">bounded =</span> bound<span class="sc">@</span>sup_ub)</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="co">#&gt;  searched bounded </span></span>
 <span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="co">#&gt;         1         1</span></span></code></pre></div>
 <p>Where no bounding method has been implemented for a given combination
 of family and region geometry, <code>bound_sup()</code> refuses
@@ -642,9 +642,9 @@ outright:</p>
 <span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a>Y <span class="ot">&lt;-</span> <span class="fu">likelihood</span>(<span class="fu">gaussian</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)))</span>
 <span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a><span class="fu">bound_sup</span>(Y, null)</span>
 <span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="co">#&gt; Error:</span></span>
-<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="co">#&gt; ! Cannot certify:</span></span>
+<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="co">#&gt; ! Cannot bound:</span></span>
 <span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a><span class="co">#&gt; No bounding method is implemented for gaussian_family expectations over halfspace_region.</span></span>
-<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">#&gt; Certifying this requires deriving and implementing one. In the meantime, `estimate_sup()` can search and approximate the least upper bound.</span></span></code></pre></div>
+<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">#&gt; Bounding this requires deriving and implementing one. In the meantime, `estimate_sup()` can search and approximate the least upper bound.</span></span></code></pre></div>
 <p><code>estimate_sup()</code> still works here as it needs no bounding
 method, only a search. The Gaussian sample space cannot be enumerated,
 so the expectation at each parameter is taken by quadrature instead: the

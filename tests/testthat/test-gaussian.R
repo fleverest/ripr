@@ -1,7 +1,7 @@
 # Properties of R/gaussian.R.
 #
 # The Gaussian is the continuous distribution that we include in this repo.
-# Infinite support, and no certified gap bound available. Correctness is checked
+# Infinite support, and no rigorous gap bound available. Correctness is checked
 # against closed forms rather than against enumeration.
 
 test_that("the univariate Gaussian density matches dnorm", {

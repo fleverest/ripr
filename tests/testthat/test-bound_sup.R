@@ -6,7 +6,7 @@
 # The reference is a dense barycentric grid over each part. This is a *lower*
 # bound on the true supremum, so `sup_ub >= grid` is a necessary condition but
 # not sufficient. It doesn't prove validity enclosure, but may catch something
-# going horribly wrong with certification.
+# going horribly wrong with bounding.
 
 # The plurality null H_0 = union_j {theta : theta_1 <= theta_j}, as simplices.
 plurality_parts <- function(k) {
@@ -26,7 +26,7 @@ plurality_null <- function(n, k) {
 # `{theta_1 <= 1/2, theta_2 <= 1/2}` cut out of the 2-simplex. Every vertex is
 # an exact double summing to exactly 1, so the hull really does lie in the
 # standard simplex rather than an ulp above it, and it triangulates into two
-# certifiable cells.
+# boundable cells.
 simplex_square <- function() {
   polytope_region(
     vertices = rbind(
@@ -179,7 +179,7 @@ test_that("dividing by the bound gives an e-variable", {
   expect_lte(res@sup_lb / res@sup_ub, 1)
 })
 
-test_that("a constant variable certifies to its own value", {
+test_that("a constant variable is bounded by its own value", {
   null <- plurality_null(n = 6L, k = 3L)
   x <- tabulated_rv(
     null@family,
@@ -233,7 +233,7 @@ test_that("a variable maximised in a facet interior does need subdivision", {
 
 # --- The pmf is the Bernstein basis -------------------------------------------
 
-test_that("the certified bound is a bound on the expectation itself", {
+test_that("the rigorous bound is a bound on the expectation itself", {
   # The same correspondence one level up, stated in the terms the caller cares
   # about: `sup_ub` bounds E_theta[X] computed from the family, not merely the
   # polynomial the bounding method happened to be handed.
@@ -406,7 +406,7 @@ test_that("bound_sup() refuses a family and geometry it has no method for", {
   expect_error(bound_sup(x, null), "halfspace_region")
 })
 
-test_that("lower-dimensional nulls fit and certify", {
+test_that("lower-dimensional nulls are fitted and bounded", {
   fam <- multinomial_family(n_trials = 6L, k = 3L)
   # The tie null {theta_1 == theta_2} within the simplex is a segment, a
   # simplex of dimension 1.
@@ -440,10 +440,10 @@ test_that("lower-dimensional nulls fit and certify", {
   expect_lte(bound@sup_ub, max(along) + 1e-6)
 })
 
-test_that("a null reaching outside the simplex is clipped, then certified", {
+test_that("a null reaching outside the simplex is clipped, then bounded", {
   # `null_model()` intersects each part with the parameter space, so a region
   # reaching outside the standard simplex (or unbounded) never reaches the
-  # enclosure: the part certifies as the polytope it describes in the simplex.
+  # enclosure: the part is bounded as the polytope it describes in the simplex.
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   X <- likelihood(fam(c(0.4, 0.35, 0.25)))
   inside <- simplex_region(
@@ -511,25 +511,25 @@ test_that("a region obstruction is not blamed if the family is not implemented",
   expect_false(grepl("standard simplex", msg))
 })
 
-test_that("certification goes ahead exactly where the enclosure applies", {
+test_that("bounding goes ahead exactly where the enclosure applies", {
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   x <- tabulated_rv(fam, rep(1, nrow(enumerate_space(fam@sample_space))))
-  certifies <- function(region) {
+  can_bound <- function(region) {
     !inherits(
       try(bound_sup(x, null_model(fam, list(region)), tol = 1e-9), silent = TRUE),
       "try-error"
     )
   }
   # Full parameter space
-  expect_true(certifies(simplex_region(vertices = diag(3))))
+  expect_true(can_bound(simplex_region(vertices = diag(3))))
   # Pairwise plurality
-  expect_true(certifies(
+  expect_true(can_bound(
     simplex_region(vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1)))
   ))
-  # A `polytope_region` whose hull is a simplex certifies too: `bound_sup()`
+  # A `polytope_region` whose hull is a simplex is bounded too: `bound_sup()`
   # sends it `cells()`, and the fan hands back `simplex_region`s whatever the
   # part was declared as.
-  expect_true(certifies(polytope_region(vertices = diag(3))))
+  expect_true(can_bound(polytope_region(vertices = diag(3))))
   expect_true(all(vapply(
     cells(polytope_region(vertices = diag(3))),
     \(cell) S7_inherits(cell, simplex_region),
@@ -537,19 +537,19 @@ test_that("certification goes ahead exactly where the enclosure applies", {
   )))
 
   # Lower-dimensional
-  expect_true(certifies(
+  expect_true(can_bound(
     simplex_region(vertices = rbind(c(0.5, 0.5, 0), c(0, 0, 1)))
   ))
   # Regions reaching outside the simplex, bounded or not, are clipped to it
-  # by `null_model()`, so they certify too.
-  expect_true(certifies(simplex_region(
+  # by `null_model()`, so they are bounded too.
+  expect_true(can_bound(simplex_region(
     vertices = rbind(c(0, 0, 0), c(1, 0, 0), c(0, 1, 0), c(0, 0, 1))
   )))
-  expect_true(certifies(halfspace_region(
+  expect_true(can_bound(halfspace_region(
     normal = c(1, -1, 0),
     offset = 0
   )))
-  expect_true(certifies(real_region(3L)))
+  expect_true(can_bound(real_region(3L)))
 })
 
 
@@ -592,7 +592,7 @@ test_that("the refusal is not repeated once per part", {
 
 test_that("bound_sup() refuses a variable that is not finite on the support", {
   # An infinite value is legitimate for a likelihood ratio and fatal for a
-  # bound: the supremum is then unbounded and no finite certificate exists.
+  # bound: the supremum is then unbounded and no finite bound exists.
   null <- plurality_null(n = 4L, k = 3L)
   values <- rep(1, nrow(enumerate_space(null@family@sample_space)))
   values[3L] <- Inf
@@ -631,7 +631,7 @@ test_that("bound_sup() rejects a non-random_variable and bad control values", {
   expect_error(bound_sup(x, null, max_coefficients = 0))
 })
 
-test_that("an ill-conditioned simplex certifies", {
+test_that("an ill-conditioned simplex is bounded", {
   sliver <- rbind(c(1, 0, 0), c(0, 1, 0), c(0.5, 0.5 - 1e-12, 1e-12))
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   x <- tabulated_rv(fam, rep(1, nrow(enumerate_space(fam@sample_space))))
@@ -659,7 +659,7 @@ test_that("every bounded region triangulates, whatever class states it", {
 
 # --- Point nulls --------------------------------------------------------------
 
-test_that("a point null is certified by evaluation, exactly", {
+test_that("a point null is bounded by evaluation, exactly", {
   # The simple null. `sup` over `{theta}` is `E_theta[X]`, so there is nothing
   # to enclose and nothing to subdivide.
   set.seed(9)
@@ -684,7 +684,7 @@ test_that("a point null is certified by evaluation, exactly", {
   # The attained value is the evaluation itself, up to the order de Casteljau
   # adds in.
   expect_equal(res@sup_lb, direct, tolerance = 1e-12)
-  # A point's certificate is its value
+  # A point's bound is its value
   expect_identical(res@sup_ub, res@sup_lb)
 })
 
@@ -703,7 +703,7 @@ test_that("the point method takes any family whose sample space is enumerable", 
   expect_gte(res@sup_ub, 1)
 
   # A continuous sample space has an integral rather than a sum, and quadrature
-  # returns an estimate, which a certificate may not rest on.
+  # returns an estimate, which a bound may not rest on.
   gaussian <- gaussian_family(d = 2L)
   y <- random_variable(
     function(z) rep(1, nrow(as.matrix(z))),
@@ -750,7 +750,7 @@ test_that("a point outside the parameter space is refused, not evaluated", {
 })
 
 
-test_that("a null containing a point and a simplex certifies", {
+test_that("a null containing a point and a simplex is bounded", {
   # The cells differ in shape, not in method: the point is a one-vertex
   # simplex, so both go to the Bernstein enclosure.
   set.seed(10)
@@ -935,9 +935,9 @@ test_that("log space changes the range of estimate_sup(), not its answer", {
 
 # --- Convex nulls that are not simplices --------------------------------------
 
-test_that("a polytope null certifies through its triangulation", {
+test_that("a polytope null is bounded through its triangulation", {
   # The acceptance case for the whole decomposition: a null stated as a convex
-  # hull, with no simplex anywhere in what the caller wrote, certifying end to
+  # hull, with no simplex anywhere in what the caller wrote, bounded end to
   # end.
   set.seed(207)
   family <- multinomial_family(n_trials = 6L, k = 3L)
@@ -952,7 +952,7 @@ test_that("a polytope null certifies through its triangulation", {
   expect_identical(res@method, "bernstein")
   expect_true(all(res@converged))
 
-  # One part, two cells, and the certificate is reduced back onto the part.
+  # One part, two cells, and the bound is reduced back onto the part.
   expect_length(null@cells, 2L)
   expect_identical(null@cell_part, c(1L, 1L))
 
@@ -989,7 +989,7 @@ test_that("an incumbent found in one cell prunes the searches over the rest", {
   x <- tabulated_rv(family, stats::runif(nrow(outcomes), 0, 10))
   null <- null_model(family, list(simplex_square()))
 
-  # Each cell certified as a null of its own gets no incumbent from the other,
+  # Each cell bounded as a null of its own gets no incumbent from the other,
   # which is the comparison: same cells, same tolerance, no sharing.
   alone <- lapply(
     null@cells,
@@ -1002,7 +1002,7 @@ test_that("an incumbent found in one cell prunes the searches over the rest", {
     sum(vapply(alone, \(r) r@iterations, integer(1)))
   )
 
-  # And the certificate is unaffected. Pruning against a value that was
+  # And the bound is unaffected. Pruning against a value that was
   # actually attained cannot drop the maximiser, and the bound each pruned run
   # returns still accounts for what it dropped.
   separate_ub <- max(vapply(alone, \(r) r@sup_ub, numeric(1)))
@@ -1100,7 +1100,7 @@ test_that("a point handed in as `incumbent_at` prunes from the start", {
   )
   expect_gte(seeded@sup_ub, seeded@sup_lb)
 
-  # bound_sup_trace() takes the seed too, and certifies alike.
+  # bound_sup_trace() takes the seed too, and bounds alike.
   nodes <- bound_sup_trace(x, null, tol = 1e-9, incumbent_at = found@theta)
   expect_identical(attr(nodes, "bound")@iterations, seeded@iterations)
 })
@@ -1187,7 +1187,7 @@ test_that("bound_sup() and estimate_sup() return classed results that print", {
   expect_match(out, paste0("in part ", found@part), fixed = TRUE)
 })
 
-test_that("a certificate says in print when a search ran out of nodes", {
+test_that("a bound says in print when a search ran out of nodes", {
   set.seed(121)
   null <- plurality_null(n = 8L, k = 3L)
   x <- tabulated_rv(
@@ -1250,9 +1250,9 @@ test_that("a one-category null is refused with a reason, not an assertion", {
 })
 
 
-# --- Certifying a fit ----------------------------------------------------------
+# --- Bounding a fit ----------------------------------------------------------
 
-test_that("bound_sup() on a fit matches certifying its ratio by hand", {
+test_that("bound_sup() on a fit matches bounding its ratio by hand", {
   null <- plurality_null(n = 8L, k = 3L)
   Q <- null@family(c(0.4, 0.35, 0.25))
   fit <- suppressWarnings(ripr(Q, null, tol = 1e-8))
@@ -1278,7 +1278,7 @@ test_that("bound_sup() on a fit takes no null, and a variable needs one", {
   )
 })
 
-test_that("e_variable() on a fit certifies and rescales in one step", {
+test_that("e_variable() on a fit bounds and rescales in one step", {
   null <- plurality_null(n = 4L, k = 3L)
   fit <- suppressWarnings(ripr(null@family(c(0.4, 0.35, 0.25)), null))
   E <- e_variable(fit, tol = 1e-9)

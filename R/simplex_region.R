@@ -10,7 +10,7 @@ NULL
 #'
 #' The Bernstein enclosure in [bound_sup()] needs every vertex inside the
 #' standard simplex (the tetrahedron below fails this), but [null_model()]
-#' clips a multinomial null to the simplex first, so such a part certifies as
+#' clips a multinomial null to the simplex first, so such a part is bounded as
 #' its intersection with the simplex.
 #'
 #' @inheritParams polytope_region

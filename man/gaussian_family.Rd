@@ -20,7 +20,7 @@ with \eqn{\Sigma}{sigma} known, so the parameter is the mean.
 }
 \details{
 The sample space \code{\link[=real_region]{real_region()}} cannot be enumerated: use \code{\link[=mc_engine]{mc_engine()}} or
-\code{\link[=gh_engine]{gh_engine()}}, not \code{\link[=exact_engine]{exact_engine()}}. No certified gap bound is available at
+\code{\link[=gh_engine]{gh_engine()}}, not \code{\link[=exact_engine]{exact_engine()}}. No rigorous gap bound is available at
 the time of writing.
 }
 \examples{

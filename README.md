@@ -14,7 +14,7 @@ families, via the Bernstein enclosure of Garloff
 end, you get a random variable that is genuinely an e-variable for the
 null.
 
-Fitting and certification are deliberately separate: **any** approximate
+Fitting and bounding are deliberately separate: **any** approximate
 projection can be rescaled (by an upper bound on the expectation over
 the null) to get a valid e-variable. This way, a very difficult,
 non-convex optimisation problem splits into two easier problems:
@@ -122,7 +122,7 @@ bound
 
 Rescaling by the upper bound turns `X` into a bona fide e-variable for
 the `plurality` null, which is what `e_variable()` does with a
-certificate:
+bound:
 
 ``` r
 E <- e_variable(bound)
@@ -137,7 +137,7 @@ print(E(outcomes))
 
 `vignette("ripr")` walks through the same example in more depth: why
 validity survives a deliberately bad fit, how a bound from `bound_sup()`
-differs from `estimate_sup()`, and what happens when no certification
+differs from `estimate_sup()`, and what happens when no bounding
 method exists for a family/geometry pair. `vignette("regions")` covers
 the region interface and set algebra (`|`, `&`, `-`, `==` and
 `disjoin()`) used to build nulls out of convex pieces.

@@ -62,7 +62,7 @@ null_model <- new_class(
     region <- clip_to_parameters(as_region(region), family@parameter_space)
     if (S7_inherits(region, empty_region)) {
       stop(
-        "the null is empty: there is no hypothesis to fit or certify.",
+        "the null is empty: there is no hypothesis to fit or bound.",
         call. = FALSE
       )
     }
@@ -136,7 +136,7 @@ clip_to_parameters <- function(region, parameter_space) {
   if (all(empty)) {
     stop(
       "the null lies outside the family's parameter space, where the family ",
-      "has no distributions: there is no hypothesis to fit or certify.",
+      "has no distributions: there is no hypothesis to fit or bound.",
       call. = FALSE
     )
   }

@@ -3,7 +3,7 @@
 # Almost everything here is an indexing contract. The de Casteljau routines are
 # gathers against precomputed index maps, so a mis-indexed coefficient produces
 # a plausible number rather than an error, and a plausible number that is too
-# small is an invalid certificate. Hence the emphasis: the arithmetic is a
+# small is an invalid bound. Hence the emphasis: the arithmetic is a
 # handful of convex combinations and is not what goes wrong.
 #
 # The reference throughout is direct evaluation of the Bernstein form,
@@ -725,7 +725,7 @@ test_that("branch and bound brackets the true supremum", {
 test_that("the bound is valid at every iteration, not just at convergence", {
   # The whole claim of the method: refinement buys a tighter bound, not
   # validity. If this fails then a run that hits `max_splits` returns an invalid
-  # certificate.
+  # bound.
   set.seed(21)
   lat <- bernstein_lattice(6L, 3L)
   coef <- stats::rnorm(lat$n_coef, sd = 2)
@@ -781,7 +781,7 @@ test_that("branch and bound stops within tol of the incumbent", {
   expect_lte(res$bound - res$incumbent, tol)
 })
 
-test_that("a constant polynomial is certified without any subdivision", {
+test_that("a constant polynomial is bounded without any subdivision", {
   lat <- bernstein_lattice(4L, 3L)
   res <- bernstein_bb(seed_box(lat, rep(2.5, lat$n_coef)), lat, tol = 1e-9)
   expect_identical(res$iterations, 0L)

@@ -119,7 +119,7 @@ log_expect_q <- function(engine, log_v) {
 
 #' A recipe for a quadrature rule, resolved once the alternative is known
 #'
-#' Re-resolving draws a fresh sample, which certification relies on. `resolve`
+#' Re-resolving draws a fresh sample, which bounding relies on. `resolve`
 #' is a function of `(alternative, family)`.
 #' @keywords internal
 #' @noRd
@@ -185,7 +185,7 @@ exact_engine <- function() {
 #' Monte Carlo integration against draws from the alternative
 #'
 #' Nodes are `n` draws from the alternative with equal weights, fixed for the
-#' fit (reproducible under `set.seed()`). Certification re-resolves the spec to
+#' fit (reproducible under `set.seed()`). Bounding re-resolves the spec to
 #' get an independent sample.
 #' @param n Number of draws.
 #' @return An engine spec, to pass as the `engine` argument of [ripr_init()].

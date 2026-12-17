@@ -28,7 +28,7 @@ enclosure_split(enclosure, box, edge)
 enclosure_edge(enclosure, box)
 }
 \arguments{
-\item{label}{Name of the method, reported in a certificate's \code{method}.}
+\item{label}{Name of the method, reported in a bound's \code{method}.}
 
 \item{family}{A \link{parametric_family}.}
 

@@ -27,7 +27,7 @@ is still valid for the null, but useless if \code{Q} is the true data generating
 process.
 }
 \details{
-For \code{X = (Q / P) / b}, e.g. from a certificate with bound \code{b}, the growth
+For \code{X = (Q / P) / b}, e.g. from a bound \code{b}, the growth
 rate is exactly \eqn{\mathrm{KL}(Q \| P) - \log b}{KL(Q || P) - log b}. When
 \code{P} is a fitted projection, the fit's (true) \code{kl} bounds the optimal growth
 rate above, and this bounds it below, so the price (in growth) of an
@@ -50,7 +50,7 @@ fit <- ripr(Q, plurality, tol = 1e-8)
 bound <- bound_sup(fit, tol = 1e-8)
 growth_rate(e_variable(bound), Q)
 
-# The same, from the fit's KL divergence and the certified bound.
+# The same, from the fit's KL divergence and the rigorous bound.
 fit@kl - log(bound@sup_ub)
 }
 \seealso{

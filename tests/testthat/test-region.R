@@ -41,7 +41,7 @@ test_that("simplex vertices are affinely independent", {
 test_that("independence is decided exactly, so slivers are simplices", {
   # Affine independence is tested in exact rational arithmetic on the declared
   # doubles, so a sliver any tolerance would reject is a genuine simplex here.
-  # However, whether it is well-conditioned enough to for certification is a
+  # However, whether it is well-conditioned enough to for bounding is a
   # different question, asserted in another test under `test-bound_sup.R`.
   sliver <- rbind(c(1, 0, 0), c(0, 1, 0), c(0.5, 0.5 - 1e-12, 1e-12))
   s <- simplex_region(vertices = sliver)

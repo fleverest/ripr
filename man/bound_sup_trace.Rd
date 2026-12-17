@@ -2,7 +2,7 @@
 % Please edit documentation in R/bound_sup.R
 \name{bound_sup_trace}
 \alias{bound_sup_trace}
-\title{Record how a certification ran, for inspection and plotting}
+\title{Record how a bound was computed, for inspection and plotting}
 \usage{
 bound_sup_trace(
   x,
@@ -33,9 +33,9 @@ lie in the null (checked via \code{\link[=contains]{contains()}}). See "Speeding
 \value{
 A data frame with \code{part}, \code{cell}, \code{id}, \code{parent}, \code{depth}, \code{born},
 \code{retired}, \code{fate}, \code{upper}, \code{volume} and a \code{vertices} list column, plus the
-certificate itself in the \code{"bound"} attribute and the per-iteration
-bound in \code{"trace"}. The certificate is the same \link{ripr_bound} that
-\code{\link[=bound_sup]{bound_sup()}} returns.
+\link{ripr_bound} itself in the \code{"bound"} attribute and the per-iteration
+bound in \code{"trace"}. It is the same \link{ripr_bound} that \code{\link[=bound_sup]{bound_sup()}}
+returns.
 }
 \description{
 Same computation as \code{\link[=bound_sup]{bound_sup()}}, returning the branch-and-bound tree: one

@@ -323,7 +323,7 @@ test_that("algebra cells keep their exact equality rows", {
 
 test_that("algebra cells that are simplices come back as simplex_region", {
   # The K = 3 single-cell complement has three vertices on the simplex: a
-  # certifiable simplex, and classified as one.
+  # boundable simplex, and classified as one.
   left <- simplex_region(vertices = diag(3)) - plurality_cell(3L, 2L)
   expect_true(S7_inherits(left, simplex_region))
 

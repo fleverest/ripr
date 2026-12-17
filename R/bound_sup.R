@@ -109,19 +109,19 @@ expectation_objective <- function(family, x, spec) {
 
 # --- Result objects -----------------------------------------------------------
 
-#' A certified upper bound on the largest null expectation
+#' A rigorous upper bound on the largest null expectation
 #'
-#' A certificate returned by [bound_sup()]: a certified bound
+#' The result of [bound_sup()]: a rigorous bound
 #' \eqn{\sup_{\theta \in \Theta_0} E_\theta[X] \le}{sup_theta E_theta[X] <=}
 #' `sup_ub`, with the random variable, the null and how the bound was reached.
-#' Passed to [e_variable()], this certificate can be used to yield an e-variable
+#' Passed to [e_variable()], this bound can be used to yield an e-variable
 #' for `null`. `sup_lb` is the largest value attained, so (`sup_lb`, `sup_ub`)
 #' encloses the supremum.
 #'
 #' Per-part properties have one entry per declared part of the null's region,
 #' reduced over that part's cells.
 #'
-#' @param sup_ub The certified upper bound on the supremum.
+#' @param sup_ub The rigorous upper bound on the supremum.
 #' @param sup_lb The largest expected value found anywhere on the null, a lower
 #'   bound on the same supremum.
 #' @param random_variable The [random_variable] the bound is for.
@@ -182,7 +182,7 @@ ripr_bound <- new_class(
 
 
 #' @description `print()` gives both bounds, the per-part account for up to
-#'   eight parts, and what [e_variable()] will make of the certificate.
+#'   eight parts, and what [e_variable()] will make of the bound.
 #' @rdname ripr_bound
 #' @usage NULL
 #' @export
@@ -231,7 +231,7 @@ method(print, ripr_bound) <- function(x, ...) {
 }
 
 
-#' @description `format()` gives the certified bound on one line.
+#' @description `format()` gives the rigorous bound on one line.
 #' @rdname ripr_bound
 #' @usage NULL
 #' @export
@@ -246,7 +246,7 @@ method(format, ripr_bound) <- function(x, ...) {
 }
 
 
-#' What `e_variable()` makes of a certificate, in words
+#' What `e_variable()` makes of a bound, in words
 #' @keywords internal
 #' @noRd
 e_variable_label <- function(bound) {
@@ -339,7 +339,7 @@ method(format, ripr_estimate) <- function(x, ...) {
 }
 
 
-#' An e-variable from a certified bound
+#' An e-variable from a rigorous bound
 #'
 #' Returns `X / sup_ub`, which has expectation at most 1 under every
 #' distribution in `H0`. If `sup_ub <= 1`, `X` is returned unchanged. The
@@ -348,7 +348,7 @@ method(format, ripr_estimate) <- function(x, ...) {
 #' `X` must be non-negative (e.g. a likelihood ratio), but this is not checked.
 #' A lower bound via [ripr_estimate] from [estimate_sup()] is illegal!
 #' @param x A [ripr_bound], as returned by [bound_sup()], or a
-#'   [ripr_fit], whose likelihood ratio is certified first.
+#'   [ripr_fit], whose likelihood ratio is bounded first.
 #' @param ... Passed to [bound_sup()] for a [ripr_fit]; otherwise unused.
 #' @return A [random_variable] with expectation at most 1 under the null.
 #' @seealso [bound_sup()]
@@ -362,7 +362,7 @@ method(format, ripr_estimate) <- function(x, ...) {
 #'   )
 #' )
 #' # Against a uniform null point that is not the RIPr, the likelihood ratio
-#' # is not an e-variable as it stands, and the certificate says by how much.
+#' # is not an e-variable as it stands, and the bound says by how much.
 #' Q <- fam(c(0.4, 0.35, 0.25))
 #' X <- likelihood(Q) / likelihood(fam(c(1, 1, 1) / 3))
 #' bound <- bound_sup(X, plurality, tol = 1e-6)
@@ -385,7 +385,7 @@ method(e_variable, ripr_bound) <- function(x, ...) {
   bound <- x@sup_ub
   if (is.na(bound) || !is.finite(bound)) {
     stop(
-      "the certified bound is ",
+      "the rigorous bound is ",
       format(bound),
       ", so no rescaling of `X` makes it an e-variable.",
       call. = FALSE
@@ -419,7 +419,7 @@ method(e_variable, ripr_estimate) <- function(x, ...) {
 #' is still valid for the null, but useless if `Q` is the true data generating
 #' process.
 #'
-#' For `X = (Q / P) / b`, e.g. from a certificate with bound `b`, the growth
+#' For `X = (Q / P) / b`, e.g. from a bound `b`, the growth
 #' rate is exactly \eqn{\mathrm{KL}(Q \| P) - \log b}{KL(Q || P) - log b}. When
 #' `P` is a fitted projection, the fit's (true) `kl` bounds the optimal growth
 #' rate above, and this bounds it below, so the price (in growth) of an
@@ -448,7 +448,7 @@ method(e_variable, ripr_estimate) <- function(x, ...) {
 #' bound <- bound_sup(fit, tol = 1e-8)
 #' growth_rate(e_variable(bound), Q)
 #'
-#' # The same, from the fit's KL divergence and the certified bound.
+#' # The same, from the fit's KL divergence and the rigorous bound.
 #' fit@kl - log(bound@sup_ub)
 #' @export
 growth_rate <- function(x, alternative, engine = exact_engine()) {
@@ -589,7 +589,7 @@ node_table <- function(result, cell, part) {
 }
 
 
-#' Record how a certification ran, for inspection and plotting
+#' Record how a bound was computed, for inspection and plotting
 #'
 #' Same computation as [bound_sup()], returning the branch-and-bound tree: one
 #' row per node, per cell. The nodes live at any iteration tile their cell, so
@@ -604,9 +604,9 @@ node_table <- function(result, cell, part) {
 #' @inheritParams bound_sup
 #' @return A data frame with `part`, `cell`, `id`, `parent`, `depth`, `born`,
 #'   `retired`, `fate`, `upper`, `volume` and a `vertices` list column, plus the
-#'   certificate itself in the `"bound"` attribute and the per-iteration
-#'   bound in `"trace"`. The certificate is the same [ripr_bound] that
-#'   [bound_sup()] returns.
+#'   [ripr_bound] itself in the `"bound"` attribute and the per-iteration
+#'   bound in `"trace"`. It is the same [ripr_bound] that [bound_sup()]
+#'   returns.
 #' @seealso [bound_sup()]
 #' @examples
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
@@ -646,21 +646,21 @@ bound_sup_trace <- function(
 }
 
 
-#' Certify an upper bound on the largest null expectation
+#' Bound the largest null expectation from above
 #'
 #' A global upper bound on
 #' \eqn{\sup_{\theta \in \Theta_0} E_\theta[X]}{sup_theta E_theta[X]}, where
 #' available. For non-negative `X`, `X / bound` is then an e-variable for `H0`
 #' (or `X` itself if the bound is at most 1); [e_variable()] makes that choice.
 #'
-#' Two methods are implemented. A [point_region()] is certified by exact
+#' Two methods are implemented. A [point_region()] is bounded by exact
 #' evaluation, for any family with an enumerable sample space. Otherwise,
 #' multinomial families over simplices use branch and bound
 #' \insertCite{Leroy2012}{ripr} on the simplicial Bernstein range enclosure
 #' \insertCite{Garloff1986}{ripr}, subdividing by de Casteljau's algorithm
 #' \insertCite{PrautzschBoehmPaluszny2002}{ripr}. Bounded polytopes are
 #' triangulated first, and [null_model()] clips every part to the simplex, so
-#' any multinomial null certifies, even one declared with a
+#' any multinomial null is bounded, even one declared with a
 #' [halfspace_region()]. Anything else is refused with a message saying why.
 #'
 #' ## Speeding things up: seeding the incumbent
@@ -672,7 +672,7 @@ bound_sup_trace <- function(
 #' A good value to seed from is the Frank--Wolfe oracle value; it is a direct
 #' result of a local optimisation that seeks the supremum. However, to guarantee
 #' that the incumbent is attained at a point in the null that is actively being
-#' certified, we accept incumbents (via `incumbent_at`) only by the location
+#' bounded, we accept incumbents (via `incumbent_at`) only by the location
 #' that attains it. So rather than passing the incumbent value directly, you
 #' would pass a point \eqn{\theta}{theta} in the null for which
 #' \eqn{E_\theta[X]}{E_theta[X]} is the incumbent; i.e. the argmax instead of
@@ -687,20 +687,20 @@ bound_sup_trace <- function(
 #'
 #' The geometry (triangulation, set algebra) is exact in GMP rationals, so the
 #' cells tile the null exactly. The bounding arithmetic is IEEE double with no
-#' accounting for rounding, so a certificate is a mathematical bound computed in
+#' accounting for rounding, so the result is a mathematical bound computed in
 #' floating point, not a formally proven one.
 #'
-#' ## Certifying a fit
+#' ## Bounding a fit
 #'
 #' When `x` is a [ripr_fit], `bound_sup()` bounds the likelihood ratio
 #' \eqn{Q / \widehat{P}^*}{Q / P_star} over the fit's own null, and seeds the
 #' search with the fit's atoms and the last point its Frank--Wolfe oracle found.
 #' At the RIPr, the atoms are where the supremum is attained, so these are good
 #' seeds. `bound@random_variable` holds the ratio.
-#' @param x A [random_variable], or a [ripr_fit] to certify its likelihood
-#'   ratio (see "Certifying a fit").
+#' @param x A [random_variable], or a [ripr_fit] to bound its likelihood
+#'   ratio (see "Bounding a fit").
 #' @param null A [null_model]. Required for a [random_variable]; leave unset
-#'   for a [ripr_fit], which is certified over its own null.
+#'   for a [ripr_fit], which is bounded over its own null.
 #' @param tol Stop once the bound is within `tol` of the best value found.
 #' @param max_splits Cap on branch-and-bound subdivisions *per cell*; a
 #'   triangulated part gets `max_splits` in each of its cells.
@@ -738,7 +738,7 @@ bound_sup_trace <- function(
 #' c(bound@sup_ub, seeded@sup_ub)
 #' c(sum(bound@iterations), sum(seeded@iterations))
 #'
-#' # A fit certifies its own likelihood ratio, seeded from its atoms.
+#' # A fit has its own likelihood ratio bounded, seeded from its atoms.
 #' fit <- ripr(fam(c(0.4, 0.35, 0.25)), plurality, tol = 1e-8)
 #' bound_sup(fit, tol = 1e-8)
 #' @export
@@ -753,7 +753,7 @@ bound_sup <- function(
   if (S7_inherits(x, ripr_fit)) {
     if (!is.null(null)) {
       stop(
-        "a fit is certified over its own null; leave `null` unset.",
+        "a fit is bounded over its own null; leave `null` unset.",
         call. = FALSE
       )
     }
@@ -761,7 +761,7 @@ bound_sup <- function(
     incumbent_at <- rbind(fit_seeds(x), seed_matrix(incumbent_at, null))
     x <- fit_ratio(x)
   } else if (is.null(null)) {
-    stop("`null` is required to certify a `random_variable`.", call. = FALSE)
+    stop("`null` is required to bound a `random_variable`.", call. = FALSE)
   }
   bound_sup_run(
     x,
@@ -801,7 +801,7 @@ bound_sup_run <- function(
   refused <- vapply(chosen, is.character, logical(1L))
   if (any(refused)) {
     stop(
-      "Cannot certify:\n",
+      "Cannot bound:\n",
       paste(unique(unlist(chosen[refused])), collapse = "\n"),
       call. = FALSE
     )

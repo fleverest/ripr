@@ -45,7 +45,7 @@ memoise_last <- function(f) {
 #' best refinement wins.
 #'
 #' **The result is a lower bound on the supremum, not the supremum**: the
-#' objective is generally non-convex. Upper bounds need certification.
+#' objective is generally non-convex. Upper bounds need [bound_sup()].
 #'
 #' `seeds` should include the current mixture's atoms; otherwise the value can
 #' fall below `max_j G(theta_j)` (at least 1) and a duality gap computed from

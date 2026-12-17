@@ -377,7 +377,7 @@ and <code>cells()</code>. <code>parts()</code> returns all the convex
 pieces that the region was <em>declared</em> as, whereas
 <code>cells()</code> returns a triangulation. The two agree for a
 <code>union_region</code>, but not for a <code>polytope_region</code>
-that isn’t already a simplex: the certification routine needs simplices
+that isn’t already a simplex: the bounding routine needs simplices
 while fitting can operate directly on polytopes, so a square region has
 one part and two triangular cells, each filling different roles in the
 package.</p>
@@ -478,7 +478,7 @@ alternative because it includes the boundary where
 <span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="co">#&gt; [3,] 0.5000000 0.5000000 0.0000000</span></span>
 <span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co">#&gt; [4,] 1.0000000 0.0000000 0.0000000</span></span></code></pre></div>
 <p>The plurality null’s two parts overlap, which is fine for fitting and
-certification (a supremum over a union is a supremum over any cover of
+bounding (a supremum over a union is a supremum over any cover of
 it), but sometimes you may wish for a disjoint cover instead. For
 instance, to sum a measure over the null without double-counting the
 overlap. <code>disjoin()</code> peels a union apart sequentially: it
@@ -601,7 +601,7 @@ one dirac per leftover corner.
 </p>
 </div>
 <p>Every part of <code>geometry</code> is still just a
-<code>simplex_region</code>, so nothing about fitting or certification
+<code>simplex_region</code>, so nothing about fitting or bounding
 needs to know it came from a recursive construction rather than being
 typed out by hand as two parts:</p>
 <div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">3</span>)</span>

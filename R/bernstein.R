@@ -17,7 +17,7 @@
 bernstein_size <- function(n_trials, k) choose(n_trials + k - 1, k - 1)
 
 
-# Reject a certification too large to attempt, before the lattice is built. A
+# Reject a problem too large to bound, before the lattice is built. A
 # resource limit only: raising `max_coefficients` costs a lot of time and
 # memory.
 check_bernstein_size <- function(n_trials, k, max_coefficients) {
@@ -26,7 +26,7 @@ check_bernstein_size <- function(n_trials, k, max_coefficients) {
     return(invisible(size))
   }
   stop(
-    "certifying would need ",
+    "bounding would need ",
     format(size, big.mark = ",", scientific = FALSE),
     " Bernstein coefficients for n_trials = ",
     n_trials,

@@ -20,7 +20,7 @@ no_method_message <- function(family, cell) {
     " expectations over ",
     geometry,
     ".\n",
-    "Certifying this requires deriving and implementing one. ",
+    "Bounding this requires deriving and implementing one. ",
     "In the meantime, `estimate_sup()` can search and approximate the least ",
     "upper bound."
   )
@@ -91,7 +91,7 @@ refusal_message <- function(subject, why, family, cell) {
 }
 
 
-#' Why evaluation at a point cannot certify under this family
+#' Why evaluation at a point cannot bound under this family
 #' @keywords internal
 #'@noRd
 point_unenumerable <- function(family) {
@@ -103,7 +103,7 @@ point_unenumerable <- function(family) {
     ),
     remedy = paste0(
       "The expectation has to be computed exactly (i.e. not via quadrature or ",
-      "Monte Carlo estimates) for certification. `estimate_sup()` can still ",
+      "Monte Carlo estimates) for bounding. `estimate_sup()` can still ",
       "approximate a least upper bound."
     )
   )
@@ -310,7 +310,7 @@ evaluate_on_space <- function(x, family) {
   values <- x(enumerate_space(family@sample_space))
   if (any(!is.finite(values))) {
     stop(
-      "Cannot certify: the variable is not finite everywhere on the sample ",
+      "Cannot bound: the variable is not finite everywhere on the sample ",
       "space, so its null expectation is unbounded.",
       call. = FALSE
     )

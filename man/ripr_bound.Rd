@@ -4,7 +4,7 @@
 \alias{ripr_bound}
 \alias{print,ripr::ripr_bound-method}
 \alias{format,ripr::ripr_bound-method}
-\title{A certified upper bound on the largest null expectation}
+\title{A rigorous upper bound on the largest null expectation}
 \usage{
 ripr_bound(
   sup_ub = integer(0),
@@ -20,7 +20,7 @@ ripr_bound(
 )
 }
 \arguments{
-\item{sup_ub}{The certified upper bound on the supremum.}
+\item{sup_ub}{The rigorous upper bound on the supremum.}
 
 \item{sup_lb}{The largest expected value found anywhere on the null, a lower
 bound on the same supremum.}
@@ -46,17 +46,17 @@ still open? The bound is still valid, but likely loose.}
 A \code{ripr_bound}.
 }
 \description{
-A certificate returned by \code{\link[=bound_sup]{bound_sup()}}: a certified bound
+The result of \code{\link[=bound_sup]{bound_sup()}}: a rigorous bound
 \eqn{\sup_{\theta \in \Theta_0} E_\theta[X] \le}{sup_theta E_theta[X] <=}
 \code{sup_ub}, with the random variable, the null and how the bound was reached.
-Passed to \code{\link[=e_variable]{e_variable()}}, this certificate can be used to yield an e-variable
+Passed to \code{\link[=e_variable]{e_variable()}}, this bound can be used to yield an e-variable
 for \code{null}. \code{sup_lb} is the largest value attained, so (\code{sup_lb}, \code{sup_ub})
 encloses the supremum.
 
 \code{print()} gives both bounds, the per-part account for up to
-eight parts, and what \code{\link[=e_variable]{e_variable()}} will make of the certificate.
+eight parts, and what \code{\link[=e_variable]{e_variable()}} will make of the bound.
 
-\code{format()} gives the certified bound on one line.
+\code{format()} gives the rigorous bound on one line.
 }
 \details{
 Per-part properties have one entry per declared part of the null's region,

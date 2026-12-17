@@ -90,7 +90,7 @@ plot_null <- function(
 The projection is fitted via variants of Frank--Wolfe [@Jaggi2013] and/or expectation-maximisation; bounds are proved by a branch-and-bound algorithm (currently for multinomial families, via the Bernstein enclosure of @Garloff1986 and @Leroy2012).
 At the end, you get a random variable that is genuinely an e-variable for the null.
 
-Fitting and certification are deliberately separate: **any** approximate projection can be rescaled (by an upper bound on the expectation over the null) to get a valid e-variable. This way, a very difficult, non-convex optimisation problem splits into two easier problems: approximate a distribution, then compute a bound. The better the fit, the higher the e-power, and validity is guaranteed.
+Fitting and bounding are deliberately separate: **any** approximate projection can be rescaled (by an upper bound on the expectation over the null) to get a valid e-variable. This way, a very difficult, non-convex optimisation problem splits into two easier problems: approximate a distribution, then compute a bound. The better the fit, the higher the e-power, and validity is guaranteed.
 
 ## Installation
 
@@ -174,7 +174,7 @@ bound <- bound_sup(X, plurality, tol = 1e-9)
 bound
 ```
 
-Rescaling by the upper bound turns `X` into a bona fide e-variable for the `plurality` null, which is what `e_variable()` does with a certificate:
+Rescaling by the upper bound turns `X` into a bona fide e-variable for the `plurality` null, which is what `e_variable()` does with a bound:
 
 ```{r evariable}
 E <- e_variable(bound)
@@ -184,7 +184,7 @@ print(E(outcomes))
 
 ## Learn more
 
-`vignette("ripr")` walks through the same example in more depth: why validity survives a deliberately bad fit, how a bound from `bound_sup()` differs from `estimate_sup()`, and what happens when no certification method exists for a family/geometry pair.
+`vignette("ripr")` walks through the same example in more depth: why validity survives a deliberately bad fit, how a bound from `bound_sup()` differs from `estimate_sup()`, and what happens when no bounding method exists for a family/geometry pair.
 `vignette("regions")` covers the region interface and set algebra (`|`, `&`, `-`, `==` and `disjoin()`) used to build nulls out of convex pieces.
 
 ## References

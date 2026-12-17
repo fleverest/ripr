@@ -18,7 +18,7 @@ weights_fixture <- function(
   })
   set.seed(1)
   atoms <- lapply(parts, function(p) {
-    ch <- chart(p)
+    ch <- search_coords(p)
     ch$to_theta_batch(ch$seed(15L))
   })
   ripr_init(

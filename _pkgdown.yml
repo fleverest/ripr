@@ -32,7 +32,7 @@ reference:
 - title: Regions
   desc: >
     Subsets of the real numbers that carry convex geometry. A `polyhedron_region`
-    can be charted, projected onto, and searched by an optimiser; a
+    can be given search coordinates, projected onto, and searched by an optimiser; a
     `union_region` is a finite union of them and need not be convex, and its
     parts may overlap.  Every region answers `parts()` for what it was declared
     as and `cells()` for a triangulation of its parts.
@@ -48,7 +48,7 @@ reference:
   - halfspace_region
   - point_region
   - real_region
-  - chart
+  - search_coords
   - project
   - parts
   - cells

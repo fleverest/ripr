@@ -23,11 +23,11 @@ maximise_over(
 \item{seeds}{Optional \verb{(m, d)} matrix of parameter-space points to seed
 from, one per row.}
 
-\item{n_seeds}{Random seeds drawn from the chart.}
+\item{n_seeds}{Random seeds drawn from the search coordinates.}
 
 \item{n_restarts}{How many of the best seeds to refine.}
 
-\item{xtol, max_eval}{SLSQP's relative tolerance on chart coordinates, and
+\item{xtol, max_eval}{SLSQP's relative tolerance on search coordinates, and
 its cap on objective evaluations, per refined seed.}
 
 \item{keep_maxima}{Also return every refined restart's end point and value.}
@@ -39,8 +39,8 @@ its cap on objective evaluations, per refined seed.}
 local maximum appear once each, so rows can repeat a maximum.
 }
 \description{
-Multi-start SLSQP in the space's own \code{\link[=chart]{chart()}}: seeds are scored in batch,
-the best \code{n_restarts} are refined under the chart's constraints, and the
+Multi-start SLSQP in the space's own \code{\link[=search_coords]{search_coords()}}: seeds are scored in batch,
+the best \code{n_restarts} are refined under the coordinates' constraints, and the
 best refinement wins.
 }
 \details{

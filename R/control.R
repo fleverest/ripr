@@ -8,7 +8,7 @@
 #'
 #' @section Search:
 #' The linear oracle, the Li--Barron oracle and the EM atom step each maximise
-#' over the null by multi-start SLSQP in each part's chart.
+#' over the null by multi-start SLSQP in each part's search coordinates.
 #'
 #' @section Slide:
 #' [sfw_step()]'s joint SLSQP descent over every weight and atom position.
@@ -27,16 +27,16 @@
 #' (for the supremum) found and merges them if they are close enough; here we
 #' assume they represent the same local optimum.
 #'
-#' @param n_seeds Search: random chart seeds per search.
+#' @param n_seeds Search: random seeds per search.
 #' @param n_restarts Search: number of the best seeds refined by SLSQP per
 #'   search.
-#' @param search_xtol Search: SLSQP's relative tolerance on chart coordinates
+#' @param search_xtol Search: SLSQP's relative tolerance on search coordinates
 #'   when refining a seed. Near a maximum the objective is flat, so its value
 #'   is accurate to roughly the square of this.
 #' @param search_max_eval Search: cap on objective evaluations per refined
 #'   seed.
 #' @param slide_xtol Slide: SLSQP's relative tolerance on the joint weights
-#'   and chart coordinates.
+#'   and search coordinates.
 #' @param slide_max_eval Slide: cap on objective evaluations per slide.
 #' @param weight_solver Weight solve: `"sqp"` (default) is an exact-Hessian
 #'   sequential quadratic programming method

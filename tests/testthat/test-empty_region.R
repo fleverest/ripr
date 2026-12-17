@@ -19,12 +19,12 @@ test_that("the empty region answers the predicates an empty set should", {
 
 
 test_that("an empty set has no representation or dimension to take", {
-  # No facets, no generators and no chart: there is nothing to describe. Nor
+  # No facets, no generators and no search coordinates: there is nothing to describe. Nor
   # an ambient dimension, since the empty set is the same set in all of them.
   e <- empty_region()
   expect_error(e@facets, "[Pp]roperty")
   expect_error(e@generators, "[Pp]roperty")
-  expect_error(chart(e), "Can't find method")
+  expect_error(search_coords(e), "Can't find method")
   expect_error(space_dim(e), "same set in every ambient dimension")
 })
 

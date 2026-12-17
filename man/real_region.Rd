@@ -13,7 +13,7 @@ real_region(d)
 A \code{\link[=polyhedron_region]{polyhedron_region()}} with no facets.
 }
 \description{
-\eqn{\Theta = \mathbb{R}^d}{Theta = R^d} with the identity chart: the
+\eqn{\Theta = \mathbb{R}^d}{Theta = R^d} with identity search coordinates: the
 parameter space of a \code{\link[=gaussian_family]{gaussian_family()}}, or an unconstrained null. Being
 unbounded, it cannot be bounded unless \code{\link[=null_model]{null_model()}} clips it to a
 bounded parameter space, such as a multinomial's simplex.

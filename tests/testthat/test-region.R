@@ -111,8 +111,8 @@ test_that("the subclass inherits every method unchanged", {
 
   expect_equal(space_dim(p), space_dim(s))
 
-  cp <- chart(p)
-  cs <- chart(s)
+  cp <- search_coords(p)
+  cs <- search_coords(s)
   expect_equal(cp$n_par, cs$n_par)
   u <- c(0.3, 0.5, 0.2)
   expect_equal(cp$to_theta(u), cs$to_theta(u))

@@ -22,12 +22,12 @@ ripr_control(
 )
 }
 \arguments{
-\item{n_seeds}{Search: random chart seeds per search.}
+\item{n_seeds}{Search: random seeds per search.}
 
 \item{n_restarts}{Search: number of the best seeds refined by SLSQP per
 search.}
 
-\item{search_xtol}{Search: SLSQP's relative tolerance on chart coordinates
+\item{search_xtol}{Search: SLSQP's relative tolerance on search coordinates
 when refining a seed. Near a maximum the objective is flat, so its value
 is accurate to roughly the square of this.}
 
@@ -35,7 +35,7 @@ is accurate to roughly the square of this.}
 seed.}
 
 \item{slide_xtol}{Slide: SLSQP's relative tolerance on the joint weights
-and chart coordinates.}
+and search coordinates.}
 
 \item{slide_max_eval}{Slide: cap on objective evaluations per slide.}
 
@@ -94,7 +94,7 @@ one of four tasks:
 \section{Search}{
 
 The linear oracle, the Li--Barron oracle and the EM atom step each maximise
-over the null by multi-start SLSQP in each part's chart.
+over the null by multi-start SLSQP in each part's search coordinates.
 }
 
 \section{Slide}{

@@ -240,7 +240,7 @@ test_that("the slide merges nearly coincident pairs it would leave apart", {
       sfw_fixture()@null,
       exact_engine(),
       atoms = lapply(parts(sfw_fixture()@null@region), function(p) {
-        ch <- chart(p)
+        ch <- search_coords(p)
         ch$to_theta_batch(ch$seed(40L))
       })
     )

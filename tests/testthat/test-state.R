@@ -2,7 +2,7 @@
 #
 # The state carries its mixture as a `finite_dist` with a part per atom, so
 # almost everything here is about the two staying aligned, or an atom silently
-# changes which chart it is searched in. The constructor is not exported, so
+# changes which coordinates it is searched in. The constructor is not exported, so
 # every state here comes from `ripr_init()` and the verbs, and what is tested
 # is what a caller can see: the validator, the trace, the snapshots, the print.
 

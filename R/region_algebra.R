@@ -105,7 +105,7 @@ method(print, empty_region) <- function(x, ...) {
 #'
 #' The union \eqn{\bigcup_i \Theta_{0i}}{union_i Theta_0i} of finitely many
 #' [polyhedron_region]s, e.g. a null hypothesis or a truncated prior's support. It
-#' is not a [polyhedron_region], so has no [chart()] or [project()]; algorithms
+#' is not a [polyhedron_region], so has no [search_coords()] or [project()]; algorithms
 #' run over its [parts()] or [cells()] instead. Given exactly one convex
 #' region, `union_region()` returns it unchanged.
 #'

@@ -280,7 +280,7 @@ test_that("difference cells are interior-disjoint by construction", {
   # Interior points of one cell belong to no other cell.
   set.seed(17)
   for (cell in parts(left)) {
-    ch <- chart(cell)
+    ch <- search_coords(cell)
     for (i in seq_len(20L)) {
       theta <- ch$to_theta(stats::rnorm(ch$n_par))
       others <- Filter(\(p) !identical(p, cell), parts(left))

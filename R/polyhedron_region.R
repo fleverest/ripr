@@ -43,7 +43,7 @@ make_generators <- function(vertices, rays, lines) {
 #' [h_region()] starts from a half-space description. [is_simplex()],
 #' [is_point()] and [is_bounded()] say what shape a region is.
 #'
-#' The [chart()] is \eqn{\theta(u) = a V + z L + c R}{theta(u) = a V + z L + c R}
+#' The [search_coords()] is \eqn{\theta(u) = a V + z L + c R}{theta(u) = a V + z L + c R}
 #' with `u = (a, z, c)` (vertex weights, lineality, rays), subject to
 #' `a >= 0`, `sum(a) = 1` and `c >= 0`. A lone vertex contributes no
 #' coordinate, so `n_par = nv + nl + nr` when `nv > 1` and `nl + nr`
@@ -434,7 +434,7 @@ method(validate_outcome, polyhedron_region) <- function(space, x) {
 }
 
 
-method(chart, polyhedron_region) <- function(space) {
+method(search_coords, polyhedron_region) <- function(space) {
   g <- space@generators
   v <- g$v
   l <- g$l

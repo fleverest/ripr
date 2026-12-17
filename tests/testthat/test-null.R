@@ -1,7 +1,7 @@
 # Properties of R/region.R and R/null.R.
 #
 # The geometry is checked by round-trips and idempotence rather than against
-# stored coordinates, since a chart is only required to be *a* parametrisation,
+# stored coordinates, since search coordinates are only required to be *a* parametrisation,
 # not a particular one.
 
 # The plurality part {theta : theta_1 <= theta_j} on the K-simplex, in both
@@ -26,9 +26,9 @@ plurality_halfspace <- function(k, j) {
 
 # --- Charts -------------------------------------------------------------------
 
-test_that("a chart round-trips points in the part", {
+test_that("search coordinates round-trip points in the part", {
   for (s in list(plurality_simplex(4, 2), plurality_halfspace(4, 2))) {
-    ch <- chart(s)
+    ch <- search_coords(s)
     set.seed(1)
     for (i in 1:5) {
       u <- ch$seed(1L)[1L, ]
@@ -43,9 +43,9 @@ test_that("a chart round-trips points in the part", {
   }
 })
 
-test_that("the chart Jacobian matches a finite difference", {
+test_that("the coordinate Jacobian matches a finite difference", {
   for (s in list(plurality_simplex(4, 2), plurality_halfspace(3, 2))) {
-    ch <- chart(s)
+    ch <- search_coords(s)
     set.seed(3)
     u <- ch$seed(1L)[1L, ]
     jac <- ch$jacobian(u)
@@ -107,7 +107,7 @@ test_that("a simplex part contains its own vertices", {
 # --- The search ---------------------------------------------------------------
 #
 # Every oracle in the package is the same multistart search over a part's
-# chart; `estimate_sup()` is the one that takes an arbitrary objective, as the mean
+# search coordinates; `estimate_sup()` is the one that takes an arbitrary objective, as the mean
 # of a random variable. Under the multinomial `E[x_i] = n theta_i` and
 # `E[x_i (x_i - 1)] = n (n - 1) theta_i^2`, so the variable below has mean
 # exactly `1 - ||theta - target||^2`: a concave peak placed wherever a test
@@ -127,7 +127,7 @@ peak_at <- function(fam, target) {
   )
 }
 
-test_that("the search finds a maximum interior to the chart", {
+test_that("the search finds a maximum interior to the search coordinates", {
   # The peak is interior in *vertex-weight* coordinates, not merely inside the
   # set.
   fam <- multinomial_family(n_trials = 6L, k = 3L)
@@ -166,9 +166,9 @@ test_that("a maximum at a vertex is attained exactly", {
   expect_true(contains(s, res@theta, tol = 1e-6))
 })
 
-test_that("the chart round-trip is lossless in the interior and at a vertex", {
+test_that("the coordinate round-trip is lossless in the interior and at a vertex", {
   s <- plurality_simplex(4, 2)
-  ch <- chart(s)
+  ch <- search_coords(s)
 
   interior <- as.vector(rep(0.25, 4) %*% s@vertices)
   expect_equal(
@@ -355,9 +355,9 @@ test_that("a real region contains every finite point and moves none", {
   expect_equal(project(r, c(3, -1)), c(3, -1))
 })
 
-test_that("the real region's chart is the identity", {
+test_that("the real region's search coordinates are the identity", {
   r <- real_region(3L)
-  ch <- chart(r)
+  ch <- search_coords(r)
   expect_equal(ch$n_par, 3L)
   theta <- c(0.4, -2, 7)
   expect_equal(ch$to_theta(ch$from_theta(theta)), theta)

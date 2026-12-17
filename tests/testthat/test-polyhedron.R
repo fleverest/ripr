@@ -1,12 +1,12 @@
 # Tests for the polyhedron base class in R/region.R.
 #
-# Every implemented convex region is a polyhedron, and the base chart is
+# Every implemented convex region is a polyhedron, and the base coordinate map is
 # written once against the generator triple. Coordinates are the generator
 # weights themselves (barycentric on the vertices, non-negative ray
 # coefficients and free lineality coords) so the map is linear and the
 # constraints are handed to the optimiser explicitly through `lower` and `heq`.
 
-# Check a coordinate matrix against the chart's own constraint declaration.
+# Check a coordinate matrix against the coordinates' own constraint declaration.
 expect_feasible <- function(ch, u_mat) {
   expect_true(all(
     u_mat >=
@@ -24,15 +24,15 @@ expect_feasible <- function(ch, u_mat) {
   }
 }
 
-# --- The chart identity -------------------------------------------------------
+# --- The coordinate identity -------------------------------------------------------
 
-test_that("the chart is the linear generator map on a polytope", {
+test_that("the coordinates are the linear generator map on a polytope", {
   square <- polytope_region(
     vertices = rbind(c(0, 0), c(1, 0), c(1, 1), c(0, 1))
   )
   vertices <- square@vertices
 
-  ch <- chart(square)
+  ch <- search_coords(square)
   # One coordinate per vertex: the simplex constraint is declared, not
   # substituted out.
   expect_identical(ch$n_par, 4L)
@@ -55,7 +55,7 @@ test_that("the chart is the linear generator map on a polytope", {
 })
 
 
-test_that("the chart anchors a halfspace and frees its hyperplane", {
+test_that("the coordinates anchor a halfspace and free its hyperplane", {
   for (space in list(
     halfspace_region(normal = c(1, -1), offset = 0),
     halfspace_region(normal = c(1, -1, 0), offset = 2),
@@ -73,7 +73,7 @@ test_that("the chart anchors a halfspace and frees its hyperplane", {
       anchor + as.vector(u[-d] %*% basis) - u[d] * unit
     }
 
-    ch <- chart(space)
+    ch <- search_coords(space)
     expect_identical(ch$n_par, d)
     expect_identical(ch$lower, c(rep(-Inf, d - 1L), 0))
     expect_null(ch$heq)
@@ -88,11 +88,11 @@ test_that("the chart anchors a halfspace and frees its hyperplane", {
 })
 
 
-test_that("the chart of a point region is empty", {
+test_that("the coordinates of a point region are empty", {
   theta <- c(0.5, 0.3, 0.2)
   space <- point_region(theta = theta)
 
-  ch <- chart(space)
+  ch <- search_coords(space)
   expect_identical(ch$n_par, 0L)
   expect_identical(ch$to_theta(numeric(0)), theta)
   expect_identical(ch$jacobian(numeric(0)), matrix(0, 3L, 0L))
@@ -101,10 +101,10 @@ test_that("the chart of a point region is empty", {
 })
 
 
-test_that("the chart of an unconstrained region is the identity", {
+test_that("the coordinates of an unconstrained region are the identity", {
   space <- real_region(3L)
 
-  ch <- chart(space)
+  ch <- search_coords(space)
   expect_identical(ch$n_par, 3L)
   expect_identical(ch$lower, rep(-Inf, 3L))
   expect_null(ch$heq)
@@ -124,7 +124,7 @@ test_that("from_theta returns feasible coordinates, exactly at a vertex", {
   s <- simplex_region(
     vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1))
   )
-  ch <- chart(s)
+  ch <- search_coords(s)
   interior <- as.vector(c(0.2, 0.5, 0.3) %*% s@vertices)
   expect_feasible(ch, matrix(ch$from_theta(interior), nrow = 1L))
 
@@ -242,7 +242,7 @@ test_that("the parent validator runs through every subclass constructor", {
 
 # --- from_theta: the constrained recovery -------------------------------------
 
-test_that("the chart round-trips both ways on a full polyhedron", {
+test_that("the coordinates round-trip both ways on a full polyhedron", {
   # One region exercising every generator block at once: four vertices, two
   # rays and two lines in R^7, in general position so the seven free
   # directions are independent and the coordinates are identifiable. That
@@ -254,7 +254,7 @@ test_that("the chart round-trips both ways on a full polyhedron", {
     rays = matrix(round(stats::rnorm(7 * 2), 1), ncol = 7, byrow = TRUE),
     lines = matrix(round(stats::rnorm(7 * 2), 1), ncol = 7, byrow = TRUE)
   )
-  ch <- chart(space)
+  ch <- search_coords(space)
   expect_identical(ch$n_par, 8L)
 
   u_mat <- ch$seed(20L)
@@ -275,7 +275,7 @@ test_that("from_theta of an outside point recovers the projection", {
   square <- polytope_region(
     vertices = rbind(c(0, 0), c(1, 0), c(1, 1), c(0, 1))
   )
-  ch <- chart(square)
+  ch <- search_coords(square)
   outside <- c(2, 0.5)
   expect_equal(
     ch$to_theta(ch$from_theta(outside)),

@@ -287,7 +287,7 @@ from_vmatrix <- function(m) {
 #' Normalise a V list to hold at least one point
 #'
 #' cddlib omits the point block for a cone (`cone(r) + span(l)`, which holds
-#' the origin); add the origin, since a chart needs at least one vertex.
+#' the origin); add the origin, since search coordinates need at least one vertex.
 #' @keywords internal
 #' @noRd
 with_origin_vertex <- function(v) {

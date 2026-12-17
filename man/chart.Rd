@@ -7,7 +7,7 @@
 chart(space)
 }
 \arguments{
-\item{space}{A \link{convex_region}.}
+\item{space}{A \link{polyhedron_region}.}
 }
 \value{
 A list comprising:

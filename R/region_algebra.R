@@ -10,14 +10,7 @@ NULL
 #' @keywords internal
 #' @noRd
 region_from_qh <- function(qh) {
-  hv <- hv_fill(qh = qh)
-  if (nrow(hv@v$r) > 0L || nrow(hv@v$l) > 0L) {
-    polyhedron_region(.hv = hv)
-  } else if (is.null(simplex_defect(hv))) {
-    simplex_region(.hv = hv)
-  } else {
-    polytope_region(.hv = hv)
-  }
+  polyhedron_region(.hv = hv_fill(qh = qh))
 }
 
 
@@ -111,15 +104,15 @@ method(print, empty_region) <- function(x, ...) {
 #' A finite union of convex regions
 #'
 #' The union \eqn{\bigcup_i \Theta_{0i}}{union_i Theta_0i} of finitely many
-#' [convex_region]s, e.g. a null hypothesis or a truncated prior's support. It
-#' is not a [convex_region], so has no [chart()] or [project()]; algorithms
+#' [polyhedron_region]s, e.g. a null hypothesis or a truncated prior's support. It
+#' is not a [polyhedron_region], so has no [chart()] or [project()]; algorithms
 #' run over its [parts()] or [cells()] instead. Given exactly one convex
 #' region, `union_region()` returns it unchanged.
 #'
-#' @param ... [convex_region] objects, other `union_region` objects, and lists
+#' @param ... [polyhedron_region] objects, other `union_region` objects, and lists
 #'   of either, in any combination and any nesting. A `union_region` argument
 #'   flattens rather than nests.
-#' @return A `union_region`, or the lone [convex_region] it was given.
+#' @return A `union_region`, or the lone [polyhedron_region] it was given.
 #' @section Properties:
 #' \describe{
 #'   \item{`parts`}{The flat list of convex cells, as declared.}
@@ -157,7 +150,7 @@ union_region <- new_class(
         return(empty_region())
       }
     }
-    if (length(flat) == 1L && S7_inherits(flat[[1L]], convex_region)) {
+    if (length(flat) == 1L && S7_inherits(flat[[1L]], polyhedron_region)) {
       return(flat[[1L]])
     }
     new_object(S7_object(), parts = flat)
@@ -168,11 +161,11 @@ union_region <- new_class(
     }
     ok <- vapply(
       self@parts,
-      \(p) S7_inherits(p, convex_region),
+      \(p) S7_inherits(p, polyhedron_region),
       logical(1)
     )
     if (!all(ok)) {
-      return("every element of `parts` must be a `convex_region`")
+      return("every element of `parts` must be a `polyhedron_region`")
     }
     # Ambient dimension only; codimension is free.
     dims <- vapply(self@parts, space_dim, integer(1))
@@ -196,7 +189,7 @@ flatten_parts <- function(x) {
   if (S7_inherits(x, union_region)) {
     return(x@parts)
   }
-  if (S7_inherits(x, convex_region)) {
+  if (S7_inherits(x, polyhedron_region)) {
     return(list(x))
   }
   if (is.list(x) && !S7_inherits(x)) {
@@ -545,7 +538,7 @@ region_subset <- function(
   whole,
   max_cells = getOption("ripr.max_cells", 1000L)
 ) {
-  if (S7_inherits(whole, convex_region)) {
+  if (S7_inherits(whole, polyhedron_region)) {
     qh <- q_hrep(whole)
     return(all(vapply(
       parts(inner),
@@ -594,7 +587,7 @@ disjoin <- new_generic("disjoin", "x", function(x, ...) S7::S7_dispatch())
 
 #' @rdname disjoin
 #' @usage NULL
-method(disjoin, convex_region) <- function(x, ...) x
+method(disjoin, polyhedron_region) <- function(x, ...) x
 
 
 #' @rdname disjoin

@@ -92,14 +92,14 @@ library(ripr)
 
 A null hypothesis, or `null_model` in `ripr` comprises a `parametric_family` and a `region`: a subset of the family's `parameter_space`.
 
-`convex_region`s are individual convex units that carry the geometry a fitting procedure needs: a `chart()` provides a coordinate system for optimisation, `contains()` encodes membership for the set, and `project()` moves outside points onto the region.
+`polyhedron_region`s are individual convex units that carry the geometry a fitting procedure needs: a `chart()` provides a coordinate system for optimisation, `contains()` encodes membership for the set, and `project()` moves outside points onto the region.
 The `union_region` is a finite union of convex regions and is generally *not* convex.
 
 ```{r hierarchy}
 s <- simplex_region(vertices = diag(3))
 S7::S7_inherits(s, space)
 S7::S7_inherits(s, region)
-S7::S7_inherits(s, convex_region)
+S7::S7_inherits(s, polyhedron_region)
 
 # a space with no geometry is not a region.
 S7::S7_inherits(count_space(n_trials = 4L, k = 3L), space)
@@ -107,7 +107,7 @@ S7::S7_inherits(count_space(n_trials = 4L, k = 3L), region)
 
 u <- union_region(s, halfspace_region(normal = c(1, -1, 0)))
 S7::S7_inherits(u, region)
-S7::S7_inherits(u, convex_region)
+S7::S7_inherits(u, polyhedron_region)
 ```
 
 There are two methods that all unions support: `parts()` and `cells()`.
@@ -313,4 +313,4 @@ The gap is quite large, however, which indicates that it is probably quite a poo
 ## Where next
 
 `vignette("ripr")` covers the other half: fitting a projection, why validity survives a deliberately bad one, and what `bound_sup()` refuses to do without a bounding method.
-If you're implementing a new convex geometry rather than composing the built-in ones, `?convex_region` and its generics (`chart()`, `contains()`, `project()`) describe the interface it must satisfy.
+If you're implementing a new convex geometry rather than composing the built-in ones, `?polyhedron_region` and its generics (`chart()`, `contains()`, `project()`) describe the interface it must satisfy.

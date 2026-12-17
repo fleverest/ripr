@@ -16,7 +16,7 @@ NULL
 #'
 #' @param family A [parametric_family].
 #' @param region The null's geometry: any [region], or a list of
-#'   [convex_region]s, which becomes their [union_region].
+#'   [polyhedron_region]s, which becomes their [union_region].
 #' @param max_cells The number of simplices the decomposition may produce
 #'   before giving up. Defaults to the `ripr.max_cells` option, or `1000L`
 #'   when that is unset.

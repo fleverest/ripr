@@ -10,22 +10,22 @@ NULL
 #' Unlike a [count_space], it can be charted, projected onto and combined with
 #' the set algebra.
 #'
-#' `region` is abstract. A [convex_region] carries the geometry
+#' `region` is abstract. A [polyhedron_region] carries the geometry
 #' ([space_dim()], [contains()], [project()], [chart()]); a [union_region] is a
 #' finite union of convex regions and need not be convex. Every region answers
 #' [parts()] (the convex regions it was declared as) and [cells()] (the convex
 #' regions the algorithms decompose it into); these differ once a region is
 #' triangulated.
 #' @examples
-#' # Every convex_region is a region:
+#' # Every polyhedron_region is a region:
 #' s <- simplex_region(vertices = diag(3))
 #' S7::S7_inherits(s, region)
-#' S7::S7_inherits(s, convex_region)
+#' S7::S7_inherits(s, polyhedron_region)
 #'
 #' # A union of them is a region, but not a convex one:
 #' u <- union_region(s, halfspace_region(normal = c(1, -1, 0)))
 #' S7::S7_inherits(u, region)
-#' S7::S7_inherits(u, convex_region)
+#' S7::S7_inherits(u, polyhedron_region)
 #' @export
 region <- new_class("region", parent = space, abstract = TRUE)
 
@@ -35,7 +35,7 @@ region <- new_class("region", parent = space, abstract = TRUE)
 #' What was originally constructed, unchanged; a convex region is its own only
 #' part. Use [cells()] instead when feeding an optimiser or for visualisation.
 #' @param space A [region].
-#' @return A list of [convex_region] objects.
+#' @return A list of [polyhedron_region] objects.
 #' @examples
 #' s <- simplex_region(vertices = diag(3))
 #' parts(s)
@@ -64,7 +64,7 @@ n_parts <- function(space) length(parts(space))
 #'   is unset.
 #' @param .budget Internal: the shared budget a union hands its parts. Leave
 #'   it `NULL`.
-#' @return A list of [convex_region] objects whose union is `space`.
+#' @return A list of [polyhedron_region] objects whose union is `space`.
 #' @examples
 #' cells(simplex_region(vertices = diag(3)))
 #' @export
@@ -101,31 +101,14 @@ method(cells, region) <- function(
 }
 
 
-# --- Convex regions -----------------------------------------------------------
-
-#' Convex regions
-#'
-#' A convex subset of a parameter space: a family's own \eqn{\Theta}{Theta},
-#' or one (possibly overlapping) piece \eqn{\Theta_{0i}}{Theta_0i} of a null
-#' \eqn{\Theta_0 = \bigcup_i \Theta_{0i}}{Theta_0 = union_i Theta_0i}. It
-#' provides dimension, membership, projection and a [chart()] of constrained
-#' coordinates for optimisers.
-#' @examples
-#' # `convex_region` is abstract; polytope_region(), simplex_region(),
-#' # halfspace_region(), point_region() and real_region() subclass it:
-#' s <- simplex_region(vertices = diag(3))
-#' S7::S7_inherits(s, convex_region)
-#' space_dim(s)
-#' @export
-convex_region <- new_class("convex_region", parent = region, abstract = TRUE)
-
+# --- Generics on convex regions ------------------------------------------------
 
 #' Coordinate chart for a parameter space
 #'
 #' Closures mapping between the parameter space and a coordinate space, with
 #' the coordinate constraints stated so a constrained optimiser (SLSQP) can run
 #' on the set.
-#' @param space A [convex_region].
+#' @param space A [polyhedron_region].
 #' @return A list comprising:
 #' \describe{
 #'   \item{`n_par`}{dimension of the coordinate space.}
@@ -170,7 +153,7 @@ chart <- new_generic("chart", "space", function(space) S7::S7_dispatch())
 #'
 #' The closest point of the space to `theta`. Idempotent up to tolerance, and
 #' its output always satisfies [contains()].
-#' @param space A [convex_region].
+#' @param space A [polyhedron_region].
 #' @param theta Parameter vector.
 #' @return A parameter vector in the space.
 #' @examples
@@ -194,9 +177,6 @@ init_point <- new_generic(
   "space",
   function(space, ref) S7::S7_dispatch()
 )
-
-
-method(init_point, convex_region) <- function(space, ref) project(space, ref)
 
 
 # --- Predicates ---------------------------------------------------------------
@@ -235,3 +215,76 @@ is_empty <- new_generic(
 is_bounded <- new_generic("is_bounded", "space", function(space) {
   S7::S7_dispatch()
 })
+
+
+#' What kind of polyhedron is a region?
+#'
+#' Read off the region itself, however it was built: the result of an
+#' intersection that happens to be a simplex is one.
+#' @param space A [region].
+#' @return `TRUE` or `FALSE`, always `FALSE` for a [union_region] or the empty
+#'   region; for `region_kind()`, a string.
+#' @examples
+#' is_simplex(simplex_region(vertices = diag(3)))
+#' is_simplex(h_region(a = rbind(diag(2), -diag(2)), b = c(1, 1, 0, 0)))
+#' is_point(point_region(theta = c(0.5, 0.3, 0.2)))
+#' is_halfspace(halfspace_region(normal = c(1, -1)))
+#' is_whole_space(real_region(2L))
+#' region_kind(h_region(a = rbind(diag(2), -diag(2)), b = c(1, 1, 0, 0)))
+#' @name region_kinds
+NULL
+
+#' @describeIn region_kinds A single point. Every point is a simplex.
+#' @export
+is_point <- function(space) {
+  S7_inherits(space, polyhedron_region) &&
+    is_bounded(space) &&
+    nrow(space@generators$v) == 1L
+}
+
+#' @describeIn region_kinds A bounded region with affinely independent
+#'   vertices.
+#' @export
+is_simplex <- function(space) {
+  S7_inherits(space, polyhedron_region) &&
+    is_bounded(space) &&
+    is.null(simplex_defect(space@hv))
+}
+
+#' @describeIn region_kinds No constraints at all: the whole of `R^d`.
+#' @export
+is_whole_space <- function(space) {
+  S7_inherits(space, polyhedron_region) && nrow(space@facets$a) == 0L
+}
+
+#' @describeIn region_kinds One inequality and nothing else.
+#' @export
+is_halfspace <- function(space) {
+  S7_inherits(space, polyhedron_region) &&
+    nrow(space@facets$a) == 1L &&
+    !space@facets$eq
+}
+
+#' @describeIn region_kinds The name of the most specific kind that holds,
+#'   as a string such as `"simplex_region"`; a [union_region] or the empty
+#'   region is named by its class. It is what messages and `print()` call the
+#'   region.
+#' @export
+region_kind <- function(space) {
+  if (!S7_inherits(space, polyhedron_region)) {
+    return(attr(S7_class(space), "name"))
+  }
+  if (is_point(space)) {
+    "point_region"
+  } else if (is_simplex(space)) {
+    "simplex_region"
+  } else if (is_bounded(space)) {
+    "polytope_region"
+  } else if (is_whole_space(space)) {
+    "real_region"
+  } else if (is_halfspace(space)) {
+    "halfspace_region"
+  } else {
+    "polyhedron_region"
+  }
+}

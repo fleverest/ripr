@@ -353,7 +353,7 @@ test_that("the support check is exact for atoms, containment for the rest", {
   inside <- finite_dist(atoms = rbind(c(.6, .2, .2)), weights = 1)
   outside <- finite_dist(atoms = rbind(c(.6, .2, .9)), weights = 1)
 
-  expect_true(S7::S7_inherits(inside@sample_space, real_region))
+  expect_true(is_whole_space(inside@sample_space))
   expect_true(S7::S7_inherits(fam(inside), mixture))
   expect_error(fam(outside), "outside the family's parameter space")
 

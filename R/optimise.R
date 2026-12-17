@@ -1,4 +1,4 @@
-# --- Optimisation over a convex_region's chart ---------------------------------
+# --- Optimisation over a polyhedron_region's chart ---------------------------------
 
 #' Bundle an objective for [maximise_over()]
 #'
@@ -51,7 +51,7 @@ memoise_last <- function(f) {
 #' fall below `max_j G(theta_j)` (at least 1) and a duality gap computed from
 #' it can come out spuriously negative.
 #'
-#' @param space A [convex_region].
+#' @param space A [polyhedron_region].
 #' @param obj An [objective()].
 #' @param seeds Optional `(m, d)` matrix of parameter-space points to seed
 #'   from, one per row.

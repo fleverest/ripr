@@ -1,4 +1,4 @@
-#' @include region.R polyhedron_region.R simplex_region.R
+#' @include region.R polyhedron_region.R
 NULL
 
 # --- Triangulation ------------------------------------------------------------
@@ -83,7 +83,7 @@ fan_cells <- function(qv, budget) {
 #' @keywords internal
 #' @noRd
 simplex_from_qv <- function(qv) {
-  simplex_region(.hv = hv_fill(qv = qv))
+  polyhedron_region(.hv = hv_fill(qv = qv))
 }
 
 
@@ -98,16 +98,8 @@ method(cells, polyhedron_region) <- function(
   max_cells = getOption("ripr.max_cells", 1000L),
   .budget = NULL
 ) {
-  if (is_bounded(space)) triangulate(space, max_cells, .budget) else list(space)
-}
-
-
-#' @rdname cells
-#' @usage NULL
-method(cells, simplex_region) <- function(
-  space,
-  max_cells = getOption("ripr.max_cells", 1000L),
-  .budget = NULL
-) {
-  list(space)
+  if (is_simplex(space) || !is_bounded(space)) {
+    return(list(space))
+  }
+  triangulate(space, max_cells, .budget)
 }

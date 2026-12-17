@@ -10,7 +10,7 @@ parts(space)
 \item{space}{A \link{region}.}
 }
 \value{
-A list of \link{convex_region} objects.
+A list of \link{polyhedron_region} objects.
 }
 \description{
 What was originally constructed, unchanged; a convex region is its own only

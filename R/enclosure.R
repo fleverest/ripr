@@ -24,7 +24,7 @@
 #'
 #' \describe{
 #'   \item{`bounding_method(family, cell, x)`}{Registered on the pairs of
-#'   [parametric_family] and [convex_region] the method covers. Returns an
+#'   [parametric_family] and [polyhedron_region] the method covers. Returns an
 #'   unprepared instance of the method's class, or a string saying why the
 #'   cell cannot be bounded. The `x` argument is used for methods that need
 #'   `x` to have some particular structure or form, e.g. a bound that integrates
@@ -67,7 +67,7 @@ enclosure <- new_class(
 
 #' @rdname enclosure
 #' @param family A [parametric_family].
-#' @param cell A [convex_region], one cell of a null.
+#' @param cell A [polyhedron_region], one cell of a null.
 #' @param x A [random_variable].
 #' @export
 bounding_method <- new_generic(

@@ -1,4 +1,4 @@
-#' @include enclosure.R multinomial.R point_region.R family.R region.R
+#' @include enclosure.R multinomial.R polyhedron_region.R family.R region.R
 NULL
 
 # Our bounding methods: exact evaluation for a point null on any family
@@ -37,11 +37,14 @@ method(bounding_method, list(parametric_family, region)) <- function(
 
 
 # Default to evaluation at a point null for enumerable families
-method(bounding_method, list(parametric_family, point_region)) <- function(
+method(bounding_method, list(parametric_family, polyhedron_region)) <- function(
   family,
   cell,
   x
 ) {
+  if (!is_point(cell)) {
+    return(no_method_message(family, cell))
+  }
   if (!is_finite_space(family@sample_space)) {
     return(refusal_message(
       "Evaluation at a point",
@@ -50,14 +53,17 @@ method(bounding_method, list(parametric_family, point_region)) <- function(
       cell
     ))
   }
-  if (contains(family@parameter_space, cell@theta)) {
+  if (contains(family@parameter_space, as.numeric(cell@vertices))) {
     return(point_enclosure())
   }
   no_method_message(family, cell)
 }
 
 # Bernstein for multinomial
-method(bounding_method, list(multinomial_family, convex_region)) <- function(
+method(
+  bounding_method,
+  list(multinomial_family, polyhedron_region)
+) <- function(
   family,
   cell,
   x
@@ -146,10 +152,10 @@ bernstein_obstruction <- function(space) {
       only_cert_affected_msg
     )
   )
-  if (!S7_inherits(space, polytope_region)) {
+  if (!is_bounded(space)) {
     return(not_simplex)
   }
-  v <- space@vertices
+  v <- space@generators$v
   departure <- simplex_departure(v)
   if (!is.null(departure)) {
     return(list(
@@ -170,7 +176,7 @@ bernstein_obstruction <- function(space) {
       )
     ))
   }
-  if (!S7_inherits(space, simplex_region)) {
+  if (!is_simplex(space)) {
     return(not_simplex)
   }
   NULL
@@ -221,9 +227,9 @@ point_value <- function(enc, theta) {
 
 method(enclosure_root, point_enclosure) <- function(enclosure, cell) {
   list(
-    V = matrix(cell@theta, nrow = 1L),
-    theta = cell@theta,
-    value = point_value(enclosure, cell@theta)
+    V = cell@vertices,
+    theta = as.numeric(cell@vertices),
+    value = point_value(enclosure, as.numeric(cell@vertices))
   )
 }
 

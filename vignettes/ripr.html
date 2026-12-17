@@ -673,13 +673,13 @@ extending rather than just using the package:</p>
 <li><code>?parametric_family</code> describes the interface a new
 observation model must implement: <code>compile_loglik()</code>,
 <code>score()</code> and <code>kernel_draw()</code>.
-<code>?sample_space</code> and <code>?convex_region</code> describe the
-two sets it maps between, and <code>?distribution</code> the laws
+<code>?sample_space</code> and <code>?polyhedron_region</code> describe
+the two sets it maps between, and <code>?distribution</code> the laws
 <code>fam(theta)</code> returns.</li>
 <li><code>vignette(&quot;regions&quot;)</code> tours the region interface and the
 set algebra (<code>|</code>, <code>&amp;</code>, <code>-</code>,
 <code>==</code> and <code>disjoin()</code>) used to build a null out of
-convex pieces. <code>?convex_region</code> and its generics
+convex pieces. <code>?polyhedron_region</code> and its generics
 (<code>chart()</code>, <code>contains()</code>, <code>project()</code>)
 describe the interface a new convex geometry must implement;
 <code>?simplex_region</code> and <code>?halfspace_region</code> are the

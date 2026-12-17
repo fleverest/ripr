@@ -347,18 +347,18 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <p>A null hypothesis, or <code>null_model</code> in <code>ripr</code>
 comprises a <code>parametric_family</code> and a <code>region</code>: a
 subset of the family’s <code>parameter_space</code>.</p>
-<p><code>convex_region</code>s are individual convex units that carry
-the geometry a fitting procedure needs: a <code>chart()</code> provides
-a coordinate system for optimisation, <code>contains()</code> encodes
-membership for the set, and <code>project()</code> moves outside points
-onto the region. The <code>union_region</code> is a finite union of
-convex regions and is generally <em>not</em> convex.</p>
+<p><code>polyhedron_region</code>s are individual convex units that
+carry the geometry a fitting procedure needs: a <code>chart()</code>
+provides a coordinate system for optimisation, <code>contains()</code>
+encodes membership for the set, and <code>project()</code> moves outside
+points onto the region. The <code>union_region</code> is a finite union
+of convex regions and is generally <em>not</em> convex.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>s <span class="ot">&lt;-</span> <span class="fu">simplex_region</span>(<span class="at">vertices =</span> <span class="fu">diag</span>(<span class="dv">3</span>))</span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>S7<span class="sc">::</span><span class="fu">S7_inherits</span>(s, space)</span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>S7<span class="sc">::</span><span class="fu">S7_inherits</span>(s, region)</span>
 <span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>S7<span class="sc">::</span><span class="fu">S7_inherits</span>(s, convex_region)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>S7<span class="sc">::</span><span class="fu">S7_inherits</span>(s, polyhedron_region)</span>
 <span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
 <span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a></span>
 <span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co"># a space with no geometry is not a region.</span></span>
@@ -370,7 +370,7 @@ convex regions and is generally <em>not</em> convex.</p>
 <span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>u <span class="ot">&lt;-</span> <span class="fu">union_region</span>(s, <span class="fu">halfspace_region</span>(<span class="at">normal =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="sc">-</span><span class="dv">1</span>, <span class="dv">0</span>)))</span>
 <span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>S7<span class="sc">::</span><span class="fu">S7_inherits</span>(u, region)</span>
 <span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>S7<span class="sc">::</span><span class="fu">S7_inherits</span>(u, convex_region)</span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>S7<span class="sc">::</span><span class="fu">S7_inherits</span>(u, polyhedron_region)</span>
 <span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
 <p>There are two methods that all unions support: <code>parts()</code>
 and <code>cells()</code>. <code>parts()</code> returns all the convex
@@ -639,7 +639,7 @@ however, which indicates that it is probably quite a poor fit.</p>
 projection, why validity survives a deliberately bad one, and what
 <code>bound_sup()</code> refuses to do without a bounding method. If
 you’re implementing a new convex geometry rather than composing the
-built-in ones, <code>?convex_region</code> and its generics
+built-in ones, <code>?polyhedron_region</code> and its generics
 (<code>chart()</code>, <code>contains()</code>, <code>project()</code>)
 describe the interface it must satisfy.</p>
 </div>

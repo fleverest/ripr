@@ -12,7 +12,7 @@ halfspace_region(normal, offset = 0)
 \item{offset}{Offset \code{b}.}
 }
 \value{
-A \code{halfspace_region}.
+A \code{\link[=polyhedron_region]{polyhedron_region()}} with one inequality.
 }
 \description{
 The unbounded case:

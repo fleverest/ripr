@@ -2,7 +2,7 @@
 % Please edit documentation in R/region_algebra.R
 \name{disjoin}
 \alias{disjoin}
-\alias{disjoin,ripr::convex_region-method}
+\alias{disjoin,ripr::polyhedron_region-method}
 \alias{disjoin,ripr::empty_region-method}
 \alias{disjoin,ripr::union_region-method}
 \title{Transform a region's parts into a disjoint cover of the union}

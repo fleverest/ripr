@@ -5,7 +5,6 @@
 \alias{cells,ripr::empty_region-method}
 \alias{cells,ripr::union_region-method}
 \alias{cells,ripr::polyhedron_region-method}
-\alias{cells,ripr::simplex_region-method}
 \title{The convex regions a region decomposes into for optimisation}
 \usage{
 cells(space, max_cells = getOption("ripr.max_cells", 1000L), .budget = NULL)
@@ -21,7 +20,7 @@ is unset.}
 it \code{NULL}.}
 }
 \value{
-A list of \link{convex_region} objects whose union is \code{space}.
+A list of \link{polyhedron_region} objects whose union is \code{space}.
 }
 \description{
 A union returns its pieces and a triangulable geometry its triangulation;

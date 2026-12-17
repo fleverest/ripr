@@ -12,7 +12,7 @@ null_model(family, region, max_cells = getOption("ripr.max_cells", 1000L))
 \item{family}{A \link{parametric_family}.}
 
 \item{region}{The null's geometry: any \link{region}, or a list of
-\link{convex_region}s, which becomes their \link{union_region}.}
+\link{polyhedron_region}s, which becomes their \link{union_region}.}
 
 \item{max_cells}{The number of simplices the decomposition may produce
 before giving up. Defaults to the \code{ripr.max_cells} option, or \code{1000L}

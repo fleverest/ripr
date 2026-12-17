@@ -21,7 +21,7 @@ plurality_cell <- function(k, j) {
 # --- Construction -------------------------------------------------------------
 
 test_that("cells, lists, unions and any nesting of them all flatten alike", {
-  a <- simplex_region(vertices = diag(3))
+  a <- simplex_region(vertices = diag(nrow = 3))
   b <- halfspace_region(normal = c(1, -1, 0), offset = 0)
 
   built <- list(
@@ -41,7 +41,7 @@ test_that("cells, lists, unions and any nesting of them all flatten alike", {
 test_that("one convex region is handed back unwrapped", {
   # A single part is already a region, so a one-element union would be a
   # distinction without a difference for every caller.
-  s <- simplex_region(vertices = diag(3))
+  s <- simplex_region(vertices = diag(nrow = 3))
   expect_identical(union_region(s), s)
   expect_identical(union_region(list(s)), s)
   expect_identical(union_region(union_region(s)), s)
@@ -51,7 +51,7 @@ test_that("one convex region is handed back unwrapped", {
 
 test_that("cells of different ambient dimensions are refused, naming both", {
   err <- expect_error(
-    union_region(simplex_region(vertices = diag(3)), real_region(2L)),
+    union_region(simplex_region(vertices = diag(nrow = 3)), real_region(2L)),
     "same ambient dimension"
   )
   expect_match(conditionMessage(err), "3")
@@ -62,7 +62,7 @@ test_that("cells of differing shape and codimension are welcome", {
   # Only the ambient dimension is constrained. A triangle (intrinsic 2), a
   # point (0) and a halfspace (3) all sit in R^3 and union without complaint.
   u <- union_region(
-    simplex_region(vertices = diag(3)),
+    simplex_region(vertices = diag(nrow = 3)),
     point_region(theta = c(1, 0, 0)),
     halfspace_region(normal = c(1, -1, 0), offset = 0)
   )
@@ -80,7 +80,7 @@ test_that("an empty union is refused", {
 test_that("a non-polyhedron_region element is refused", {
   expect_error(union_region("not a region"), "must be a `polyhedron_region`")
   expect_error(
-    union_region(simplex_region(vertices = diag(3)), 42),
+    union_region(simplex_region(vertices = diag(nrow = 3)), 42),
     "must be a `polyhedron_region`"
   )
   # An S7 object that is not a cell is a leaf, not something to descend into.
@@ -120,7 +120,7 @@ test_that("contains() on a union is membership of any one cell", {
 test_that("overlapping cells survive construction untouched", {
   # This test is just a reminder that we don't necessarily want the parts to be
   # disjoint.
-  s <- simplex_region(vertices = diag(3))
+  s <- simplex_region(vertices = diag(nrow = 3))
   expect_equal(length(parts(union_region(s, s))), 2L)
   expect_identical(parts(union_region(s, s)), list(s, s))
 
@@ -157,7 +157,7 @@ test_that("print() and format() describe the union", {
 # --- Parts --------------------------------------------------------------------
 
 test_that("parts() lists a region's parts, a convex region being its own", {
-  s <- simplex_region(vertices = diag(3))
+  s <- simplex_region(vertices = diag(nrow = 3))
   h <- halfspace_region(normal = c(1, -1, 0))
   u <- union_region(s, h)
 

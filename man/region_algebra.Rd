@@ -61,7 +61,7 @@ point_region(theta = c(1, 0, 0)) & point_region(theta = c(0, 1, 0))
 
 # The complement of the null within the simplex is the region where
 # candidate 1 wins -- the alternative, as a region:
-simplex <- simplex_region(vertices = diag(3))
+simplex <- simplex_region(vertices = diag(nrow = 3))
 simplex - plurality
 
 # Several regions are subtracted as their union, so this is the same set:

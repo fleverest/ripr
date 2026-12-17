@@ -158,6 +158,10 @@ compile_density_grad <- new_generic(
 )
 
 method(compile_density_grad, parametric_family) <- function(family, x) {
+  density_grad_by_score(family, x)
+}
+
+density_grad_by_score <- function(family, x) {
   x <- as_row_matrix(x)
   ll <- compile_loglik(family, x)
   function(theta_mat, log_m) {
@@ -225,8 +229,8 @@ draw_at <- new_generic(
 #' natural parameter. A family carries one working chart, and its
 #' `parameter_space` is that chart's.
 #'
-#' [multinomial_family()] and [gaussian_location_family()] are the families
-#' provided. A family may override a generic formula with its own method,
+#' The families provided are listed in [families]. A family may
+#' override a generic formula with its own method,
 #' where it has a faster one or one that is exact on the boundary of the
 #' parameter space.
 #'
@@ -244,7 +248,8 @@ draw_at <- new_generic(
 #' @param natural_domain The [polyhedron_region] on which \eqn{A}{A} is finite.
 #' @param draw `function(eta)`: one outcome per row of `eta`.
 #' @param charts A named list of charts, each from [family_chart()].
-#' @param chart The name of the working chart; the first by default.
+#' @param chart The name of a chart: the working chart of a new family (the
+#'   first by default), or the one for `in_chart()` to switch to.
 #' @return A callable `exponential_family`, which is a [parametric_family].
 #' @examples
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
@@ -259,6 +264,9 @@ draw_at <- new_generic(
 #' # A is the log-partition function; its gradient is the mean of T.
 #' fam@log_partition(eta)
 #' fam@mean(eta)
+#'
+#' # The same family with log-odds against the last category as coordinates.
+#' in_chart(fam, "log_odds")
 #' @export
 exponential_family <- new_class(
   "exponential_family",
@@ -333,6 +341,18 @@ family_chart <- function(to_natural, from_natural, jacobian, space) {
     jacobian = jacobian,
     space = space
   )
+}
+
+
+#' @describeIn exponential_family The same family in another of its charts.
+#' @export
+in_chart <- function(family, chart) {
+  chart <- rlang::arg_match0(chart, names(family@charts))
+  S7::props(family) <- list(
+    chart = chart,
+    parameter_space = family@charts[[chart]]$space
+  )
+  family
 }
 
 

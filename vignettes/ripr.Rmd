@@ -36,7 +36,7 @@ plot_null <- function(
   bg = c("#2c6f9b", "white"),
   alpha = 0.55
 ) {
-  corners <- tri_xy(diag(3))
+  corners <- tri_xy(diag(nrow = 3))
   op <- par(mar = c(0.5, 0.5, if (is.null(main)) 0.5 else 2, 0.5))
   on.exit(par(op), add = TRUE)
   plot.new()
@@ -115,7 +115,7 @@ family <- multinomial_family(n_trials = n, k = K)
 
 # Defines {theta : theta_1 <= theta_j}
 plurality_part <- function(j) {
-  vertices <- diag(K)
+  vertices <- diag(nrow = K)
   vertices[1L, ] <- replace(numeric(K), c(1L, j), 0.5)
   simplex_region(vertices = vertices)
 }

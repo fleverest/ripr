@@ -6,7 +6,7 @@
 
 # One cell of the K-candidate plurality null: candidate 1 trails candidate j.
 plurality_cell <- function(k, j) {
-  vertices <- diag(k)
+  vertices <- diag(nrow = k)
   vertices[1L, ] <- replace(numeric(k), c(1L, j), 0.5)
   simplex_region(vertices = vertices)
 }
@@ -63,7 +63,7 @@ test_that("the operators still mean what base R says off regions", {
 
 
 test_that("a region does not combine with a non-region", {
-  s <- simplex_region(vertices = diag(3))
+  s <- simplex_region(vertices = diag(nrow = 3))
   expect_error(s - 1)
   expect_error(s | TRUE)
   expect_error(s == 1)
@@ -153,7 +153,7 @@ test_that("`&` chains over several regions and refuses mismatched dimensions", {
 # --- Difference ---------------------------------------------------------------
 
 test_that("subtracting a union subtracts each of its parts", {
-  ambient <- simplex_region(vertices = diag(3))
+  ambient <- simplex_region(vertices = diag(nrow = 3))
   at_once <- ambient -
     union_region(plurality_cell(3L, 2L), plurality_cell(3L, 3L))
   in_turn <- (ambient - plurality_cell(3L, 2L)) - plurality_cell(3L, 3L)
@@ -168,7 +168,7 @@ test_that("subtracting one plurality cell from the simplex gives one part", {
   # dropped by the exact LP; what remains is the single cell where candidate 1
   # beats candidate j.
   for (k in c(3L, 4L, 5L)) {
-    ambient <- simplex_region(vertices = diag(k))
+    ambient <- simplex_region(vertices = diag(nrow = k))
     left <- ambient - plurality_cell(k, 2L)
     expect_true(S7_inherits(left, polyhedron_region))
     expect_identical(length(parts(left)), 1L)
@@ -177,7 +177,7 @@ test_that("subtracting one plurality cell from the simplex gives one part", {
 
 
 test_that("the complement of the plurality null is the candidate-1-wins region", {
-  ambient <- simplex_region(vertices = diag(3))
+  ambient <- simplex_region(vertices = diag(nrow = 3))
   null_region <- union_region(plurality_cell(3L, 2L), plurality_cell(3L, 3L))
   wins <- ambient - null_region
 
@@ -195,7 +195,7 @@ test_that("the complement of the plurality null is the candidate-1-wins region",
 
 
 test_that("K = 5 complement of the whole plurality null is fast and small", {
-  ambient <- simplex_region(vertices = diag(5L))
+  ambient <- simplex_region(vertices = diag(nrow = 5L))
   null_region <- union_region(lapply(2:5, \(j) plurality_cell(5L, j)))
   elapsed <- system.time(wins <- ambient - null_region)[["elapsed"]]
   expect_lt(elapsed, 1)
@@ -205,7 +205,7 @@ test_that("K = 5 complement of the whole plurality null is fast and small", {
 
 
 test_that("the double difference agrees with the original", {
-  ambient <- simplex_region(vertices = diag(3))
+  ambient <- simplex_region(vertices = diag(nrow = 3))
   null_region <- union_region(plurality_cell(3L, 2L), plurality_cell(3L, 3L))
   back <- ambient - (ambient - null_region)
 
@@ -225,7 +225,7 @@ test_that("the double difference agrees with the original", {
 
 test_that("subtracting a lower-dimensional slice warns and removes nothing", {
   expect_warning(
-    back <- real_region(3L) - simplex_region(vertices = diag(3)),
+    back <- real_region(3L) - simplex_region(vertices = diag(nrow = 3)),
     "lower-dimensional"
   )
   expect_identical(length(parts(back)), 1L)
@@ -233,7 +233,7 @@ test_that("subtracting a lower-dimensional slice warns and removes nothing", {
 
   # A shared affine hull is fine: both live on the simplex.
   expect_no_warning(
-    simplex_region(vertices = diag(3)) - plurality_cell(3L, 2L)
+    simplex_region(vertices = diag(nrow = 3)) - plurality_cell(3L, 2L)
   )
 })
 
@@ -254,7 +254,7 @@ test_that("a coarser ambient gives strictly more cells", {
 
 
 test_that("x inside y leaves nothing, and max_cells errors rather than hangs", {
-  nothing <- plurality_cell(3L, 2L) - simplex_region(vertices = diag(3))
+  nothing <- plurality_cell(3L, 2L) - simplex_region(vertices = diag(nrow = 3))
   expect_true(S7_inherits(nothing, empty_region))
 
   big <- polytope_region(
@@ -309,7 +309,7 @@ test_that("algebra cells keep their exact equality rows", {
   # rounded vertices: a quadrilateral on the simplex with a 1/3 vertex rounds
   # to four points that exact arithmetic sees as an ulp-thin tetrahedron --
   # full-dimensional, no equality row, sliver facets.
-  ambient <- simplex_region(vertices = diag(3))
+  ambient <- simplex_region(vertices = diag(nrow = 3))
   null_region <- union_region(plurality_cell(3L, 2L), plurality_cell(3L, 3L))
   wins <- ambient - null_region
 
@@ -324,7 +324,7 @@ test_that("algebra cells keep their exact equality rows", {
 test_that("algebra cells that are simplices come back as simplex_region", {
   # The K = 3 single-cell complement has three vertices on the simplex: a
   # boundable simplex, and classified as one.
-  left <- simplex_region(vertices = diag(3)) - plurality_cell(3L, 2L)
+  left <- simplex_region(vertices = diag(nrow = 3)) - plurality_cell(3L, 2L)
   expect_true(is_simplex(left))
 
   # The intersection triangle of the two plurality cells likewise.
@@ -332,7 +332,7 @@ test_that("algebra cells that are simplices come back as simplex_region", {
   expect_true(is_simplex(ab))
 
   # The candidate-1-wins region is a quadrilateral: a polytope, not a simplex.
-  wins <- simplex_region(vertices = diag(3)) -
+  wins <- simplex_region(vertices = diag(nrow = 3)) -
     union_region(plurality_cell(3L, 2L), plurality_cell(3L, 3L))
   expect_false(is_simplex(wins))
   expect_true(is_bounded(wins))
@@ -342,13 +342,13 @@ test_that("algebra cells that are simplices come back as simplex_region", {
 test_that("intersection reduces dimension; only a difference refuses slices", {
   # The positive cone meets the sum-one hyperplane in the probability
   # simplex, exactly.
-  cone <- polyhedron_region(rays = diag(3))
+  cone <- polyhedron_region(rays = diag(nrow = 3))
   plane <- h_region(a = matrix(1, 1L, 3L), b = 1, eq = TRUE)
   simplex <- cone & plane
   expect_true(is_simplex(simplex))
   expect_identical(
     sorted_rows(simplex@vertices),
-    sorted_rows(diag(3) + 0)
+    sorted_rows(diag(nrow = 3) + 0)
   )
 })
 
@@ -395,7 +395,7 @@ test_that("`==` decides convex regions from their facets alone", {
   # Reflexivity across every geometry, including the ones whose *generators*
   # are a rounded frame rather than an exact description of them.
   for (region in list(
-    simplex_region(vertices = diag(3)),
+    simplex_region(vertices = diag(nrow = 3)),
     polytope_region(vertices = rbind(c(0, 0), c(1, 0), c(1, 1), c(0, 1))),
     halfspace_region(normal = c(1, -1, 0)),
     point_region(theta = c(0.5, 0.3, 0.2)),
@@ -404,11 +404,12 @@ test_that("`==` decides convex regions from their facets alone", {
     expect_true(region == region)
   }
 
-  expect_false(simplex_region(vertices = diag(3)) == real_region(3L))
+  expect_false(simplex_region(vertices = diag(nrow = 3)) == real_region(3L))
   # A different ambient dimension is a `FALSE`, not an error: two sets in
   # different spaces are answerably not the same set.
   expect_false(
-    simplex_region(vertices = diag(3)) == simplex_region(vertices = diag(4))
+    simplex_region(vertices = diag(nrow = 3)) ==
+      simplex_region(vertices = diag(nrow = 4))
   )
 })
 
@@ -436,7 +437,7 @@ test_that("`==` distinguishes a region from its boundary face", {
 test_that("`-` refuses mismatched ambient dimensions", {
   expect_error(
     polytope_region(vertices = rbind(c(0, 0), c(1, 0), c(0, 1))) -
-      simplex_region(vertices = diag(3)),
+      simplex_region(vertices = diag(nrow = 3)),
     "ambient dimension"
   )
 })
@@ -456,7 +457,7 @@ test_that("`==` sees through a decomposition into cells", {
 
 
 test_that("`==` puts a region back together from its complement", {
-  ambient <- simplex_region(vertices = diag(3))
+  ambient <- simplex_region(vertices = diag(nrow = 3))
   null_region <- union_region(plurality_cell(3L, 2L), plurality_cell(3L, 3L))
   wins <- ambient - null_region
 
@@ -519,7 +520,7 @@ test_that("disjoin() covers the same set with parts that do not overlap", {
 
 
 test_that("disjoin() drops a part its predecessors already cover", {
-  ambient <- simplex_region(vertices = diag(3))
+  ambient <- simplex_region(vertices = diag(nrow = 3))
   # The second part is inside the first, so it survives as nothing at all.
   peeled <- disjoin(union_region(ambient, plurality_cell(3L, 2L)))
   expect_identical(peeled, ambient)

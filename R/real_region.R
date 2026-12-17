@@ -32,7 +32,7 @@ real_region <- function(d) {
         b = numeric(0),
         eq = logical(0)
       ),
-      v = make_generators(matrix(0, nrow = 1L, ncol = d), NULL, diag(d))
+      v = make_generators(matrix(0, nrow = 1L, ncol = d), NULL, diag(nrow = d))
     )
   )
 }

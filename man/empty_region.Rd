@@ -25,8 +25,8 @@ length(parts(nothing))
 
 # And the algebra keeps going from there:
 identical(
-  nothing | simplex_region(vertices = diag(3)),
-  simplex_region(vertices = diag(3))
+  nothing | simplex_region(vertices = diag(nrow = 3)),
+  simplex_region(vertices = diag(nrow = 3))
 )
 }
 \seealso{

@@ -7,7 +7,7 @@ NULL
 #' @noRd
 as_covariance <- function(sigma, d, what = "sigma") {
   if (is.null(sigma)) {
-    sigma <- diag(d)
+    sigma <- diag(nrow = d)
   }
   sigma <- as.matrix(sigma)
   if (nrow(sigma) != d || ncol(sigma) != d) {
@@ -23,22 +23,9 @@ as_covariance <- function(sigma, d, what = "sigma") {
 }
 
 
-#' Gaussian sampling family with known covariance
-#'
-#' Observations are single draws \eqn{X \sim N(\theta, \Sigma)}{X ~ N(theta, sigma)}
-#' with \eqn{\Sigma}{sigma} known, so the parameter is the mean.
-#'
-#' The sample space [real_region()] cannot be enumerated: use [mc_engine()] or
-#' [gh_engine()], not [exact_engine()]. No rigorous gap bound is available at
-#' the time of writing.
-#'
-#' @param d Integer dimension of the observation.
-#' @param sigma Known covariance matrix, or `NULL` for the identity.
-#' @return A `gaussian_location_family`, which is an [exponential_family] with
-#'   natural parameter \eqn{\Sigma^{-1}\theta}{sigma^-1 theta} and one chart, `mean`.
-#' @examples
-#' gaussian_location_family(d = 2L)
-#' gaussian_location_family(d = 2L, sigma = diag(c(1, 4)))
+#' @describeIn families One draw from
+#'   \eqn{N(\theta, \Sigma)}{N(theta, sigma)} with \eqn{\Sigma}{sigma} known;
+#'   chart `mean`. A subclass with its own closed forms.
 #' @export
 gaussian_location_family <- new_class(
   "gaussian_location_family",
@@ -122,7 +109,7 @@ method(score, gaussian_location_family) <- function(family, theta, x) {
 #' @return A `gaussian_dist`.
 #' @examples
 #' fam <- gaussian_location_family(d = 2L)
-#' prior <- gaussian_dist(mean = c(0, 0), cov = diag(2))
+#' prior <- gaussian_dist(mean = c(0, 0), cov = diag(nrow = 2))
 #' log_density(fam(prior), c(0.5, 0.5))
 #' @export
 gaussian_dist <- new_class(

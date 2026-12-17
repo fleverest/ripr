@@ -17,6 +17,6 @@ Bounded means no rays and no lineality; a \link{union_region} is bounded when
 all its \code{parts()} are.
 }
 \examples{
-is_bounded(simplex_region(vertices = diag(3)))
+is_bounded(simplex_region(vertices = diag(nrow = 3)))
 is_bounded(halfspace_region(normal = c(1, -1, 0)))
 }

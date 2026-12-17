@@ -16,6 +16,8 @@ reference:
   - enumerate_space
   - is_finite_space
   - count_space
+  - integer_space
+  - product_space
 
 - title: Observation models
   desc: >
@@ -26,8 +28,7 @@ reference:
   - exponential_family
   - family_chart
   - log_ratio_expectation
-  - multinomial_family
-  - gaussian_location_family
+  - families
   - compile_loglik
   - score
   - draw_at
@@ -116,6 +117,8 @@ reference:
   - exact_engine
   - mc_engine
   - gh_engine
+  - gl_engine
+  - truncated_engine
 
 - title: Fitting the RIPr
   desc: >

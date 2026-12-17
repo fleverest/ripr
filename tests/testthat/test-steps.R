@@ -214,7 +214,7 @@ test_that("repeated away steps do not let the weights drift off the simplex", {
   # so without renormalising the total drifts an ulp per step.
   fam <- multinomial_family(n_trials = 20, k = 2)
   Q <- mixture(fam, dirac(theta = c(0.6, 0.4)))
-  v <- diag(2)
+  v <- diag(nrow = 2)
   v[1L, ] <- c(0.5, 0.5)
   tie <- c(0.5, 0.5)
   st <- ripr_init(
@@ -422,7 +422,7 @@ test_that("the EM M-step survives a node its atom gives zero probability", {
   null <- null_model(
     fam,
     lapply(2:3, function(j) {
-      v <- diag(3L)
+      v <- diag(nrow = 3L)
       v[1L, ] <- replace(numeric(3L), c(1L, j), 0.5)
       simplex_region(vertices = v)
     })

@@ -18,7 +18,7 @@ NULL
 #' triangulated.
 #' @examples
 #' # Every polyhedron_region is a region:
-#' s <- simplex_region(vertices = diag(3))
+#' s <- simplex_region(vertices = diag(nrow = 3))
 #' S7::S7_inherits(s, region)
 #' S7::S7_inherits(s, polyhedron_region)
 #'
@@ -37,7 +37,7 @@ region <- new_class("region", parent = space, abstract = TRUE)
 #' @param space A [region].
 #' @return A list of [polyhedron_region] objects.
 #' @examples
-#' s <- simplex_region(vertices = diag(3))
+#' s <- simplex_region(vertices = diag(nrow = 3))
 #' parts(s)
 #' parts(union_region(s, halfspace_region(normal = c(1, -1, 0))))
 #' @export
@@ -66,7 +66,7 @@ n_parts <- function(space) length(parts(space))
 #'   it `NULL`.
 #' @return A list of [polyhedron_region] objects whose union is `space`.
 #' @examples
-#' cells(simplex_region(vertices = diag(3)))
+#' cells(simplex_region(vertices = diag(nrow = 3)))
 #' @export
 cells <- new_generic(
   "cells",
@@ -159,7 +159,7 @@ search_coords <- new_generic("search_coords", "space", function(space) {
 #' @param theta Parameter vector.
 #' @return A parameter vector in the space.
 #' @examples
-#' s <- simplex_region(vertices = diag(3))
+#' s <- simplex_region(vertices = diag(nrow = 3))
 #' project(s, c(2, -1, 0))
 #' @export
 project <- new_generic(
@@ -211,7 +211,7 @@ is_empty <- new_generic(
 #' @param space A [region].
 #' @return `TRUE` or `FALSE`.
 #' @examples
-#' is_bounded(simplex_region(vertices = diag(3)))
+#' is_bounded(simplex_region(vertices = diag(nrow = 3)))
 #' is_bounded(halfspace_region(normal = c(1, -1, 0)))
 #' @export
 is_bounded <- new_generic("is_bounded", "space", function(space) {
@@ -227,12 +227,12 @@ is_bounded <- new_generic("is_bounded", "space", function(space) {
 #' @return `TRUE` or `FALSE`, always `FALSE` for a [union_region] or the empty
 #'   region; for `region_kind()`, a string.
 #' @examples
-#' is_simplex(simplex_region(vertices = diag(3)))
-#' is_simplex(h_region(a = rbind(diag(2), -diag(2)), b = c(1, 1, 0, 0)))
+#' is_simplex(simplex_region(vertices = diag(nrow = 3)))
+#' is_simplex(h_region(a = rbind(diag(nrow = 2), -diag(nrow = 2)), b = c(1, 1, 0, 0)))
 #' is_point(point_region(theta = c(0.5, 0.3, 0.2)))
 #' is_halfspace(halfspace_region(normal = c(1, -1)))
 #' is_whole_space(real_region(2L))
-#' region_kind(h_region(a = rbind(diag(2), -diag(2)), b = c(1, 1, 0, 0)))
+#' region_kind(h_region(a = rbind(diag(nrow = 2), -diag(nrow = 2)), b = c(1, 1, 0, 0)))
 #' @name region_kinds
 NULL
 

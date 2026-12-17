@@ -55,7 +55,7 @@ test_that("bnb brackets the supremum with the new method", {
     g = function(theta) -sum((theta - centre)^2),
     L = 2 * sqrt(2)
   )
-  root <- enclosure_root(enc, simplex_region(vertices = diag(3)))
+  root <- enclosure_root(enc, simplex_region(vertices = diag(nrow = 3)))
   res <- branch_and_bound(enc, root, tol = 1e-2, max_iter = 20000L)
 
   expect_true(res$converged)
@@ -69,14 +69,14 @@ test_that("bnb brackets the supremum with the new method", {
   leaves <- Filter(function(b) b$fate != "split", res$history)
   expect_equal(
     sum(vapply(leaves, function(b) area(b$V), numeric(1L))),
-    area(diag(3)),
+    area(diag(nrow = 3)),
     tolerance = 1e-12
   )
 })
 
 test_that("the default edge is the longest", {
   enc <- lipschitz_enclosure(g = function(theta) 0, L = 0)
-  V <- diag(3)
+  V <- diag(nrow = 3)
   V[1L, ] <- c(0.5, 0.5, 0)
   expect_identical(enclosure_edge(enc, list(V = V)), c(2L, 3L))
 })
@@ -98,7 +98,7 @@ test_that("bounding_method() selects bernstein for multinomial", {
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   x <- likelihood(fam(c(0.5, 0.3, 0.2)))
   expect_true(S7::S7_inherits(
-    bounding_method(fam, simplex_region(vertices = diag(3)), x),
+    bounding_method(fam, simplex_region(vertices = diag(nrow = 3)), x),
     bernstein_enclosure
   ))
   expect_true(S7::S7_inherits(
@@ -112,7 +112,7 @@ test_that("a family with no enclosure of its own gets point evaluation", {
   # bounded, by exact evaluation.
   fam <- parametric_family(
     sample_space = count_space(n_trials = 4L, k = 3L),
-    parameter_space = simplex_region(vertices = diag(3))
+    parameter_space = simplex_region(vertices = diag(nrow = 3))
   )
   x <- random_variable(function(z) rep(1, nrow(z)), fam@sample_space)
   expect_true(S7::S7_inherits(
@@ -120,7 +120,7 @@ test_that("a family with no enclosure of its own gets point evaluation", {
     point_enclosure
   ))
   expect_match(
-    bounding_method(fam, simplex_region(vertices = diag(3)), x),
+    bounding_method(fam, simplex_region(vertices = diag(nrow = 3)), x),
     "No bounding method is implemented"
   )
 })

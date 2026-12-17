@@ -48,10 +48,10 @@ region.
 
 }}
 \examples{
-is_simplex(simplex_region(vertices = diag(3)))
-is_simplex(h_region(a = rbind(diag(2), -diag(2)), b = c(1, 1, 0, 0)))
+is_simplex(simplex_region(vertices = diag(nrow = 3)))
+is_simplex(h_region(a = rbind(diag(nrow = 2), -diag(nrow = 2)), b = c(1, 1, 0, 0)))
 is_point(point_region(theta = c(0.5, 0.3, 0.2)))
 is_halfspace(halfspace_region(normal = c(1, -1)))
 is_whole_space(real_region(2L))
-region_kind(h_region(a = rbind(diag(2), -diag(2)), b = c(1, 1, 0, 0)))
+region_kind(h_region(a = rbind(diag(nrow = 2), -diag(nrow = 2)), b = c(1, 1, 0, 0)))
 }

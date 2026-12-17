@@ -8,9 +8,10 @@ space()
 }
 \description{
 A \code{space} is a measurable space, carrying a dimension (\code{\link[=space_dim]{space_dim()}}) along
-with membership tests (\code{\link[=contains]{contains()}}). It is either a finite \code{\link[=count_space]{count_space()}}
-that can be listed (\code{\link[=enumerate_space]{enumerate_space()}}), or a \link{region} of
-\eqn{\mathbb{R}^d}{R^d}. A space may serve as the sample space of a
+with membership tests (\code{\link[=contains]{contains()}}). It is a \code{\link[=count_space]{count_space()}} or an
+\code{\link[=integer_space]{integer_space()}}, a \link{region} of \eqn{\mathbb{R}^d}{R^d}, or a
+\code{\link[=product_space]{product_space()}} of these. A finite space can be listed
+(\code{\link[=enumerate_space]{enumerate_space()}}). A space may serve as the sample space of a
 \link{distribution} or the parameter space of a \link{family}; \code{\link[=simplex_region]{simplex_region()}} is
 both, for the multinomial family and for \link{dirichlet}.
 }

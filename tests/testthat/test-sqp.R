@@ -10,10 +10,10 @@ test_that("qp_nonneg agrees with quadprog", {
   # atoms are close to one another).
   set.seed(2)
   m <- matrix(stats::rnorm(40), 8L, 5L)
-  h <- crossprod(m) + diag(1e-3, 5L)
+  h <- crossprod(m) + diag(1e-3, nrow = 5L)
   c <- stats::rnorm(5L)
   ours <- qp_nonneg(h, c, numeric(5L))
-  ref <- quadprog::solve.QP(h, -c, diag(5L), numeric(5L))$solution
+  ref <- quadprog::solve.QP(h, -c, diag(nrow = 5L), numeric(5L))$solution
   expect_equal(ours, pmax(ref, 0), tolerance = 1e-8)
 })
 
@@ -22,7 +22,7 @@ test_that("sqp_nonneg solves a non-negative quadratic in one iteration", {
   # genuinely quadratic; the "sequential" part is not necessary.
   set.seed(3)
   m <- matrix(stats::rnorm(40), 8L, 5L)
-  h <- crossprod(m) + diag(1e-3, 5L)
+  h <- crossprod(m) + diag(1e-3, nrow = 5L)
   c <- stats::rnorm(5L)
   fit <- sqp_nonneg(
     rep(1, 5L),
@@ -42,7 +42,7 @@ test_that("sqp_nonneg reaches the bound-constrained optimum of a convex function
     rep(1, 5L),
     fn = \(x) sum(exp(x) - b * x),
     gr = \(x) exp(x) - b,
-    hess = \(x) diag(exp(x), length(x))
+    hess = \(x) diag(exp(x), nrow = length(x))
   )
   expect_lte(fit$kkt, 1e-12)
   expect_equal(fit$par, pmax(log(b), 0), tolerance = 1e-12)
@@ -51,7 +51,7 @@ test_that("sqp_nonneg reaches the bound-constrained optimum of a convex function
     rep(1, 5L),
     fn = \(x) sum(exp(x) - b * x),
     gr = \(x) exp(x) - b,
-    hess = \(x) diag(exp(x), length(x)),
+    hess = \(x) diag(exp(x), nrow = length(x)),
     max_iter = 1L
   )
   expect_gt(short$kkt, 1e-12)

@@ -2,6 +2,7 @@
 % Please edit documentation in R/family.R
 \name{exponential_family}
 \alias{exponential_family}
+\alias{in_chart}
 \alias{to_natural}
 \title{Exponential families}
 \usage{
@@ -18,6 +19,8 @@ exponential_family(
   charts,
   chart = names(charts)[[1L]]
 )
+
+in_chart(family, chart)
 
 to_natural(family, theta)
 }
@@ -46,7 +49,8 @@ matrix of natural parameters.}
 
 \item{charts}{A named list of charts, each from \code{\link[=family_chart]{family_chart()}}.}
 
-\item{chart}{The name of the working chart; the first by default.}
+\item{chart}{The name of a chart: the working chart of a new family (the
+first by default), or the one for \code{in_chart()} to switch to.}
 
 \item{family}{An \code{exponential_family}.}
 
@@ -72,13 +76,15 @@ it behind a \emph{chart}: coordinates \eqn{\theta}{theta} with a map to the
 natural parameter. A family carries one working chart, and its
 \code{parameter_space} is that chart's.
 
-\code{\link[=multinomial_family]{multinomial_family()}} and \code{\link[=gaussian_location_family]{gaussian_location_family()}} are the families
-provided. A family may override a generic formula with its own method,
+The families provided are listed in \link{families}. A family may
+override a generic formula with its own method,
 where it has a faster one or one that is exact on the boundary of the
 parameter space.
 }
 \section{Functions}{
 \itemize{
+\item \code{in_chart()}: The same family in another of its charts.
+
 \item \code{to_natural()}: The natural parameter of each row of
 \code{theta}, given in the family's working chart.
 
@@ -96,4 +102,7 @@ fam@charts$probabilities$from_natural(eta)
 # A is the log-partition function; its gradient is the mean of T.
 fam@log_partition(eta)
 fam@mean(eta)
+
+# The same family with log-odds against the last category as coordinates.
+in_chart(fam, "log_odds")
 }

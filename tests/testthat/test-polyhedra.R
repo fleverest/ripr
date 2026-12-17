@@ -30,7 +30,7 @@ h_to_v <- function(h) {
 test_that("H and V representations round trip", {
   for (s in list(
     plurality_cell(),
-    simplex_region(vertices = diag(3)),
+    simplex_region(vertices = diag(nrow = 3)),
     polytope_region(vertices = rbind(c(0, 0), c(1, 0), c(1, 1), c(0, 1)))
   )) {
     back <- h_to_v(h_rep(s))
@@ -47,7 +47,7 @@ test_that("H and V representations round trip", {
 # --- The sign convention ------------------------------------------------------
 
 test_that("h_rep of a simplex holds its own vertices and excludes outside points", {
-  s <- simplex_region(vertices = diag(3))
+  s <- simplex_region(vertices = diag(nrow = 3))
   h <- h_rep(s)
 
   for (j in seq_len(nrow(s@vertices))) {
@@ -61,7 +61,7 @@ test_that("h_rep of a simplex holds its own vertices and excludes outside points
 # --- The equality row ---------------------------------------------------------
 
 test_that("a cell in the standard simplex carries exactly one equality row", {
-  h <- h_rep(simplex_region(vertices = diag(3)))
+  h <- h_rep(simplex_region(vertices = diag(nrow = 3)))
 
   expect_equal(sum(h$eq), 1L)
   row <- which(h$eq)
@@ -97,7 +97,7 @@ test_that("halfspace_region's own generators agree with cddlib's", {
 
   # A ray is only determined modulo the lineality space, so compare the two
   # after projecting the lineality directions out.
-  off <- diag(3) - projector(ours$l)
+  off <- diag(nrow = 3) - projector(ours$l)
   ray_ours <- off %*% ours$r[1L, ]
   ray_theirs <- off %*% theirs$r[1L, ]
   expect_equal(
@@ -171,7 +171,7 @@ test_that("a value with no rational form is refused by name", {
 
 test_that("is_empty is FALSE for regions that hold something", {
   expect_false(is_empty(plurality_cell()))
-  expect_false(is_empty(simplex_region(vertices = diag(3))))
+  expect_false(is_empty(simplex_region(vertices = diag(nrow = 3))))
   expect_false(is_empty(point_region(theta = c(0.5, 0.3, 0.2))))
   expect_false(is_empty(real_region(3L)))
   expect_false(is_empty(halfspace_region(normal = c(1, -1, 0))))

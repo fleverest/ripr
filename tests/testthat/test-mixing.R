@@ -128,13 +128,13 @@ test_that("prune never merges coincident atoms", {
 # nothing, so the starting atom is the reference point itself.
 
 start_from <- function(alternative, fam) {
-  whole <- null_model(fam, simplex_region(vertices = diag(3)))
+  whole <- null_model(fam, simplex_region(vertices = diag(nrow = 3)))
   atoms(ripr_init(alternative, whole)@mixing)[1L, ]
 }
 
 test_that("the reference point lands inside the support, mode or not", {
   fam <- multinomial_family(n_trials = 4L, k = 3L)
-  simplex <- simplex_region(vertices = diag(3))
+  simplex <- simplex_region(vertices = diag(nrow = 3))
   ref <- function(W) start_from(mixture(fam, W), fam)
 
   # Concentrations above 1: the interior mode.

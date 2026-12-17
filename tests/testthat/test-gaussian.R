@@ -85,7 +85,10 @@ test_that("the covariance must be symmetric positive definite", {
     gaussian_location_family(d = 2, sigma = matrix(c(1, 2, 2, 1), 2)),
     "positive definite"
   )
-  expect_error(gaussian_location_family(d = 2, sigma = diag(3)), "2 by 2")
+  expect_error(
+    gaussian_location_family(d = 2, sigma = diag(nrow = 3)),
+    "2 by 2"
+  )
 })
 
 # --- Conjugate mixing measure -------------------------------------------------
@@ -130,7 +133,7 @@ test_that("the covariance must match the mean", {
 
 
 test_that("a Gaussian mixing measure prints its mean and covariance", {
-  prior <- gaussian_dist(mean = c(0, 0), cov = diag(2))
+  prior <- gaussian_dist(mean = c(0, 0), cov = diag(nrow = 2))
   expect_equal(format(prior), "gaussian_dist: mean (0, 0)")
   out <- paste(capture.output(print(prior)), collapse = "\n")
   expect_match(out, "<gaussian_dist>", fixed = TRUE)
@@ -139,7 +142,7 @@ test_that("a Gaussian mixing measure prints its mean and covariance", {
   expect_no_match(out, "@")
 
   # Above eight dimensions the covariance is summarised by its size.
-  wide <- gaussian_dist(mean = rep(0, 9L), cov = diag(9L))
+  wide <- gaussian_dist(mean = rep(0, 9L), cov = diag(nrow = 9L))
   out <- paste(capture.output(print(wide)), collapse = "\n")
   expect_match(out, "covariance 9 x 9 matrix", fixed = TRUE)
 })
@@ -178,7 +181,7 @@ test_that("vertex values match quadrature for every supported X", {
     mixture_over_gaussian = likelihood(
       fam(finite_dist(rbind(c(1, 0), c(-0.5, 0.8)), c(0.6, 0.4)))
     ) /
-      likelihood(fam(gaussian_dist(c(0, 0), 0.7 * diag(2)))),
+      likelihood(fam(gaussian_dist(c(0, 0), 0.7 * diag(nrow = 2)))),
     lone = likelihood(fam(c(0.3, 0.2)))
   )
   theta <- matrix(stats::rnorm(10L), ncol = 2L)

@@ -8,7 +8,7 @@
 test_that("simplex vertices are affinely independent", {
   # So all of these are simplices:
   # the 2-simplex in Delta,
-  expect_no_error(simplex_region(vertices = diag(3)))
+  expect_no_error(simplex_region(vertices = diag(nrow = 3)))
   # a segment inside it,
   expect_no_error(simplex_region(vertices = rbind(c(1, 0, 0), c(0, 1, 0))))
   # a tetrahedron in R^3
@@ -56,7 +56,7 @@ test_that("independence is decided exactly, so slivers are simplices", {
 
 test_that("simplex degeneracy test works in high dimensions", {
   for (k in c(3L, 8L, 30L)) {
-    vertices <- diag(k)
+    vertices <- diag(nrow = k)
     vertices[1L, ] <- replace(numeric(k), c(1L, 2L), 0.5)
     expect_no_error(simplex_region(vertices = vertices))
   }
@@ -68,14 +68,16 @@ test_that("simplex degeneracy test works in high dimensions", {
 
 test_that("polytope_region accepts simplices and non-simplices", {
   expect_no_error(
-    polytope_region(vertices = diag(3))
+    polytope_region(vertices = diag(nrow = 3))
   )
 
   square <- rbind(c(0, 0), c(1, 0), c(1, 1), c(0, 1))
   expect_no_error(polytope_region(vertices = square))
 
   # Redundant and degenerate vertex sets are polytopes too.
-  expect_no_error(polytope_region(vertices = rbind(diag(3), c(0.5, 0.5, 0))))
+  expect_no_error(polytope_region(
+    vertices = rbind(diag(nrow = 3), c(0.5, 0.5, 0))
+  ))
   expect_no_error(
     polytope_region(vertices = rbind(c(1, 0, 0), c(0.5, 0.5, 0), c(0, 1, 0)))
   )
@@ -106,8 +108,8 @@ test_that("a non-finite vertex is named rather than crashing the SVD", {
 test_that("the subclass inherits every method unchanged", {
   # Same vertex matrix through both constructors: the split is a refactor, so
   # nothing about the geometry may depend on which class holds it.
-  p <- polytope_region(vertices = diag(3))
-  s <- simplex_region(vertices = diag(3))
+  p <- polytope_region(vertices = diag(nrow = 3))
+  s <- simplex_region(vertices = diag(nrow = 3))
 
   expect_equal(space_dim(p), space_dim(s))
 

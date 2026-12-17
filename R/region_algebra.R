@@ -32,8 +32,8 @@ region_from_qh <- function(qh) {
 #'
 #' # And the algebra keeps going from there:
 #' identical(
-#'   nothing | simplex_region(vertices = diag(3)),
-#'   simplex_region(vertices = diag(3))
+#'   nothing | simplex_region(vertices = diag(nrow = 3)),
+#'   simplex_region(vertices = diag(nrow = 3))
 #' )
 #' @seealso [region_algebra]
 #' @export
@@ -125,7 +125,7 @@ method(print, empty_region) <- function(x, ...) {
 #' )
 #'
 #' # Nesting is flattened, so these agree:
-#' s <- simplex_region(vertices = diag(3))
+#' s <- simplex_region(vertices = diag(nrow = 3))
 #' h <- halfspace_region(normal = c(1, -1, 0))
 #' length(parts(union_region(s, h)))
 #' length(parts(union_region(list(s, h))))
@@ -347,7 +347,7 @@ method(format, union_region) <- function(x, ...) {
 #'
 #' # The complement of the null within the simplex is the region where
 #' # candidate 1 wins -- the alternative, as a region:
-#' simplex <- simplex_region(vertices = diag(3))
+#' simplex <- simplex_region(vertices = diag(nrow = 3))
 #' simplex - plurality
 #'
 #' # Several regions are subtracted as their union, so this is the same set:

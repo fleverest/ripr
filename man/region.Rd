@@ -22,7 +22,7 @@ triangulated.
 }
 \examples{
 # Every polyhedron_region is a region:
-s <- simplex_region(vertices = diag(3))
+s <- simplex_region(vertices = diag(nrow = 3))
 S7::S7_inherits(s, region)
 S7::S7_inherits(s, polyhedron_region)
 

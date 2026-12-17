@@ -172,9 +172,49 @@ test_that("a region can serve as a sample space", {
   # Nothing yet relies on this; it is what lets `real_region` be retired.
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   swapped <- parametric_family(
-    sample_space = simplex_region(vertices = diag(3)),
+    sample_space = simplex_region(vertices = diag(nrow = 3)),
     parameter_space = fam@parameter_space
   )
   expect_true(S7::S7_inherits(swapped@sample_space, region))
   expect_equal(space_dim(swapped@sample_space), 3L)
+})
+
+
+# --- Whole numbers and products -----------------------------------------------
+
+test_that("an integer space is finite exactly when it has a maximum", {
+  bounded <- integer_space(max = 3L)
+  expect_true(is_finite_space(bounded))
+  expect_identical(enumerate_space(bounded), matrix(0:3))
+  expect_false(is_finite_space(integer_space()))
+  expect_error(enumerate_space(integer_space()), "truncated_engine")
+  expect_error(integer_space(max = -1), "whole number")
+  expect_error(integer_space(max = 1.5), "whole number")
+})
+
+test_that("an integer space holds the whole numbers up to its maximum", {
+  bounded <- integer_space(max = 3L)
+  expect_true(contains(bounded, 3))
+  expect_false(contains(bounded, 4))
+  expect_false(contains(bounded, 1.5))
+  expect_false(contains(bounded, -1))
+  expect_true(contains(integer_space(), 1e6))
+  expect_error(validate_outcome(bounded, 4), "0 to 3")
+  expect_error(validate_outcome(integer_space(), 0.5), "whole numbers")
+})
+
+test_that("a product space sets its factors side by side", {
+  s <- product_space(
+    integer_space(max = 1L),
+    count_space(n_trials = 2L, k = 2L)
+  )
+  expect_identical(space_dim(s), 3L)
+  expect_true(is_finite_space(s))
+  expect_identical(nrow(enumerate_space(s)), 6L)
+  expect_true(all(apply(enumerate_space(s), 1L, \(x) contains(s, x))))
+  expect_false(contains(s, c(2, 1, 1)))
+  expect_false(contains(s, c(1, 1, 2)))
+  expect_error(validate_outcome(s, c(1, 1, 2)), "summing to 2")
+  expect_false(is_finite_space(product_space(s, real_region(1L))))
+  expect_error(product_space(), "spaces")
 })

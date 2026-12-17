@@ -1,6 +1,6 @@
 # Tests for `empty_region`, the zero of the set algebra.
 
-simplex3 <- function() simplex_region(vertices = diag(3))
+simplex3 <- function() simplex_region(vertices = diag(nrow = 3))
 
 
 test_that("an empty region has no parts and no cells", {

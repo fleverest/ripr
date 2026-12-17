@@ -143,11 +143,11 @@ test_that("triangulating an algebra cell starts from its exact form", {
   # vertices would carry the rounding into the cells and into any algebra done
   # on them afterwards.
   plurality_cell <- function(j) {
-    v <- diag(3)
+    v <- diag(nrow = 3)
     v[1L, ] <- replace(numeric(3), c(1L, j), 0.5)
     simplex_region(vertices = v)
   }
-  quad <- simplex_region(vertices = diag(3)) -
+  quad <- simplex_region(vertices = diag(nrow = 3)) -
     (plurality_cell(2L) | plurality_cell(3L))
   cells <- cells(quad)
   expect_length(cells, 2L)
@@ -169,7 +169,7 @@ test_that("triangulating an algebra cell starts from its exact form", {
   # less the two plurality cells' shares of it.
   expect_equal(
     sum(vapply(cells, simplex_volume, numeric(1))),
-    simplex_volume(simplex_region(vertices = diag(3))) / 3
+    simplex_volume(simplex_region(vertices = diag(nrow = 3))) / 3
   )
 })
 
@@ -215,7 +215,7 @@ test_that("a null names the part that failed to decompose", {
     )
   )
   expect_error(
-    null_model(fam, list(simplex_region(vertices = diag(3)), square)),
+    null_model(fam, list(simplex_region(vertices = diag(nrow = 3)), square)),
     "part 2 of the null: boom"
   )
 })

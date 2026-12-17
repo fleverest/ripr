@@ -50,7 +50,7 @@ test_that("the coordinates are the linear generator map on a polytope", {
   expect_equal(ch$to_theta_batch(u_mat), u_mat %*% vertices)
   # Barycentric coordinates hit the vertices exactly.
   for (j in 1:4) {
-    expect_identical(ch$to_theta(diag(4)[j, ]), vertices[j, ])
+    expect_identical(ch$to_theta(diag(nrow = 4)[j, ]), vertices[j, ])
   }
 })
 
@@ -112,7 +112,7 @@ test_that("the coordinates of an unconstrained region are the identity", {
   u_mat <- ch$seed(50L)
   for (i in seq_len(nrow(u_mat))) {
     expect_equal(ch$to_theta(u_mat[i, ]), u_mat[i, ])
-    expect_equal(ch$jacobian(u_mat[i, ]), diag(3L))
+    expect_equal(ch$jacobian(u_mat[i, ]), diag(nrow = 3L))
   }
   expect_equal(ch$to_theta_batch(u_mat), u_mat)
 })
@@ -196,7 +196,10 @@ test_that("polyhedron_region() builds from generators", {
 
 
 test_that("h_region() builds from the half-space form and keeps the rows", {
-  square <- h_region(a = rbind(diag(2), -diag(2)), b = c(1, 1, 0, 0))
+  square <- h_region(
+    a = rbind(diag(nrow = 2), -diag(nrow = 2)),
+    b = c(1, 1, 0, 0)
+  )
   expect_true(S7_inherits(square, polyhedron_region))
   expect_true(is_bounded(square))
   v <- square@generators$v
@@ -224,9 +227,12 @@ test_that("the parent validator runs through every subclass constructor", {
   # That holds only because every subclass constructor delegates to
   # `polyhedron_region()`; built directly on `new_object(S7_object(), ...)`,
   # a logical vertex matrix would slip through unvalidated.
-  expect_error(polytope_region(vertices = diag(2) > 0), "numeric matrix")
-  expect_error(simplex_region(vertices = diag(2) > 0), "numeric matrix")
-  expect_error(polyhedron_region(vertices = diag(2) > 0), "numeric matrix")
+  expect_error(polytope_region(vertices = diag(nrow = 2) > 0), "numeric matrix")
+  expect_error(simplex_region(vertices = diag(nrow = 2) > 0), "numeric matrix")
+  expect_error(
+    polyhedron_region(vertices = diag(nrow = 2) > 0),
+    "numeric matrix"
+  )
 
   # Integer matrices are numeric already and flow through as they are.
   square <- polytope_region(
@@ -308,7 +314,7 @@ test_that("regions print a geometric summary, not a property dump", {
   expect_output(print(real_region(3L)), "facets: none")
 
   expect_match(
-    format(simplex_region(vertices = diag(3))),
+    format(simplex_region(vertices = diag(nrow = 3))),
     "3 vertices in R\\^3"
   )
 })
@@ -351,7 +357,7 @@ test_that("a large generator count still derives its facets at construction", {
   expect_output(print(many), "facets: 101 inequalities")
 
   # A large simplex validates from its derived equality rows.
-  s101 <- simplex_region(vertices = diag(101))
+  s101 <- simplex_region(vertices = diag(nrow = 101))
   expect_identical(sum(s101@facets$eq), 1L)
 })
 

@@ -70,9 +70,9 @@ of step verbs such as `sfw_step()` and `em_step()`; see the vignette):
 set.seed(1)
 fit <- ripr(Q, plurality, tol = 1e-10)
 
-c(kl = fit@kl, gap = fit@gap_final, atoms = n_atoms(fit@W0))
-#>            kl           gap         atoms 
-#>  2.822068e-02 -2.220446e-15  2.000000e+00
+round(c(kl = fit@kl, gap = fit@gap_final, atoms = n_atoms(fit@W0)), 8)
+#>         kl        gap      atoms 
+#> 0.02822068 0.00000000 2.00000000
 ```
 
 <div class="figure" style="text-align: center">

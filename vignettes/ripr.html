@@ -404,7 +404,7 @@ plurality null is a single <code>null_model</code> holding two
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a></span>
 <span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co"># Defines {theta : theta_1 &lt;= theta_j}</span></span>
 <span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>plurality_part <span class="ot">&lt;-</span> <span class="cf">function</span>(j) {</span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  vertices <span class="ot">&lt;-</span> <span class="fu">diag</span>(K)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  vertices <span class="ot">&lt;-</span> <span class="fu">diag</span>(<span class="at">nrow =</span> K)</span>
 <span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>  vertices[<span class="dv">1</span><span class="dt">L</span>, ] <span class="ot">&lt;-</span> <span class="fu">replace</span>(<span class="fu">numeric</span>(K), <span class="fu">c</span>(<span class="dv">1</span><span class="dt">L</span>, j), <span class="fl">0.5</span>)</span>
 <span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>  <span class="fu">simplex_region</span>(<span class="at">vertices =</span> vertices)</span>
 <span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>}</span>

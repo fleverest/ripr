@@ -44,7 +44,7 @@ family <- multinomial_family(n_trials = n, k = K)
 
 # Defines {theta : theta_1 <= theta_j}
 plurality_part <- function(j) {
-  vertices <- diag(K)
+  vertices <- diag(nrow = K)
   vertices[1L, ] <- replace(numeric(K), c(1L, j), 0.5)
   simplex_region(vertices = vertices)
 }

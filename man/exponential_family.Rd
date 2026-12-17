@@ -76,10 +76,7 @@ it behind a \emph{chart}: coordinates \eqn{\theta}{theta} with a map to the
 natural parameter. A family carries one working chart, and its
 \code{parameter_space} is that chart's.
 
-The families provided are \code{\link[=multinomial_family]{multinomial_family()}},
-\code{\link[=gaussian_location_family]{gaussian_location_family()}}, \code{\link[=binomial_family]{binomial_family()}}, \code{\link[=poisson_family]{poisson_family()}},
-\code{\link[=negative_binomial_family]{negative_binomial_family()}}, \code{\link[=gamma_family]{gamma_family()}} and, for independent
-observations from several of them, \code{\link[=product_family]{product_family()}}. A family may
+The families provided are listed in \link{families}. A family may
 override a generic formula with its own method,
 where it has a faster one or one that is exact on the boundary of the
 parameter space.

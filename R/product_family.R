@@ -60,28 +60,10 @@ block_diag <- function(blocks) {
 }
 
 
-#' Product of exponential families
-#'
-#' Independent observations, one from each factor. Outcomes, parameters and
-#' natural parameters are the factors' side by side, in order, so a null on the
-#' product is a polyhedron of the stacked parameters: `h_region(a = matrix(c(1,
-#' -1), 1), b = 0)` is the null that the first of two parameters is at most
-#' the second. The one chart, `product`, is the factors' working charts.
-#'
-#' The product is exactly enumerable when every factor is. Otherwise integrate
-#' with [truncated_engine()] for counts, [gl_engine()] for gamma factors, or
-#' [mc_engine()].
-#' @param ... The [exponential_family] factors, or one list of them.
-#' @return An [exponential_family], with the factors in `params$factors`.
-#' @examples
-#' # Two binomial samples, with the null that the first succeeds less often.
-#' fam <- product_family(binomial_family(5L), binomial_family(8L))
-#' null <- null_model(
-#'   fam,
-#'   h_region(a = rbind(c(1, -1), -diag(2), diag(2)), b = c(0, 0, 0, 1, 1))
-#' )
-#' fit <- ripr(fam(c(0.6, 0.3)), null)
-#' fit@kl
+#' @describeIn families Independent observations, one from each factor.
+#'   Outcomes, parameters and natural parameters are the factors' side by
+#'   side, in order, so a null is a polyhedron of the stacked parameters. It is
+#'   exactly enumerable when every factor is.
 #' @export
 product_family <- function(...) {
   factors <- list(...)

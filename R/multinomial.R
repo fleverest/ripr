@@ -9,23 +9,10 @@ log_multinom_coef <- function(x, n) {
 }
 
 
-#' Multinomial sampling family
-#'
-#' The `n_trials`-trial, `k`-category multinomial over [count_space()], with
-#' parameter space equal to the full probability simplex.
-#'
-#' The `log_odds` chart has `k - 1` coordinates, the log-odds of each category
-#' against the last, and all of \eqn{\mathbb{R}^{k-1}}{R^(k-1)} as its
-#' parameter space. Bounding is implemented in `probabilities` only.
-#'
-#' @param n_trials Integer. Trials per observation.
-#' @param k Integer. Number of categories.
-#' @param chart The working chart.
-#' @return A `multinomial_family`, which is an [exponential_family] with
-#'   natural parameter the log probabilities and charts `probabilities` and
-#'   `log_odds`.
-#' @examples
-#' multinomial_family(n_trials = 20L, k = 3L)
+#' @describeIn families `n_trials` trials over `k` categories; charts
+#'   `probabilities` and `log_odds`, the latter the `k - 1` log-odds against
+#'   the last category. A subclass with its own faster methods in
+#'   `probabilities`.
 #' @export
 multinomial_family <- new_class(
   "multinomial_family",

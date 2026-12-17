@@ -2,7 +2,65 @@
 #' @include real_region.R polytope_region.R
 NULL
 
-# Families that are a filled-in [exponential_family] record and nothing more.
+#' Exponential families provided
+#'
+#' The [exponential_family] instances that ripr provides. Each takes its known
+#' constants and returns a family whose free parameter is the one under test.
+#'
+#' | Family | Natural parameter | Engines |
+#' | --- | --- | --- |
+#' | `multinomial_family()` | log probabilities | [exact_engine()] |
+#' | `gaussian_location_family()` | \eqn{\Sigma^{-1}\theta}{sigma^-1 theta} | [gh_engine()], [mc_engine()] |
+#' | `binomial_family()` | the two log probabilities | [exact_engine()] |
+#' | `poisson_family()` | \eqn{\log\theta}{log(theta)} | [truncated_engine()], [mc_engine()] |
+#' | `negative_binomial_family()` | \eqn{\log(1 - \theta)}{log(1 - theta)} | [truncated_engine()], [mc_engine()] |
+#' | `gamma_family()` | \eqn{-\theta}{-theta} | [gl_engine()], [mc_engine()] |
+#' | `product_family()` | the factors', stacked | the factors' |
+#'
+#' Every family can be fitted. Bounding is implemented for the multinomial in
+#' its `probabilities` chart and for the Gaussian.
+#'
+#' @param n_trials The number of trials per observation.
+#' @param k The number of categories.
+#' @param chart The working chart; see [in_chart()] to switch later.
+#' @param d The dimension of the observation.
+#' @param sigma The known covariance matrix, or `NULL` for the identity.
+#' @param shape The known shape, positive.
+#' @param exposure The known exposure, positive.
+#' @param size The known size, positive.
+#' @param ... The [exponential_family] factors, or one list of them.
+#' @return An [exponential_family], with its constants in `params`.
+#'   `multinomial_family()` and `gaussian_location_family()` return subclasses
+#'   of it, and `product_family()` keeps its factors in `params$factors`.
+#' @examples
+#' multinomial_family(n_trials = 20L, k = 3L)
+#' gaussian_location_family(d = 2L, sigma = diag(c(1, 4)))
+#'
+#' # Each agrees with base R's density.
+#' log_density(binomial_family(n_trials = 10L)(0.3), 4)
+#' dbinom(4, size = 10, prob = 0.3, log = TRUE)
+#' log_density(poisson_family(exposure = 10)(0.3), 2)
+#' dpois(2, lambda = 3, log = TRUE)
+#' log_density(negative_binomial_family(size = 3)(0.4), 2)
+#' dnbinom(2, size = 3, prob = 0.4, log = TRUE)
+#' log_density(gamma_family(shape = 5)(2), 1.5)
+#' dgamma(1.5, shape = 5, rate = 2, log = TRUE)
+#'
+#' # The same binomial member in log-odds.
+#' log_density(binomial_family(10L, chart = "log_odds")(qlogis(0.3)), 4)
+#'
+#' # Two binomial samples, with the null that the first succeeds less often:
+#' # a polyhedron of the stacked parameters.
+#' fam <- product_family(binomial_family(5L), binomial_family(8L))
+#' null <- null_model(
+#'   fam,
+#'   h_region(a = rbind(c(1, -1), -diag(2), diag(2)), b = c(0, 0, 0, 1, 1))
+#' )
+#' fit <- ripr(fam(c(0.6, 0.3)), null)
+#' fit@kl
+#' @name families
+NULL
+
 
 #' The half-line `{x >= 0}` in one dimension
 #' @keywords internal
@@ -46,31 +104,14 @@ check_positive <- function(x, arg) {
 }
 
 
-#' Gamma family with known shape
-#'
-#' One observation \eqn{X \sim \mathrm{Gamma}(a, \theta)}{X ~ Gamma(a, theta)}
-#' with known shape \eqn{a}{a} and free rate \eqn{\theta}{theta}. The natural
-#' parameter is \eqn{-\theta}{-theta} and the one chart is `rate`.
-#'
-#' The sufficient statistic of several familiar samples has this law:
-#'
-#' * the sum of `n` exponential observations of rate
-#'   \eqn{\theta}{theta}: shape `n`, rate \eqn{\theta}{theta};
-#' * the sum of squares of `n` observations from
-#'   \eqn{N(0, \sigma^2)}{N(0, sigma^2)}: shape `n / 2`, rate
-#'   \eqn{1 / (2\sigma^2)}{1 / (2 sigma^2)};
-#' * minus the sum of logs of `n` observations from
-#'   \eqn{\mathrm{Beta}(\theta, 1)}{Beta(theta, 1)}: shape `n`, rate
-#'   \eqn{\theta}{theta}.
-#'
-#' Integrate with [gl_engine()] or [mc_engine()].
-#' @param shape The known shape, positive.
-#' @return An [exponential_family].
-#' @examples
-#' # The sum of five exponential observations.
-#' fam <- gamma_family(shape = 5)
-#' log_density(fam(2), 1.5)
-#' dgamma(1.5, shape = 5, rate = 2, log = TRUE)
+#' @describeIn families One observation from
+#'   \eqn{\mathrm{Gamma}(a, \theta)}{Gamma(a, theta)} with known `shape`
+#'   \eqn{a}{a}; chart `rate`. It is the law of the sum of `n` exponential
+#'   observations of rate \eqn{\theta}{theta} (shape `n`), of the sum of
+#'   squares of `n` observations from \eqn{N(0, \sigma^2)}{N(0, sigma^2)}
+#'   (shape `n / 2`, rate \eqn{1 / (2\sigma^2)}{1 / (2 sigma^2)}), and of minus
+#'   the sum of logs of `n` observations from
+#'   \eqn{\mathrm{Beta}(\theta, 1)}{Beta(theta, 1)} (shape `n`).
 #' @export
 gamma_family <- function(shape = 1) {
   shape <- check_positive(shape, "shape")
@@ -106,21 +147,9 @@ gamma_family <- function(shape = 1) {
 }
 
 
-#' Poisson family
-#'
-#' One count \eqn{X \sim \mathrm{Poisson}(t\theta)}{X ~ Poisson(t theta)} with
-#' known exposure \eqn{t}{t} and free rate \eqn{\theta}{theta}. The sum of `n`
-#' Poisson observations of rate \eqn{\theta}{theta} has exposure `n`. The
-#' natural parameter is \eqn{\log\theta}{log(theta)} and the one chart is
-#' `rate`.
-#'
-#' Integrate with [truncated_engine()] or [mc_engine()].
-#' @param exposure The known exposure, positive.
-#' @return An [exponential_family].
-#' @examples
-#' fam <- poisson_family(exposure = 10)
-#' log_density(fam(0.3), 2)
-#' dpois(2, lambda = 3, log = TRUE)
+#' @describeIn families A count with mean `exposure` times the rate
+#'   \eqn{\theta}{theta}; chart `rate`. The sum of `n` Poisson observations
+#'   has exposure `n`.
 #' @export
 poisson_family <- function(exposure = 1) {
   exposure <- check_positive(exposure, "exposure")
@@ -148,21 +177,10 @@ poisson_family <- function(exposure = 1) {
 }
 
 
-#' Negative binomial family with known size
-#'
-#' The number of failures \eqn{X}{X} before the `size`-th success, in trials
-#' that succeed with probability \eqn{\theta}{theta}. `size = 1` is the
-#' geometric family, and the sum of `n` geometric observations has size `n`.
-#' The natural parameter is \eqn{\log(1 - \theta)}{log(1 - theta)} and the one
-#' chart is `probability`.
-#'
-#' Integrate with [truncated_engine()] or [mc_engine()].
-#' @param size The known size, positive.
-#' @return An [exponential_family].
-#' @examples
-#' fam <- negative_binomial_family(size = 3)
-#' log_density(fam(0.4), 2)
-#' dnbinom(2, size = 3, prob = 0.4, log = TRUE)
+#' @describeIn families The number of failures before the `size`-th success,
+#'   in trials that succeed with probability \eqn{\theta}{theta}; chart
+#'   `probability`. `size = 1` is the geometric, and the sum of `n` geometric
+#'   observations has size `n`.
 #' @export
 negative_binomial_family <- function(size = 1) {
   size <- check_positive(size, "size")
@@ -195,24 +213,9 @@ negative_binomial_family <- function(size = 1) {
 }
 
 
-#' Binomial family
-#'
-#' The number of successes \eqn{X}{X} in `n_trials` trials that succeed with
-#' probability \eqn{\theta}{theta}. Stated as a two-category multinomial, with
-#' statistic \eqn{(x, n - x)}{(x, n - x)} and natural parameter the two log
-#' probabilities, so that \eqn{\theta = 0}{theta = 0} and
-#' \eqn{\theta = 1}{theta = 1} are members. The charts are `probability` and
-#' `log_odds`.
-#' @param n_trials The number of trials.
-#' @param chart The working chart.
-#' @return An [exponential_family].
-#' @examples
-#' fam <- binomial_family(n_trials = 10L)
-#' log_density(fam(0.3), 4)
-#' dbinom(4, size = 10, prob = 0.3, log = TRUE)
-#'
-#' # The same member in log-odds.
-#' log_density(binomial_family(10L, chart = "log_odds")(qlogis(0.3)), 4)
+#' @describeIn families The number of successes in `n_trials` trials; charts
+#'   `probability` and `log_odds`. Stated as a two-category multinomial, so
+#'   that probabilities zero and one are members.
 #' @export
 binomial_family <- function(n_trials, chart = c("probability", "log_odds")) {
   rlang::check_number_whole(n_trials, min = 1)

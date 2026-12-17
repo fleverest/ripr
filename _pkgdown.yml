@@ -28,13 +28,7 @@ reference:
   - exponential_family
   - family_chart
   - log_ratio_expectation
-  - multinomial_family
-  - gaussian_location_family
-  - binomial_family
-  - poisson_family
-  - negative_binomial_family
-  - gamma_family
-  - product_family
+  - families
   - compile_loglik
   - score
   - draw_at

@@ -229,10 +229,7 @@ draw_at <- new_generic(
 #' natural parameter. A family carries one working chart, and its
 #' `parameter_space` is that chart's.
 #'
-#' The families provided are [multinomial_family()],
-#' [gaussian_location_family()], [binomial_family()], [poisson_family()],
-#' [negative_binomial_family()], [gamma_family()] and, for independent
-#' observations from several of them, [product_family()]. A family may
+#' The families provided are listed in [families]. A family may
 #' override a generic formula with its own method,
 #' where it has a faster one or one that is exact on the boundary of the
 #' parameter space.

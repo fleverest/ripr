@@ -111,17 +111,6 @@ method(score, gaussian_location_family) <- function(family, theta, x) {
 }
 
 
-method(draw_at, gaussian_location_family) <- function(family, theta_mat) {
-  theta_mat <- as_row_matrix(theta_mat)
-  theta_mat +
-    mvtnorm::rmvnorm(
-      nrow(theta_mat),
-      sigma = family@params$sigma,
-      method = "chol"
-    )
-}
-
-
 #' Multivariate Gaussian distribution
 #'
 #' \eqn{N(m, V)}{N(m, V)} on \eqn{\mathbb{R}^d}{R^d}. As a mixing measure over

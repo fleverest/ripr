@@ -71,8 +71,8 @@ set.seed(1)
 fit <- ripr(Q, plurality, tol = 1e-10)
 
 c(kl = fit@kl, gap = fit@gap_final, atoms = n_atoms(fit@W0))
-#>           kl          gap        atoms 
-#> 2.822068e-02 1.776357e-15 2.000000e+00
+#>            kl           gap         atoms 
+#>  2.822068e-02 -2.220446e-15  2.000000e+00
 ```
 
 <div class="figure" style="text-align: center">

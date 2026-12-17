@@ -9,17 +9,17 @@
 union_region(...)
 }
 \arguments{
-\item{...}{\link{convex_region} objects, other \code{union_region} objects, and lists
+\item{...}{\link{polyhedron_region} objects, other \code{union_region} objects, and lists
 of either, in any combination and any nesting. A \code{union_region} argument
 flattens rather than nests.}
 }
 \value{
-A \code{union_region}, or the lone \link{convex_region} it was given.
+A \code{union_region}, or the lone \link{polyhedron_region} it was given.
 }
 \description{
 The union \eqn{\bigcup_i \Theta_{0i}}{union_i Theta_0i} of finitely many
-\link{convex_region}s, e.g. a null hypothesis or a truncated prior's support. It
-is not a \link{convex_region}, so has no \code{\link[=chart]{chart()}} or \code{\link[=project]{project()}}; algorithms
+\link{polyhedron_region}s, e.g. a null hypothesis or a truncated prior's support. It
+is not a \link{polyhedron_region}, so has no \code{\link[=chart]{chart()}} or \code{\link[=project]{project()}}; algorithms
 run over its \code{\link[=parts]{parts()}} or \code{\link[=cells]{cells()}} instead. Given exactly one convex
 region, \code{union_region()} returns it unchanged.
 

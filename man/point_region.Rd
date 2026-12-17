@@ -10,7 +10,7 @@ point_region(theta)
 \item{theta}{The parameter vector.}
 }
 \value{
-A \code{point_region}, which is also a \code{\link[=simplex_region]{simplex_region()}}.
+A \code{\link[=polyhedron_region]{polyhedron_region()}} for which \code{\link[=is_point]{is_point()}} holds.
 }
 \description{
 The degenerate convex set \eqn{\{\theta\}}{{theta}}, e.g. the null for

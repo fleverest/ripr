@@ -32,7 +32,7 @@ enclosure_edge(enclosure, box)
 
 \item{family}{A \link{parametric_family}.}
 
-\item{cell}{A \link{convex_region}, one cell of a null.}
+\item{cell}{A \link{polyhedron_region}, one cell of a null.}
 
 \item{x}{A \link{random_variable}.}
 
@@ -66,7 +66,7 @@ interface for splitting.
 
 \describe{
 \item{\code{bounding_method(family, cell, x)}}{Registered on the pairs of
-\link{parametric_family} and \link{convex_region} the method covers. Returns an
+\link{parametric_family} and \link{polyhedron_region} the method covers. Returns an
 unprepared instance of the method's class, or a string saying why the
 cell cannot be bounded. The \code{x} argument is used for methods that need
 \code{x} to have some particular structure or form, e.g. a bound that integrates

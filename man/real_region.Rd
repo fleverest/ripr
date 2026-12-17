@@ -10,7 +10,7 @@ real_region(d)
 \item{d}{Integer dimension.}
 }
 \value{
-A \code{real_region}.
+A \code{\link[=polyhedron_region]{polyhedron_region()}} with no facets.
 }
 \description{
 \eqn{\Theta = \mathbb{R}^d}{Theta = R^d} with the identity chart: the

@@ -158,4 +158,9 @@ space_label <- function(space) {
 #' Name a class as it should appear in a message
 #' @keywords internal
 #' @noRd
-class_name <- function(x) attr(S7_class(x), "name")
+class_name <- function(x) {
+  if (S7_inherits(x, polyhedron_region)) {
+    return(region_kind(x))
+  }
+  attr(S7_class(x), "name")
+}

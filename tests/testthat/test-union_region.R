@@ -77,15 +77,15 @@ test_that("an empty union is refused", {
   expect_error(union_region(list()), "non-empty")
 })
 
-test_that("a non-convex_region element is refused", {
-  expect_error(union_region("not a region"), "must be a `convex_region`")
+test_that("a non-polyhedron_region element is refused", {
+  expect_error(union_region("not a region"), "must be a `polyhedron_region`")
   expect_error(
     union_region(simplex_region(vertices = diag(3)), 42),
-    "must be a `convex_region`"
+    "must be a `polyhedron_region`"
   )
   # An S7 object that is not a cell is a leaf, not something to descend into.
   fam <- multinomial_family(n_trials = 4L, k = 3L)
-  expect_error(union_region(fam), "must be a `convex_region`")
+  expect_error(union_region(fam), "must be a `polyhedron_region`")
 })
 
 # --- parts() and cells() ------------------------------------------------------

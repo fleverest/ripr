@@ -496,7 +496,7 @@ test_that("a region obstruction is not blamed if the family is not implemented",
   # A full-dimensional region would fail identically, so raising an error
   # mentioning the region's shape does not give adequate advice.
   fam <- gaussian_family(d = 2L)
-  flat <- simplex_region(vertices = rbind(c(1, 0)))
+  flat <- simplex_region(vertices = rbind(c(1, 0), c(0, 1)))
   x <- random_variable(
     function(x) rep(1, nrow(as.matrix(x))),
     sample_space = fam@sample_space
@@ -535,7 +535,7 @@ test_that("bounding goes ahead exactly where the enclosure applies", {
   expect_true(can_bound(polytope_region(vertices = diag(3))))
   expect_true(all(vapply(
     cells(polytope_region(vertices = diag(3))),
-    \(cell) S7_inherits(cell, simplex_region),
+    \(cell) is_simplex(cell),
     logical(1)
   )))
 
@@ -643,15 +643,13 @@ test_that("an ill-conditioned simplex is bounded", {
 })
 
 
-test_that("every bounded region triangulates, whatever class states it", {
-  # `cells()` keys on boundedness, not on class, so the claim the unbounded
-  # refusal makes.
+test_that("every bounded region triangulates, however it was built", {
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   x <- tabulated_rv(fam, rep(1, nrow(enumerate_space(fam@sample_space))))
   bare <- polyhedron_region(
     vertices = rbind(c(0.5, 0.5, 0), c(0, 0.5, 0.5), c(0, 0, 1), c(0.5, 0, 0.5))
   )
-  expect_false(S7_inherits(bare, polytope_region))
+  expect_false(is_simplex(bare))
   expect_length(cells(bare), 2L)
   expect_no_error(bound_sup(x, null_model(fam, bare), tol = 1e-9))
 
@@ -1345,9 +1343,10 @@ test_that("a bounded region that is not a simplex is reported as a bug", {
   # does, the user cannot fix it by changing their null, and the message says
   # so rather than blaming the region.
   stray <- polyhedron_region(
-    vertices = rbind(c(0, 0, 1), c(1, 0, 0), c(0, 1, 0))
+    vertices = rbind(c(0.5, 0.5, 0), c(0, 0.5, 0.5), c(0, 0, 1), c(0.5, 0, 0.5))
   )
   expect_true(is_bounded(stray))
+  expect_false(is_simplex(stray))
   why <- bernstein_obstruction(stray)
   expect_match(why$remedy, "should have triangulated")
   expect_match(why$remedy, "github.com/fleverest/ripr/issues", fixed = TRUE)

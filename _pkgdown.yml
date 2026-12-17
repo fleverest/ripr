@@ -31,14 +31,13 @@ reference:
 
 - title: Regions
   desc: >
-    Subsets of the real numbers that carry convex geometry. A `convex_region`
+    Subsets of the real numbers that carry convex geometry. A `polyhedron_region`
     can be charted, projected onto, and searched by an optimiser; a
     `union_region` is a finite union of them and need not be convex, and its
     parts may overlap.  Every region answers `parts()` for what it was declared
     as and `cells()` for a triangulation of its parts.
   contents:
   - region
-  - convex_region
   - union_region
   - empty_region
   - polyhedron_region
@@ -55,6 +54,7 @@ reference:
   - cells
   - is_empty
   - is_bounded
+  - region_kinds
 
 - title: Set algebra
   desc: >

@@ -4,19 +4,15 @@
 \alias{polytope_region}
 \title{Convex hull of a set of vertices}
 \usage{
-polytope_region(vertices = NULL, .hv = NULL)
+polytope_region(vertices)
 }
 \arguments{
 \item{vertices}{\verb{(V, d)} matrix, one vertex per row: numeric, read as the
 doubles given, or character, read as exact rationals such as \code{"1/3"} (see
 \code{\link[=rationalise]{rationalise()}}).}
-
-\item{.hv}{Internal only: the underlying dual-representation record in both
-double and rational representation.}
 }
 \value{
-A \code{polytope_region}, which is also a \code{\link[=polyhedron_region]{polyhedron_region()}} with
-empty ray and lineality blocks.
+A bounded \code{\link[=polyhedron_region]{polyhedron_region()}}.
 }
 \description{
 A bounded polytope given by its vertices, parametrised by convex

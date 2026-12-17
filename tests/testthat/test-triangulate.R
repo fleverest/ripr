@@ -25,7 +25,7 @@ test_that("a pentagon fans into three triangles that tile it", {
   # edge. Every one is a triangle, not merely a polytope.
   expect_length(cells, 3L)
   for (cell in cells) {
-    expect_true(S7_inherits(cell, simplex_region))
+    expect_true(is_simplex(cell))
     expect_identical(nrow(cell@vertices), 3L)
   }
   # Areas summing to the pentagon's is the tiling itself: an overlap would
@@ -70,7 +70,7 @@ test_that("a polytope that happens to be a simplex still fans to one cell", {
   triangle <- polytope_region(vertices = rbind(c(0, 0), c(1, 0), c(0, 1)))
   cells <- cells(triangle)
   expect_length(cells, 1L)
-  expect_true(S7_inherits(cells[[1L]], simplex_region))
+  expect_true(is_simplex(cells[[1L]]))
   expect_equal(simplex_volume(cells[[1L]]), 0.5)
 })
 
@@ -87,7 +87,7 @@ test_that("a lower-dimensional polytope is triangulated within its own hull", {
   cells <- cells(square)
   expect_length(cells, 2L)
   for (cell in cells) {
-    expect_true(S7_inherits(cell, simplex_region))
+    expect_true(is_simplex(cell))
     expect_identical(nrow(cell@vertices), 3L)
   }
 })
@@ -97,7 +97,7 @@ test_that("a segment in R^3 is one cell, and a point is one cell", {
   segment <- polytope_region(vertices = rbind(c(0, 0, 0), c(1, 1, 1)))
   cells <- cells(segment)
   expect_length(cells, 1L)
-  expect_true(S7_inherits(cells[[1L]], simplex_region))
+  expect_true(is_simplex(cells[[1L]]))
   expect_identical(nrow(cells[[1L]]@vertices), 2L)
 
   single <- polytope_region(vertices = matrix(c(2, 3, 4), nrow = 1L))
@@ -105,7 +105,7 @@ test_that("a segment in R^3 is one cell, and a point is one cell", {
 
   # A point region is the 0-simplex, and its own only cell.
   p <- point_region(theta = c(0.5, 0.3, 0.2))
-  expect_true(S7_inherits(p, simplex_region))
+  expect_true(is_simplex(p))
   expect_identical(cells(p), list(p))
 })
 

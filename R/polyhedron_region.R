@@ -37,10 +37,11 @@ make_generators <- function(vertices, rays, lines) {
 #'
 #' The Minkowski--Weyl form
 #' \eqn{\mathrm{conv}(V) + \mathrm{cone}(R) + \mathrm{span}(L)}{conv(V) + cone(R) + span(L)}
-#' (Ziegler 1995, Theorem 1.2), base of every convex region in the package.
+#' (Ziegler 1995, Theorem 1.2): the one class of convex region in the package.
 #' [polytope_region()], [simplex_region()], [halfspace_region()],
-#' [point_region()] and [real_region()] are friendlier special cases; use
-#' [h_region()] to start from a half-space description.
+#' [point_region()] and [real_region()] build common shapes of it, and
+#' [h_region()] starts from a half-space description. [is_simplex()],
+#' [is_point()] and [is_bounded()] say what shape a region is.
 #'
 #' The [chart()] is \eqn{\theta(u) = a V + z L + c R}{theta(u) = a V + z L + c R}
 #' with `u = (a, z, c)` (vertex weights, lineality, rays), subject to
@@ -62,6 +63,7 @@ make_generators <- function(vertices, rays, lines) {
 #' \describe{
 #'   \item{`generators`}{`list(v, r, l)` of numeric matrices, one generator
 #'   per row. Read-only: derived from the static underlying record.}
+#'   \item{`vertices`}{The vertex block of `generators`. Read-only.}
 #'   \item{`facets`}{The half-space description `(A, B, eq)`, read as
 #'   `a %*% theta <= b` for each row, with `eq` flagging when equality
 #'   should hold rather than inequality for each row. Read-only.}
@@ -80,9 +82,13 @@ make_generators <- function(vertices, rays, lines) {
 #' @export
 polyhedron_region <- new_class(
   "polyhedron_region",
-  parent = convex_region,
+  parent = region,
   properties = list(
     hv = hv_region,
+    vertices = new_property(
+      class_any,
+      getter = function(self) self@hv@v$v
+    ),
     generators = new_property(
       class_list,
       getter = function(self) self@hv@v
@@ -198,6 +204,11 @@ h_region <- function(a, b, eq = FALSE) {
 }
 
 
+method(init_point, polyhedron_region) <- function(space, ref) {
+  project(space, ref)
+}
+
+
 method(space_dim, polyhedron_region) <- function(space) {
   ncol(space@generators$v)
 }
@@ -266,6 +277,22 @@ method(is_bounded, polyhedron_region) <- function(space) {
 
 
 method(contains, polyhedron_region) <- function(space, theta, tol = 1e-8) {
+  if (is_whole_space(space)) {
+    return(length(theta) == space_dim(space) && all(is.finite(theta)))
+  }
+  v <- space@generators$v
+  if (is_point(space)) {
+    return(max(abs(as.numeric(v) - theta)) <= tol)
+  }
+  if (is_simplex(space)) {
+    # Barycentric weights `a` (unique, by affine independence) solve
+    # `a V = theta`, `sum(a) = 1`; inside iff all `a >= 0` and the residual
+    # is 0.
+    a <- qr.coef(qr(rbind(t(v), 1)), c(theta, 1))
+    if (!anyNA(a)) {
+      return(all(a >= -tol) && max(abs(drop(a %*% v) - theta)) <= tol)
+    }
+  }
   # Normalised by row norm so `tol` is a distance on every facet.
   h <- h_rep(space)
   slack <- as.numeric(h$a %*% theta) - h$b
@@ -380,7 +407,30 @@ min_norm_solve <- function(m, rhs) {
 
 
 method(project, polyhedron_region) <- function(space, theta) {
+  if (is_whole_space(space)) {
+    return(as.numeric(theta))
+  }
+  if (is_point(space)) {
+    return(as.numeric(space@generators$v))
+  }
+  if (is_halfspace(space)) {
+    normal <- as.numeric(space@facets$a)
+    slack <- sum(normal * theta) - space@facets$b
+    if (slack <= 0) {
+      return(theta)
+    }
+    return(theta - (slack / sum(normal^2)) * normal)
+  }
   generator_weights(space@generators, theta)$theta_hat
+}
+
+
+method(validate_outcome, polyhedron_region) <- function(space, x) {
+  x <- check_outcome_shape(x, space_dim(space))
+  if (is_whole_space(space) && any(!is.finite(x))) {
+    stop("outcomes must be finite.", call. = FALSE)
+  }
+  x
 }
 
 
@@ -461,6 +511,19 @@ region_phrase <- new_generic("region_phrase", "space", function(space) {
 
 method(region_phrase, polyhedron_region) <- function(space) {
   g <- space@generators
+  if (is_whole_space(space)) {
+    return(sprintf("all of R^%d", space_dim(space)))
+  }
+  if (is_point(space)) {
+    return(sprintf("the point (%s)", toString(signif(as.numeric(g$v), 4L))))
+  }
+  if (is_halfspace(space)) {
+    return(sprintf(
+      "the halfspace normal . theta <= %s, normal (%s)",
+      format(signif(space@facets$b, 4L)),
+      toString(signif(as.numeric(space@facets$a), 4L))
+    ))
+  }
   counts <- c(
     count_label(nrow(g$v), "vertex", "vertices"),
     if (nrow(g$r) > 0L) count_label(nrow(g$r), "ray"),
@@ -488,7 +551,7 @@ method(print, polyhedron_region) <- function(x, ...) {
   cat(
     "  ",
     region_phrase(x),
-    if (!is_bounded(x) && !S7_inherits(x, real_region)) ", unbounded",
+    if (!is_bounded(x) && !is_whole_space(x)) ", unbounded",
     "\n",
     sep = ""
   )
@@ -507,13 +570,10 @@ method(print, polyhedron_region) <- function(x, ...) {
     )
     cat("  facets: ", line, "\n", sep = "")
   }
-  if (
-    S7_inherits(x, polytope_region) &&
-      !S7_inherits(x, point_region) &&
-      nrow(x@vertices) <= 8L
-  ) {
+  v <- x@generators$v
+  if (is_bounded(x) && !is_point(x) && nrow(v) <= 8L) {
     cat("  vertices:\n")
-    print(x@vertices)
+    print(v)
   }
   invisible(x)
 }

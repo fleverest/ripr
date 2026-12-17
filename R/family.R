@@ -1,10 +1,10 @@
-#' @include space.R region.R
+#' @include space.R region.R polyhedron_region.R
 NULL
 
 #' Parametric families
 #'
 #' A `parametric_family` is the model \eqn{p_\theta(x)}{p_theta(x)}: a
-#' parameter space \eqn{\Theta}{Theta} (a [convex_region]), a sample [space],
+#' parameter space \eqn{\Theta}{Theta} (a [polyhedron_region]), a sample [space],
 #' and the map \eqn{\theta \mapsto p_\theta}{theta -> p_theta} between them.
 #' It provides a log-likelihood compiler, score and sampler.
 #'
@@ -16,7 +16,7 @@ NULL
 #' so use a concrete family instead.
 #'
 #' @param sample_space The [space] that outcomes belong to.
-#' @param parameter_space The [convex_region] that parameter lives in. For
+#' @param parameter_space The [polyhedron_region] that parameter lives in. For
 #'   instance, the standard simplex for Multinomial proportions.
 #' @return A callable `parametric_family`.
 #' @examples
@@ -38,7 +38,7 @@ parametric_family <- new_class(
   parent = class_function,
   properties = list(
     sample_space = space,
-    parameter_space = convex_region
+    parameter_space = polyhedron_region
   ),
   constructor = function(sample_space, parameter_space) {
     new_object(

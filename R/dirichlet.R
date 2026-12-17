@@ -440,7 +440,7 @@ method(print, truncated_dirichlet) <- function(x, ...) {
 #' @keywords internal
 #' @noRd
 check_simplex_cell <- function(cell, k, tol = tol_on_region) {
-  if (!S7_inherits(cell, polytope_region)) {
+  if (!is_bounded(cell)) {
     stop(
       "every cell of `region` must be a bounded polytope; got a `",
       class_name(cell),
@@ -448,7 +448,7 @@ check_simplex_cell <- function(cell, k, tol = tol_on_region) {
       call. = FALSE
     )
   }
-  outside <- simplex_departure(cell@vertices, neg_tol = tol, sum_tol = tol)
+  outside <- simplex_departure(cell@generators$v, neg_tol = tol, sum_tol = tol)
   if (!is.null(outside)) {
     stop(
       "`region` is not a subset of the probability simplex: it has a vertex ",

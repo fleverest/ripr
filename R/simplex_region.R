@@ -5,7 +5,7 @@ NULL
 
 #' A simplex: an affinely independent vertex set
 #'
-#' The [polytope_region()] whose vertices are affinely independent, so the hull
+#' A [polytope_region()] whose vertices are affinely independent, so the hull
 #' is a simplex of dimension `nrow(vertices) - 1`.
 #'
 #' The Bernstein enclosure in [bound_sup()] needs every vertex inside the
@@ -14,7 +14,7 @@ NULL
 #' its intersection with the simplex.
 #'
 #' @inheritParams polytope_region
-#' @return A `simplex_region`, which is also a [polytope_region()].
+#' @return A [polyhedron_region()] for which [is_simplex()] holds.
 #' @examples
 #' # The 2-simplex in R^3, e.g. the entire multinomial parameter space:
 #' simplex_region(vertices = diag(3))
@@ -27,23 +27,20 @@ NULL
 #'   vertices = rbind(c(0, 0, 0), c(1, 0, 0), c(0, 1, 0), c(0, 0, 1))
 #' )
 #' @export
-simplex_region <- new_class(
-  "simplex_region",
-  parent = polytope_region,
-  validator = function(self) simplex_defect(self@hv),
-  constructor = function(vertices = NULL, .hv = NULL) {
-    if (!is.null(.hv)) {
-      return(new_object(polytope_region(.hv = .hv)))
-    }
-    new_object(polytope_region(vertices = vertices))
+simplex_region <- function(vertices) {
+  region <- polytope_region(vertices)
+  defect <- simplex_defect(region@hv)
+  if (!is.null(defect)) {
+    stop("not a simplex: ", defect, ".", call. = FALSE)
   }
-)
+  region
+}
 
 
 #' Why a vertex set is not a simplex, or `NULL` if it is
 #'
 #' Exact: `scdd()` gives the affine hull as equality rows, so hull dimension is
-#' `d - sum(eq)`. Also used by `region_from_qh()` to pick a cell's class.
+#' `d - sum(eq)`. Behind [is_simplex()].
 #' @keywords internal
 #' @noRd
 simplex_defect <- function(hv) {
@@ -72,16 +69,4 @@ simplex_defect <- function(hv) {
     ))
   }
   NULL
-}
-
-
-method(contains, simplex_region) <- function(space, theta, tol = 1e-8) {
-  # Barycentric weights `a` (unique, by affine independence) solve
-  # `a V = theta`, `sum(a) = 1`; inside iff all `a >= 0` and the residual is 0.
-  v <- space@vertices
-  a <- qr.coef(qr(rbind(t(v), 1)), c(theta, 1))
-  if (anyNA(a)) {
-    return(contains(S7::super(space, to = polyhedron_region), theta, tol))
-  }
-  all(a >= -tol) && max(abs(drop(a %*% v) - theta)) <= tol
 }

@@ -11,7 +11,7 @@ parametric_family(sample_space, parameter_space)
 \arguments{
 \item{sample_space}{The \link{space} that outcomes belong to.}
 
-\item{parameter_space}{The \link{convex_region} that parameter lives in. For
+\item{parameter_space}{The \link{polyhedron_region} that parameter lives in. For
 instance, the standard simplex for Multinomial proportions.}
 }
 \value{
@@ -19,7 +19,7 @@ A callable \code{parametric_family}.
 }
 \description{
 A \code{parametric_family} is the model \eqn{p_\theta(x)}{p_theta(x)}: a
-parameter space \eqn{\Theta}{Theta} (a \link{convex_region}), a sample \link{space},
+parameter space \eqn{\Theta}{Theta} (a \link{polyhedron_region}), a sample \link{space},
 and the map \eqn{\theta \mapsto p_\theta}{theta -> p_theta} between them.
 It provides a log-likelihood compiler, score and sampler.
 

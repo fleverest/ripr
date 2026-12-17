@@ -365,11 +365,11 @@ than just using the package:
 
 - `?parametric_family` describes the interface a new observation model must
   implement: `compile_loglik()`, `score()` and `kernel_draw()`. `?sample_space`
-  and `?convex_region` describe the two sets it maps between, and
+  and `?polyhedron_region` describe the two sets it maps between, and
   `?distribution` the laws `fam(theta)` returns.
 - `vignette("regions")` tours the region interface and the set algebra
   (`|`, `&`, `-`, `==` and `disjoin()`) used to build a
-  null out of convex pieces. `?convex_region` and its generics (`chart()`,
+  null out of convex pieces. `?polyhedron_region` and its generics (`chart()`,
   `contains()`, `project()`) describe the interface a new convex geometry must
   implement; `?simplex_region` and `?halfspace_region` are the two built-in
   examples covered there.

@@ -79,7 +79,7 @@ test_that("two overlapping plurality cells intersect in the exact triangle", {
   # the triangle spanned by the two loser vertices and the barycentre. Its
   # coordinates are exactly 0, 1 and double(1/3) -- the acceptance test for
   # composing in rationals and converting once.
-  expect_true(S7_inherits(ab, polytope_region))
+  expect_true(is_bounded(ab))
   expect_identical(
     sorted_rows(ab@vertices),
     sorted_rows(rbind(c(0, 1, 0), c(0, 0, 1), c(1, 1, 1) / 3))
@@ -170,7 +170,7 @@ test_that("subtracting one plurality cell from the simplex gives one part", {
   for (k in c(3L, 4L, 5L)) {
     ambient <- simplex_region(vertices = diag(k))
     left <- ambient - plurality_cell(k, 2L)
-    expect_true(S7_inherits(left, convex_region))
+    expect_true(S7_inherits(left, polyhedron_region))
     expect_identical(length(parts(left)), 1L)
   }
 })
@@ -325,17 +325,17 @@ test_that("algebra cells that are simplices come back as simplex_region", {
   # The K = 3 single-cell complement has three vertices on the simplex: a
   # boundable simplex, and classified as one.
   left <- simplex_region(vertices = diag(3)) - plurality_cell(3L, 2L)
-  expect_true(S7_inherits(left, simplex_region))
+  expect_true(is_simplex(left))
 
   # The intersection triangle of the two plurality cells likewise.
   ab <- plurality_cell(3L, 2L) & plurality_cell(3L, 3L)
-  expect_true(S7_inherits(ab, simplex_region))
+  expect_true(is_simplex(ab))
 
   # The candidate-1-wins region is a quadrilateral: a polytope, not a simplex.
   wins <- simplex_region(vertices = diag(3)) -
     union_region(plurality_cell(3L, 2L), plurality_cell(3L, 3L))
-  expect_false(S7_inherits(wins, simplex_region))
-  expect_true(S7_inherits(wins, polytope_region))
+  expect_false(is_simplex(wins))
+  expect_true(is_bounded(wins))
 })
 
 
@@ -345,7 +345,7 @@ test_that("intersection reduces dimension; only a difference refuses slices", {
   cone <- polyhedron_region(rays = diag(3))
   plane <- h_region(a = matrix(1, 1L, 3L), b = 1, eq = TRUE)
   simplex <- cone & plane
-  expect_true(S7_inherits(simplex, simplex_region))
+  expect_true(is_simplex(simplex))
   expect_identical(
     sorted_rows(simplex@vertices),
     sorted_rows(diag(3) + 0)

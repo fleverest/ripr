@@ -13,7 +13,7 @@ Unlike a \link{count_space}, it can be charted, projected onto and combined with
 the set algebra.
 }
 \details{
-\code{region} is abstract. A \link{convex_region} carries the geometry
+\code{region} is abstract. A \link{polyhedron_region} carries the geometry
 (\code{\link[=space_dim]{space_dim()}}, \code{\link[=contains]{contains()}}, \code{\link[=project]{project()}}, \code{\link[=chart]{chart()}}); a \link{union_region} is a
 finite union of convex regions and need not be convex. Every region answers
 \code{\link[=parts]{parts()}} (the convex regions it was declared as) and \code{\link[=cells]{cells()}} (the convex
@@ -21,13 +21,13 @@ regions the algorithms decompose it into); these differ once a region is
 triangulated.
 }
 \examples{
-# Every convex_region is a region:
+# Every polyhedron_region is a region:
 s <- simplex_region(vertices = diag(3))
 S7::S7_inherits(s, region)
-S7::S7_inherits(s, convex_region)
+S7::S7_inherits(s, polyhedron_region)
 
 # A union of them is a region, but not a convex one:
 u <- union_region(s, halfspace_region(normal = c(1, -1, 0)))
 S7::S7_inherits(u, region)
-S7::S7_inherits(u, convex_region)
+S7::S7_inherits(u, polyhedron_region)
 }

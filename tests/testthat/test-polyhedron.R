@@ -61,10 +61,11 @@ test_that("the chart anchors a halfspace and frees its hyperplane", {
     halfspace_region(normal = c(1, -1, 0), offset = 2),
     halfspace_region(normal = c(2, 1, -1), offset = -1)
   )) {
-    d <- length(space@normal)
-    anchor <- space@anchor
-    basis <- space@basis
-    unit <- space@unit
+    g <- space@generators
+    d <- ncol(g$v)
+    anchor <- as.numeric(g$v)
+    basis <- g$l
+    unit <- -as.numeric(g$r)
     # Coordinates are (z, c): the position on the bounding hyperplane and the
     # distance inward along the one ray. A lone vertex contributes no
     # coordinate of its own.

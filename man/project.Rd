@@ -7,7 +7,7 @@
 project(space, theta)
 }
 \arguments{
-\item{space}{A \link{convex_region}.}
+\item{space}{A \link{polyhedron_region}.}
 
 \item{theta}{Parameter vector.}
 }

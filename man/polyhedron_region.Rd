@@ -28,10 +28,11 @@ A \code{polyhedron_region}.
 \description{
 The Minkowski--Weyl form
 \eqn{\mathrm{conv}(V) + \mathrm{cone}(R) + \mathrm{span}(L)}{conv(V) + cone(R) + span(L)}
-(Ziegler 1995, Theorem 1.2), base of every convex region in the package.
+(Ziegler 1995, Theorem 1.2): the one class of convex region in the package.
 \code{\link[=polytope_region]{polytope_region()}}, \code{\link[=simplex_region]{simplex_region()}}, \code{\link[=halfspace_region]{halfspace_region()}},
-\code{\link[=point_region]{point_region()}} and \code{\link[=real_region]{real_region()}} are friendlier special cases; use
-\code{\link[=h_region]{h_region()}} to start from a half-space description.
+\code{\link[=point_region]{point_region()}} and \code{\link[=real_region]{real_region()}} build common shapes of it, and
+\code{\link[=h_region]{h_region()}} starts from a half-space description. \code{\link[=is_simplex]{is_simplex()}},
+\code{\link[=is_point]{is_point()}} and \code{\link[=is_bounded]{is_bounded()}} say what shape a region is.
 
 \code{print()} summarises generator and facet counts, and lists the
 vertices of a small polytope.
@@ -48,6 +49,7 @@ otherwise.
 \describe{
 \item{\code{generators}}{\code{list(v, r, l)} of numeric matrices, one generator
 per row. Read-only: derived from the static underlying record.}
+\item{\code{vertices}}{The vertex block of \code{generators}. Read-only.}
 \item{\code{facets}}{The half-space description \verb{(A, B, eq)}, read as
 \code{a \%*\% theta <= b} for each row, with \code{eq} flagging when equality
 should hold rather than inequality for each row. Read-only.}

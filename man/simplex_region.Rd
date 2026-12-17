@@ -4,21 +4,18 @@
 \alias{simplex_region}
 \title{A simplex: an affinely independent vertex set}
 \usage{
-simplex_region(vertices = NULL, .hv = NULL)
+simplex_region(vertices)
 }
 \arguments{
 \item{vertices}{\verb{(V, d)} matrix, one vertex per row: numeric, read as the
 doubles given, or character, read as exact rationals such as \code{"1/3"} (see
 \code{\link[=rationalise]{rationalise()}}).}
-
-\item{.hv}{Internal only: the underlying dual-representation record in both
-double and rational representation.}
 }
 \value{
-A \code{simplex_region}, which is also a \code{\link[=polytope_region]{polytope_region()}}.
+A \code{\link[=polyhedron_region]{polyhedron_region()}} for which \code{\link[=is_simplex]{is_simplex()}} holds.
 }
 \description{
-The \code{\link[=polytope_region]{polytope_region()}} whose vertices are affinely independent, so the hull
+A \code{\link[=polytope_region]{polytope_region()}} whose vertices are affinely independent, so the hull
 is a simplex of dimension \code{nrow(vertices) - 1}.
 }
 \details{

@@ -22,7 +22,7 @@ each step; see \link{predicates}.}
 The updated \link{ripr_state}.
 }
 \description{
-\eqn{w_c \leftarrow w_c G(\theta_c)}{w_c <- w_c G(theta_c)} with the atoms
+\eqn{w_c \leftarrow w_c E_{\theta_c}[Q / P]}{w_c <- w_c E_theta_c[Q / P]} with the atoms
 held fixed: the alternating-minimisation update of \insertCite{CsiszarTusnady1984}{ripr}
 for the weights, which is also their exact EM (MM) step. Monotone in KL, but
 converges only slowly to the optimal weights; \code{\link[=weight_step]{weight_step()}} solves for them

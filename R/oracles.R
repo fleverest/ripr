@@ -7,17 +7,17 @@
 #' bring in; [fw_step()] and [lb_step()] differ only in how far ahead they look.
 #'
 #' Write \eqn{P_i}{P_i} for the current mixture and
-#' \eqn{G(\theta) = E_Q[P_\theta / P_i] = E_\theta[Q / P_i]}{G(theta) = E_Q[P_theta / P_i] = E_theta[Q / P_i]}.
+#' \eqn{g(\theta) = E_Q[P_\theta / P_i] = E_\theta[Q / P_i]}{g(theta) = E_Q[P_theta / P_i] = E_theta[Q / P_i]}.
 #'
 #' The Frank--Wolfe \insertCite{Jaggi2013}{ripr} linear oracle [fw_step()] asks
 #' how fast KL falls as an infinitesimal amount of mass moves towards
 #' \eqn{P_\theta}{P_theta}:
 #'
-#' \deqn{\left.\frac{d}{d\epsilon} KL\!\left(Q \,\|\, (1-\epsilon) P_i + \epsilon P_\theta\right)\right|_{\epsilon=0} = 1 - G(\theta).}{d/d(eps) KL(Q || (1 - eps) P_i + eps P_theta) =  1 - G(theta) at eps=0.}
+#' \deqn{\left.\frac{d}{d\epsilon} KL\!\left(Q \,\|\, (1-\epsilon) P_i + \epsilon P_\theta\right)\right|_{\epsilon=0} = 1 - g(\theta).}{d/d(eps) KL(Q || (1 - eps) P_i + eps P_theta) =  1 - g(theta) at eps=0.}
 #'
 #' Equivalently, it finds where in the null the likelihood ratio
 #' \eqn{R_i=Q/P_i}{R_i=Q/P_i} most fails to be an e-variable. The attained
-#' \eqn{\sup_{\theta \in \Theta_0} G(\theta) = 1 + \mathrm{gap}}{sup G = 1 + gap}
+#' \eqn{\sup_{\theta \in \Theta_0} g(\theta) = 1 + \mathrm{gap}}{sup g = 1 + gap}
 #' bounds the KL suboptimality by Frank--Wolfe duality. Since the search is
 #' non-convex, the reported gap is only a lower bound on the true gap. It is
 #' the gap of the mixture the step started *from*, so it fills the previous
@@ -103,7 +103,7 @@
 NULL
 
 
-#' The linear oracle: maximise `G(theta)` over the null (see [oracles])
+#' The linear oracle: maximise `g(theta)` over the null (see [oracles])
 #'
 #' Gradient is \eqn{E_Q[\nabla_\theta p_\theta / P_i]}{E_Q[grad p_theta / P_i]},
 #' differentiating under the integral; see `compile_density_grad()`.

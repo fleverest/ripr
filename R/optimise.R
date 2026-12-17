@@ -48,7 +48,7 @@ memoise_last <- function(f) {
 #' objective is generally non-convex. Upper bounds need [bound_sup()].
 #'
 #' `seeds` should include the current mixture's atoms; otherwise the value can
-#' fall below `max_j G(theta_j)` (at least 1) and a duality gap computed from
+#' fall below the largest `E_theta_j[Q / P]` over the atoms (at least 1) and a duality gap computed from
 #' it can come out spuriously negative.
 #'
 #' @param space A [polyhedron_region].

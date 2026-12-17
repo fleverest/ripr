@@ -5,7 +5,7 @@
 # records one row per step, honours `times` and `until`, and leaves the
 # state in a condition the next verb can use whatever order they are called in.
 #
-# The identity `sum_c w_c G(theta_c) = 1` recurs. It is algebraic, so it holds
+# The identity `sum_c w_c g(theta_c) = 1` recurs. It is algebraic, so it holds
 # after every verb and fails only if the arithmetic and the state have come
 # apart.
 
@@ -51,7 +51,7 @@ binomial <- function(p = 0.75, ...) {
   )
 }
 
-# The identity, with `G` computed by brute force (helper-fit.R) rather than by
+# The identity, with `g` computed by brute force (helper-fit.R) rather than by
 # the engine, so it checks the state against the densities it claims.
 weighted_gain <- function(state) {
   sum(weights(state@mixing) * exact_g(state, atoms(state@mixing)))
@@ -143,7 +143,7 @@ test_that("an fw step that uses a cached oracle still prices its search", {
 
 test_that("`correct_weights` makes one fw call one fully-corrective iteration", {
   # After the step every weight is re-solved, so the weights satisfy the
-  # optimality conditions over the atoms: G <= 1 everywhere, = 1 where weighted.
+  # optimality conditions over the atoms: g <= 1 everywhere, = 1 where weighted.
   # Seeded alike, so the plain step below searches as the corrected one did.
   st <- fw_step(plurality(), 3L)
   set.seed(1)
@@ -424,7 +424,7 @@ test_that("ripr_init refuses an atoms list that mismatches the parts", {
 # of the resulting e-variable -- a statement about no mixture at all.
 
 test_that("a row's gap is the next step's oracle, not a second search", {
-  # The oracle of an fw step maximised `G` over exactly the mixture the row
+  # The oracle of an fw step maximised `g` over exactly the mixture the row
   # before it produced, so its maximiser is that row's `gap_after_theta` and
   # its value that row's `gap_after + 1`. Storing the value again on the fw
   # row would say nothing new, so `oracle_value` stays NA there.
@@ -460,7 +460,7 @@ test_that("a filled gap is the gap of the mixture the row produced", {
   # Loose enough for two independent multi-start searches; a wrong-mixture
   # fill would miss by orders more.
   expect_equal(utils::tail(st@trace$gap_after, 1L), fresh, tolerance = 1e-8)
-  # And both are `sup G - 1`, attained where the row says.
+  # And both are `sup g - 1`, attained where the row says.
   expect_equal(
     utils::tail(st@trace$gap_after, 1L),
     exact_g(st, utils::tail(st@trace$gap_after_theta, 1L)[[1L]]) - 1
@@ -509,7 +509,7 @@ test_that("theta columns hold the parameter itself, one per row", {
 })
 
 test_that("support_gap_below needs no oracle sweep", {
-  # It reads `max_c G(theta_c) - 1` off the current atoms, so it is available
+  # It reads `max_c g(theta_c) - 1` off the current atoms, so it is available
   # whatever the last verb recorded.
   st <- em_step(fw_step(plurality(), 2L), 1L)
   expect_silent(support_gap_below(1e-8)(st))
@@ -644,7 +644,7 @@ test_that("kl describes the returned mixture, not the state", {
 })
 
 test_that("correcting the weights in ripr_finish solves them and drops atoms", {
-  # Over the fitted atoms, the optimal weights satisfy G <= 1 at every atom,
+  # Over the fitted atoms, the optimal weights satisfy g <= 1 at every atom,
   # with equality wherever an atom keeps weight. Plain Frank--Wolfe leaves many
   # lightly weighted atoms; the exact solve zeroes those it does not need, and
   # they are dropped.

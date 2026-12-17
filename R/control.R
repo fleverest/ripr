@@ -47,8 +47,9 @@
 #'   once the KL stops changing in floating point, which can leave the gap over
 #'   the support much larger than `weight_sqp_tol`.
 #' @param weight_sqp_tol Weight solve, `"sqp"`: the target KKT residual, the
-#'   largest of \eqn{|G_c - 1|}{|G_c - 1|} over atoms with weight and the
-#'   positive part of \eqn{G_c - 1}{G_c - 1} over atoms without.
+#'   largest of \eqn{|E_{\theta_c}[Q / P] - 1|}{|E_theta_c[Q / P] - 1|} over
+#'   atoms \eqn{\theta_c}{theta_c} with weight and the positive part of
+#'   \eqn{E_{\theta_c}[Q / P] - 1}{E_theta_c[Q / P] - 1} over atoms without.
 #' @param weight_slsqp_tol Weight solve, `"slsqp"` and the fallback: its
 #'   relative tolerance on the weights.
 #' @param weight_max_iter Weight solve: cap on the iterations (`"sqp"`) or

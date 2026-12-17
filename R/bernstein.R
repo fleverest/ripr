@@ -164,10 +164,12 @@ bisect <- function(box, p, q, lat) {
   subdivide(box, lat, lambda)
 }
 
-# Convex hull property (PBP 10.2, 10.3 Remark 2): G <= max coefficient.
+# Convex hull property (PBP 10.2, 10.3 Remark 2): the polynomial is at
+# most its largest coefficient.
 box_bound <- function(box) max(box$coef)
 
-# Vertex coefficients are exact values of G (PBP 10.2), hence a lower bound.
+# Vertex coefficients are exact values of the polynomial (PBP 10.2), hence a
+# lower bound.
 vertex_values <- function(box, lat) box$coef[lat$vertex]
 
 box_best <- function(box, lat) {

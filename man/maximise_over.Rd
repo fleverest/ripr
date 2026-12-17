@@ -48,7 +48,7 @@ best refinement wins.
 objective is generally non-convex. Upper bounds need \code{\link[=bound_sup]{bound_sup()}}.
 
 \code{seeds} should include the current mixture's atoms; otherwise the value can
-fall below \verb{max_j G(theta_j)} (at least 1) and a duality gap computed from
+fall below the largest \code{E_theta_j[Q / P]} over the atoms (at least 1) and a duality gap computed from
 it can come out spuriously negative.
 }
 \keyword{internal}

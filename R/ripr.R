@@ -29,8 +29,8 @@
 #' @param null A [null_model]. Required for a new fit, and must be `NULL` when
 #'   resuming, since a state keeps its own.
 #' @param method `"sfw"` (default), `"pdap"` or `"fcfw"`; see Details.
-#' @param tol Stop once the Frank--Wolfe gap, \eqn{\sup_\theta G(\theta) -
-#'   1}{sup G(theta) - 1}, is below this.
+#' @param tol Stop once the Frank--Wolfe gap, \eqn{\sup_\theta
+#'   E_\theta[Q / P] - 1}{sup E_theta[Q / P] - 1}, is below this.
 #' @param max_steps The most steps to take.
 #' @param engine An engine spec, e.g. [exact_engine()]. New fits only.
 #' @param control From [ripr_control()]. For a resumed fit, replaces the

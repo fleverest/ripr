@@ -23,8 +23,8 @@ resuming, since a state keeps its own.}
 
 \item{method}{\code{"sfw"} (default), \code{"pdap"} or \code{"fcfw"}; see Details.}
 
-\item{tol}{Stop once the Frank--Wolfe gap, \eqn{\sup_\theta G(\theta) -
-1}{sup G(theta) - 1}, is below this.}
+\item{tol}{Stop once the Frank--Wolfe gap, \eqn{\sup_\theta
+E_\theta[Q / P] - 1}{sup E_theta[Q / P] - 1}, is below this.}
 
 \item{max_steps}{The most steps to take.}
 

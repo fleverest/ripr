@@ -7,7 +7,7 @@
 #' minimise KL jointly over all weights and all atom positions, from the
 #' current mixture, each atom in its own part's search coordinates. SLSQP
 #' handles the constraints directly: weights nonnegative and summing to one,
-#' and each one's bounds and equality. The gradient is exact: `-G` in the
+#' and each one's bounds and equality. The gradient is exact: `-g` in the
 #' weights and `-w_c E_Q[grad p_c / P]` in atom `c`, through the coordinates'
 #' Jacobian.
 #'

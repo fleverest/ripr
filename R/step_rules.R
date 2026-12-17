@@ -1,9 +1,9 @@
 # Step rules: how far to move towards a candidate atom, and which weights
 # give up mass (forward, pairwise, away), on `(ld_all, w)`.
 
-#' `G(theta_c) = E_Q[p_c / P]` for every column of `ld_all`
+#' `g(theta_c) = E_Q[p_c / P]` for every column of `ld_all`
 #'
-#' The KL gradient in the weights is `-G`, so every first-order quantity the
+#' The KL gradient in the weights is `-g`, so every first-order quantity the
 #' step layer needs comes from this vector.
 #' @keywords internal
 #' @noRd
@@ -12,7 +12,7 @@ atom_g <- function(ld_all, log_p, engine) {
 }
 
 
-#' The active atom with the smallest `G` (the away vertex), or `NULL` if fewer
+#' The active atom with the smallest `g` (the away vertex), or `NULL` if fewer
 #' than two are active, since emptying the only one would empty the mixture
 #' @keywords internal
 #' @noRd
@@ -133,10 +133,10 @@ variant_directions <- function(variant) {
 
 #' The paths on offer this step, each with its first-order value
 #'
-#' Since \eqn{\nabla f = -G}{grad f = -G} and
-#' \eqn{\sum_c w_c G_c = 1}{sum_c w_c G_c = 1}: forward is \eqn{G_s - 1}{G_s - 1}
-#' (the Frank--Wolfe gap), away \eqn{1 - G_v}{1 - G_v}, pairwise
-#' \eqn{G_s - G_v}{G_s - G_v}. Only away can be unavailable (below two active
+#' Since \eqn{\nabla f = -g}{grad f = -g} and
+#' \eqn{\sum_c w_c g_c = 1}{sum_c w_c g_c = 1}: forward is \eqn{g_s - 1}{g_s - 1}
+#' (the Frank--Wolfe gap), away \eqn{1 - g_v}{1 - g_v}, pairwise
+#' \eqn{g_s - g_v}{g_s - g_v}. Only away can be unavailable (below two active
 #' atoms), and is then dropped.
 #' @keywords internal
 #' @noRd

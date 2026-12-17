@@ -17,7 +17,7 @@ correct_state <- function(state, ld) {
   ld_all <- ld(state@mixing@atoms)
   w <- state@mixing@weights
   log_p <- mixture_log_p(ld_all, w)
-  # A single atom's weight is 1 and optimal: its G is exactly 1.
+  # A single atom's weight is 1 and optimal: `E_theta[Q / P]` is exactly 1.
   kkt <- 0
   converged <- TRUE
   if (length(w) > 1L) {
@@ -52,9 +52,9 @@ correct_state <- function(state, ld) {
 
 #' KKT residual of weights `w` over the atoms of `ld_all`
 #'
-#' The largest of \eqn{|G_c - 1|} over atoms with weight and the positive
-#' part of \eqn{G_c - 1} over atoms without: zero exactly at the optimal
-#' weights for these atoms.
+#' With `g_c = E_theta_c[Q / P]`, the largest of `|g_c - 1|` over atoms with
+#' weight and the positive part of `g_c - 1` over atoms without: zero exactly
+#' at the optimal weights for these atoms.
 #' @keywords internal
 #' @noRd
 weight_kkt <- function(ld_all, w, engine) {
@@ -64,17 +64,17 @@ weight_kkt <- function(ld_all, w, engine) {
 }
 
 
-#' One multiplicative sweep \eqn{w_c \leftarrow w_c G(\theta_c)}{w_c <- w_c G(theta_c)}
+#' One multiplicative sweep \eqn{w_c \leftarrow w_c g_c}{w_c <- w_c g_c}
 #'
-#' The exact M-step for the weights (an MM algorithm), monotone by construction.
-#' `residual`, \eqn{\max_c G_c - 1}{max_c G_c - 1} before the sweep, is the
+#' Here \eqn{g_c = E_{\theta_c}[Q / P]}{g_c = E_theta_c[Q / P]}. The exact M-step for the weights (an MM algorithm), monotone by construction.
+#' `residual`, \eqn{\max_c g_c - 1}{max_c g_c - 1} before the sweep, is the
 #' Frank--Wolfe gap over the current support: an upper bound on the KL still
 #' available from reweighting.
 #' @keywords internal
 #' @noRd
 weight_sweep <- function(ld_all, w, log_p, engine) {
   g <- atom_g(ld_all, log_p, engine)
-  # `sum_c w_c G_c = 1` identically, so the result needs no renormalisation.
+  # `sum_c w_c g_c = 1` identically, so the result needs no renormalisation.
   list(weights = w * g, residual = max(g) - 1)
 }
 
@@ -170,14 +170,14 @@ slsqp_weights <- function(ld_all, w, engine, tol, max_iter) {
 #'
 #' Solves the equivalent problem
 #' \deqn{\min_{w \ge 0} -\sum_x q(x) \log (A w)_x + \sum_c w_c,}{min_{w >= 0} -sum_x q(x) log (A w)_x + sum_c w_c,}
-#' whose minimiser lies on the simplex: at a KKT point `G_c = 1` on the
-#' support, so `sum_c w_c = sum_c w_c G_c = sum_x q(x) = 1`. This is the
+#' whose minimiser lies on the simplex: at a KKT point `g_c = 1` on the
+#' support, so `sum_c w_c = sum_c w_c g_c = sum_x q(x) = 1`. This is the
 #' formulation and the method of mix-SQP \insertCite{Kim2020}{ripr} from the
 #' NPMLE literature, without its low-rank approximation of `A`: `sqp_nonneg()`
-#' with gradient `1 - G` and Hessian `A^T diag(q / (A w)^2) A`, so its KKT
-#' residual is `max(|G_c - 1|` on the support, `G_c - 1` off it`)`.
+#' with gradient `1 - g` and Hessian `A^T diag(q / (A w)^2) A`, so its KKT
+#' residual is `max(|g_c - 1|` on the support, `g_c - 1` off it`)`.
 #'
-#' Rows of `A` are scaled by their maximum (a constant shift; `G` is
+#' Rows of `A` are scaled by their maximum (a constant shift; `g` is
 #' unchanged), outcomes with `q = 0` are dropped, and a ridge of `1e-12` of the
 #' largest diagonal keeps the model well-posed when two atoms have nearly the
 #' same density. Returns `list(weights, kkt, iterations)`; `kkt` above `tol`

@@ -25,7 +25,7 @@ NULL
 #'   part)`: the trace row and verb it was taken at, and the mixture then.
 #' @param oracle The linear oracle's verdict on the *current* mixture, or
 #'   `NULL` when nothing has measured it: `list(value, theta, part, elapsed)`,
-#'   with \eqn{\sup G = 1 + \mathrm{gap}}{sup G = 1 + gap}, its argmax, part,
+#'   with \eqn{\sup g = 1 + \mathrm{gap}}{sup g = 1 + gap}, its argmax, part,
 #'   and search seconds. A cache: any step that changes the mixture clears it,
 #'   a `record_gap = TRUE` sweep sets it, and the next [fw_step()] consumes it.
 #'   [gap_below()] reads it.

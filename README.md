@@ -113,7 +113,7 @@ bound
 #>   X = Q / P*
 #>   under null_model: multinomial_family over 2 parts
 #>   sup E[X] <= 1  (bounded via bernstein)
-#>   sup E[X] >= 1  (interval width: 9.48e-10)
+#>   sup E[X] >= 1  (interval width: 9.46e-10)
 #>          bound attained iterations converged
 #>   part 1     1        1         26      TRUE
 #>   part 2     1        1         28      TRUE
@@ -121,8 +121,7 @@ bound
 ```
 
 Rescaling by the upper bound turns `X` into a bona fide e-variable for
-the `plurality` null, which is what `e_variable()` does with a
-bound:
+the `plurality` null, which is what `e_variable()` does with a bound:
 
 ``` r
 E <- e_variable(bound)
@@ -137,10 +136,10 @@ print(E(outcomes))
 
 `vignette("ripr")` walks through the same example in more depth: why
 validity survives a deliberately bad fit, how a bound from `bound_sup()`
-differs from `estimate_sup()`, and what happens when no bounding
-method exists for a family/geometry pair. `vignette("regions")` covers
-the region interface and set algebra (`|`, `&`, `-`, `==` and
-`disjoin()`) used to build nulls out of convex pieces.
+differs from `estimate_sup()`, and what happens when no bounding method
+exists for a family/geometry pair. `vignette("regions")` covers the
+region interface and set algebra (`|`, `&`, `-`, `==` and `disjoin()`)
+used to build nulls out of convex pieces.
 
 ## References
 

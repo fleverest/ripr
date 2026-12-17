@@ -362,14 +362,16 @@ log_operand <- function(e) {
 
 
 #' How an operator acts in log space; `NULL` for `-`, whose result may be
-#' negative.
+#' negative. The operators are taken from base by name: a method on an
+#' operator leaves a generic of that name in this namespace, which is not
+#' necessarily a function.
 #' @keywords internal
 #' @noRd
 log_combiner <- function(symbol) {
   switch(
     symbol,
-    "*" = `+`,
-    "/" = `-`,
+    "*" = base::`+`,
+    "/" = base::`-`,
     "+" = function(a, b) row_logsumexp(cbind(a, b)),
     NULL
   )

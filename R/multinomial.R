@@ -30,9 +30,10 @@ multinomial_family <- new_class(
   constructor = function(n_trials, k) {
     space <- count_space(n_trials = n_trials, k = k)
     new_object(
-      at_theta,
-      sample_space = space,
-      parameter_space = simplex_region(vertices = diag(space@k)),
+      parametric_family(
+        sample_space = space,
+        parameter_space = simplex_region(vertices = diag(space@k))
+      ),
       n_trials = space@n_trials,
       k = space@k
     )

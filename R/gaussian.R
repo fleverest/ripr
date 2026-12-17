@@ -56,9 +56,10 @@ gaussian_family <- new_class(
     )
     sigma <- as_covariance(sigma, d)
     new_object(
-      at_theta,
-      sample_space = real_region(d),
-      parameter_space = real_region(d),
+      parametric_family(
+        sample_space = real_region(d),
+        parameter_space = real_region(d)
+      ),
       d = d,
       sigma = sigma,
       sigma_inv = chol2inv(chol(sigma))

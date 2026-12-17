@@ -3,7 +3,7 @@
 # Almost everything here is an indexing contract. The de Casteljau routines are
 # gathers against precomputed index maps, so a mis-indexed coefficient produces
 # a plausible number rather than an error, and a plausible number that is too
-# small is an invalid certificate. Hence the emphasis: the arithmetic is a
+# small is an invalid bound. Hence the emphasis: the arithmetic is a
 # handful of convex combinations and is not what goes wrong.
 #
 # The reference throughout is direct evaluation of the Bernstein form,
@@ -32,7 +32,7 @@ rand_lambda <- function(K) {
 # --- Coefficient ordering -----------------------------------------------------
 
 test_that("the lattice tallies in the order the sample space enumerates", {
-  # Load-bearing. `certify()` passes `x(enumerate_space(space))` straight in
+  # Load-bearing. `bound_sup()` passes `x(enumerate_space(space))` straight in
   # as Bernstein coefficients, so the count-space order and the lattice row
   # order must be the same enumeration. Both come from `enumerate_counts()`,
   # so this pins that neither side drifts to a routine of its own.
@@ -335,7 +335,7 @@ test_that("the Bernstein form reproduces linear functions exactly", {
   # at any lambda. It is a fact about the basis, not about any family: there is
   # no probability anywhere in this block.
   #
-  # Read alongside the pmf/basis test in `test-certify.R`, this is the half of
+  # Read alongside the pmf/basis test in `test-bound_sup.R`, this is the half of
   # "E_theta[x_1] = n theta_1" that lives here. The other half -- that the
   # coefficients ARE X on the lattice -- is a statement about
   # `enumerate_space()` and cannot be checked without a family.
@@ -626,7 +626,7 @@ test_that("reparametrise_to() reaches sub-simplices with no vertex in common", {
 })
 
 test_that("reparametrise_to() preserves the enclosure on an interior sub-simplex", {
-  # Load-bearing for `certify()`: the bound is min/max of the coefficients, so
+  # Load-bearing for `bound_sup()`: the bound is min/max of the coefficients, so
   # reparametrisation is only sound if the new coefficients still bracket the
   # polynomial over the new simplex.
   set.seed(30)
@@ -725,7 +725,7 @@ test_that("branch and bound brackets the true supremum", {
 test_that("the bound is valid at every iteration, not just at convergence", {
   # The whole claim of the method: refinement buys a tighter bound, not
   # validity. If this fails then a run that hits `max_splits` returns an invalid
-  # certificate.
+  # bound.
   set.seed(21)
   lat <- bernstein_lattice(6L, 3L)
   coef <- stats::rnorm(lat$n_coef, sd = 2)
@@ -781,7 +781,7 @@ test_that("branch and bound stops within tol of the incumbent", {
   expect_lte(res$bound - res$incumbent, tol)
 })
 
-test_that("a constant polynomial is certified without any subdivision", {
+test_that("a constant polynomial is bounded without any subdivision", {
   lat <- bernstein_lattice(4L, 3L)
   res <- bernstein_bb(seed_box(lat, rep(2.5, lat$n_coef)), lat, tol = 1e-9)
   expect_identical(res$iterations, 0L)

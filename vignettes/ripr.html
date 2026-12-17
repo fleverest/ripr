@@ -383,11 +383,10 @@ e-variable. The quality of the approximation determines only how much
 e-power survives the correction. That splits a hard, non-convex
 optimisation problem into an easy one (approximate) and a proof (bound),
 and this split is what <code>ripr</code> facilitates: fitting is handled
-by sliding Frank–Wolfe, and certification by Bernstein
-branch-and-bound.</p>
+by sliding Frank–Wolfe, and bounding by Bernstein branch-and-bound.</p>
 <p>This vignette walks through both halves on a worked example, then
 shows what happens when the fit is deliberately bad, and finally
-contrasts a proven bound against an uncertified search.</p>
+contrasts a proven bound against an estimate from a search.</p>
 </div>
 <div id="a-first-null-the-plurality-null" class="section level2">
 <h2>A first null: the plurality null</h2>
@@ -475,7 +474,7 @@ only an estimate, so it is not itself an upper bound and cannot be used
 directly to get an e-variable. <code>fit@gap_final</code>, requested
 here via <code>record_gap = TRUE</code>, is a fresh sweep over the
 <em>returned</em> mixture, and is what we compare against the true
-certified bound below.</p>
+rigorous bound below.</p>
 </div>
 <div id="from-a-fit-to-an-e-variable" class="section level2">
 <h2>From a fit to an e-variable</h2>
@@ -495,30 +494,30 @@ sample space to their realisation.</p>
 <span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>)</span>
 <span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">X</span>(outcomes)</span>
 <span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; [1] 0.8372139 1.0794622</span></span></code></pre></div>
-<p><code>certify()</code> computes an upper bound on the null
+<p><code>bound_sup()</code> computes an upper bound on the null
 expectation of <code>X</code>. It returns the upper bound alongside the
 largest value its internal search actually attained; the interval formed
 contains the true supremum, which is generally unknown.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>cert <span class="ot">&lt;-</span> <span class="fu">certify</span>(X, plurality, <span class="at">tol =</span> <span class="fl">1e-9</span>)</span>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>bound <span class="ot">&lt;-</span> <span class="fu">bound_sup</span>(X, plurality, <span class="at">tol =</span> <span class="fl">1e-9</span>)</span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">c</span>(</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">upper =</span> cert<span class="sc">@</span>sup_ub,</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="at">attained =</span> cert<span class="sc">@</span>sup_lb,</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="at">width =</span> cert<span class="sc">@</span>sup_ub <span class="sc">-</span> cert<span class="sc">@</span>sup_lb</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">upper =</span> bound<span class="sc">@</span>sup_ub,</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="at">attained =</span> bound<span class="sc">@</span>sup_lb,</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="at">width =</span> bound<span class="sc">@</span>sup_ub <span class="sc">-</span> bound<span class="sc">@</span>sup_lb</span>
 <span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>)</span>
 <span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">#&gt;        upper     attained        width </span></span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt; 1.000000e+00 1.000000e+00 9.478529e-10</span></span></code></pre></div>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt; 1.000000e+00 1.000000e+00 9.455683e-10</span></span></code></pre></div>
 <p>The bound lands just above one: it is exactly <code>1 + gap</code>,
 where <code>gap</code> is the <em>true</em> Frank–Wolfe duality gap that
 the fit stopped on.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">c</span>(<span class="at">bound_minus_one =</span> cert<span class="sc">@</span>sup_ub <span class="sc">-</span> <span class="dv">1</span>, <span class="at">fitted_gap =</span> fit<span class="sc">@</span>gap_final)</span>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">c</span>(<span class="at">bound_minus_one =</span> bound<span class="sc">@</span>sup_ub <span class="sc">-</span> <span class="dv">1</span>, <span class="at">fitted_gap =</span> fit<span class="sc">@</span>gap_final)</span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&gt; bound_minus_one      fitted_gap </span></span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt;    2.823231e-10    1.776357e-15</span></span></code></pre></div>
-<p>The rescaled random variable <code>E = X / cert@sup_ub</code> is then
-a genuine e-variable for <code>plurality</code>.
-<code>e_variable()</code> builds it from the certificate, dividing by
-the bound only when the bound is above one (a bound of one or less says
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt;    2.816782e-10    1.776357e-15</span></span></code></pre></div>
+<p>The rescaled random variable <code>E = X / bound@sup_ub</code> is
+then a genuine e-variable for <code>plurality</code>.
+<code>e_variable()</code> builds it from the bound, dividing by the
+bound only when the bound is above one (a bound of one or less says
 <code>X</code> is an e-variable already):</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>E <span class="ot">&lt;-</span> <span class="fu">e_variable</span>(cert)</span>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>E <span class="ot">&lt;-</span> <span class="fu">e_variable</span>(bound)</span>
 <span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">print</span>(E)</span>
 <span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="co">#&gt; &lt;random_variable&gt; Q / P* / 1 </span></span>
 <span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co">#&gt;   on count_space, dimension 3</span></span>
@@ -527,16 +526,16 @@ the bound only when the bound is above one (a bound of one or less says
 </div>
 <div id="the-correction-doesnt-need-a-good-fit" class="section level2">
 <h2>The correction doesn’t need a good fit</h2>
-<p>The whole point of splitting fitting from certification is that
-validity does not depend on the quality of the fit. To demonstrate,
-replace the projection with something that is not the RIPr at all (a
-uniform point mass) and certify the resulting ratio:</p>
+<p>The whole point of splitting fitting from bounding is that validity
+does not depend on the quality of the fit. To demonstrate, replace the
+projection with something that is not the RIPr at all (a uniform point
+mass) and bound the resulting ratio:</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>bad <span class="ot">&lt;-</span> <span class="fu">family</span>(<span class="fu">rep</span>(<span class="dv">1</span> <span class="sc">/</span> K, K))</span>
 <span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>X_bad <span class="ot">&lt;-</span> <span class="fu">likelihood</span>(Q, <span class="at">label =</span> <span class="st">&quot;Q&quot;</span>) <span class="sc">/</span></span>
 <span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="fu">likelihood</span>(bad, <span class="at">label =</span> <span class="st">&quot;P0&quot;</span>)</span>
-<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>cert_bad <span class="ot">&lt;-</span> <span class="fu">certify</span>(X_bad, plurality, <span class="at">tol =</span> <span class="fl">1e-9</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>bound_bad <span class="ot">&lt;-</span> <span class="fu">bound_sup</span>(X_bad, plurality, <span class="at">tol =</span> <span class="fl">1e-9</span>)</span>
 <span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a></span>
-<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="fu">c</span>(<span class="at">good =</span> cert<span class="sc">@</span>sup_ub, <span class="at">bad =</span> cert_bad<span class="sc">@</span>sup_ub)</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="fu">c</span>(<span class="at">good =</span> bound<span class="sc">@</span>sup_ub, <span class="at">bad =</span> bound_bad<span class="sc">@</span>sup_ub)</span>
 <span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="co">#&gt;     good      bad </span></span>
 <span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="co">#&gt;  1.00000 10.54509</span></span></code></pre></div>
 <p>Both rescale to valid e-variables. What differentiates them is
@@ -544,12 +543,12 @@ e-power: the log-growth, or expected log e-value under the
 alternative:</p>
 <div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>E_gr <span class="ot">&lt;-</span> <span class="fu">growth_rate</span>(E, Q)</span>
 <span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a></span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="fu">c</span>(<span class="at">good =</span> E_gr, <span class="at">bad =</span> <span class="fu">growth_rate</span>(<span class="fu">e_variable</span>(cert_bad), Q))</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="fu">c</span>(<span class="at">good =</span> E_gr, <span class="at">bad =</span> <span class="fu">growth_rate</span>(<span class="fu">e_variable</span>(bound_bad), Q))</span>
 <span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="co">#&gt;        good         bad </span></span>
 <span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co">#&gt;  0.02822068 -1.99396747</span></span></code></pre></div>
 <p>A negative growth rate means evidence is lost on average even when
 the alternative is true. This means our e-variable is useless, but not
-invalid. <strong>Validity is free from the certification and correction
+invalid. <strong>Validity is free from the bounding and correction
 procedure; fitting a good approximation is what buys
 e-power.</strong></p>
 <p>When <code>P*</code> is the true RIPr of <code>Q</code> onto the
@@ -559,16 +558,16 @@ the growth rate of the resulting e-variable. For any fitted
 <code>fit@kl</code> upper bounds the optimal growth rate. The true
 optimum therefore lies somewhere between the growth this fit achieved
 and <code>fit@kl</code>. The width of that interval is exactly the log
-of the certified bound, since <code>E = X / b</code> gives
+of the rigorous bound, since <code>E = X / b</code> gives
 <code>E_Q[log E] = KL(Q || P*) - log b</code>:</p>
 <div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">c</span>(</span>
 <span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="at">lower =</span> E_gr,</span>
 <span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="at">upper =</span> fit<span class="sc">@</span>kl,</span>
 <span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="at">width =</span> fit<span class="sc">@</span>kl <span class="sc">-</span> E_gr,</span>
-<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="at">log_bound =</span> <span class="fu">log</span>(cert<span class="sc">@</span>sup_ub)</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="at">log_bound =</span> <span class="fu">log</span>(bound<span class="sc">@</span>sup_ub)</span>
 <span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>)</span>
 <span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="co">#&gt;        lower        upper        width    log_bound </span></span>
-<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt; 2.822068e-02 2.822068e-02 2.823231e-10 2.823231e-10</span></span></code></pre></div>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt; 2.822068e-02 2.822068e-02 2.816782e-10 2.816782e-10</span></span></code></pre></div>
 </div>
 <div id="a-second-worked-example-composing-step-verbs" class="section level2">
 <h2>A second worked example: composing step verbs</h2>
@@ -610,7 +609,7 @@ Medial-triangle null, with the support of W_maj.
 <span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>X_medial <span class="ot">&lt;-</span> <span class="fu">likelihood</span>(Q_maj, <span class="at">label =</span> <span class="st">&quot;Q&quot;</span>) <span class="sc">/</span></span>
 <span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>  <span class="fu">likelihood</span>(fit_medial<span class="sc">@</span>P_star, <span class="at">label =</span> <span class="st">&quot;P*&quot;</span>)</span>
 <span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a></span>
-<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a><span class="fu">c</span>(<span class="at">kl =</span> fit_medial<span class="sc">@</span>kl, <span class="at">upper =</span> <span class="fu">certify</span>(X_medial, medial, <span class="at">tol =</span> <span class="fl">1e-9</span>)<span class="sc">@</span>sup_ub)</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a><span class="fu">c</span>(<span class="at">kl =</span> fit_medial<span class="sc">@</span>kl, <span class="at">upper =</span> <span class="fu">bound_sup</span>(X_medial, medial, <span class="at">tol =</span> <span class="fl">1e-9</span>)<span class="sc">@</span>sup_ub)</span>
 <span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a><span class="co">#&gt;        kl     upper </span></span>
 <span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="co">#&gt; 0.3845465 1.0000000</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
@@ -622,17 +621,17 @@ Medial-triangle null, with the support of W_maj and W0 (fitted).
 </div>
 <div id="searching-vs.-proving" class="section level2">
 <h2>Searching vs. proving</h2>
-<p><code>search_sup()</code> hunts for the largest null expectation by
+<p><code>estimate_sup()</code> hunts for the largest null expectation by
 multi-start gradient ascent. It is much cheaper than proving a bound,
 and it works on families and geometries that have no implemented
-bounding procedure, but it is <strong>not</strong> a gap certificate. It
-reports a <em>lower</em> bound on the supremum: something larger may sit
-somewhere gradient ascent could not reach.</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">c</span>(<span class="at">searched =</span> <span class="fu">search_sup</span>(X, plurality)<span class="sc">@</span>sup_lb, <span class="at">certified =</span> cert<span class="sc">@</span>sup_ub)</span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="co">#&gt;  searched certified </span></span>
-<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="co">#&gt;         1         1</span></span></code></pre></div>
+bounding procedure, but it is <strong>not</strong> a bound on the gap.
+It reports a <em>lower</em> bound on the supremum: something larger may
+sit somewhere gradient ascent could not reach.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">c</span>(<span class="at">searched =</span> <span class="fu">estimate_sup</span>(X, plurality)<span class="sc">@</span>sup_lb, <span class="at">bounded =</span> bound<span class="sc">@</span>sup_ub)</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="co">#&gt; searched  bounded </span></span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="co">#&gt;        1        1</span></span></code></pre></div>
 <p>Where no bounding method has been implemented for a given combination
-of family and region geometry, <code>certify()</code> refuses
+of family and region geometry, <code>bound_sup()</code> refuses
 outright:</p>
 <div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>gaussian <span class="ot">&lt;-</span> <span class="fu">gaussian_family</span>(<span class="at">d =</span> <span class="dv">2</span><span class="dt">L</span>)</span>
 <span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>null <span class="ot">&lt;-</span> <span class="fu">null_model</span>(</span>
@@ -640,18 +639,18 @@ outright:</p>
 <span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a>  <span class="fu">halfspace_region</span>(<span class="at">normal =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="sc">-</span><span class="dv">1</span>), <span class="at">offset =</span> <span class="dv">0</span>)</span>
 <span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a>)</span>
 <span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a>Y <span class="ot">&lt;-</span> <span class="fu">likelihood</span>(<span class="fu">gaussian</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)))</span>
-<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a><span class="fu">certify</span>(Y, null)</span>
+<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a><span class="fu">bound_sup</span>(Y, null)</span>
 <span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="co">#&gt; Error:</span></span>
-<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="co">#&gt; ! Cannot certify:</span></span>
+<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="co">#&gt; ! Cannot bound:</span></span>
 <span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a><span class="co">#&gt; No bounding method is implemented for gaussian_family expectations over halfspace_region.</span></span>
-<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">#&gt; Certifying this requires deriving and implementing one. In the meantime, `search_sup()` can search and approximate the least upper bound.</span></span></code></pre></div>
-<p><code>search_sup()</code> still works here as it needs no bounding
+<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">#&gt; Bounding this requires deriving and implementing one. In the meantime, `estimate_sup()` can search and approximate the least upper bound.</span></span></code></pre></div>
+<p><code>estimate_sup()</code> still works here as it needs no bounding
 method, only a search. The Gaussian sample space cannot be enumerated,
 so the expectation at each parameter is taken by quadrature instead: the
 same <code>engine</code> argument as <code>ripr_init()</code> takes,
 integrating under <code>P_theta</code> rather than under the
 alternative.</p>
-<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>found <span class="ot">&lt;-</span> <span class="fu">search_sup</span>(</span>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>found <span class="ot">&lt;-</span> <span class="fu">estimate_sup</span>(</span>
 <span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>  Y,</span>
 <span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>  null,</span>
 <span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>  <span class="at">engine =</span> <span class="fu">gh_engine</span>(<span class="dv">15</span>),</span>
@@ -659,10 +658,10 @@ alternative.</p>
 <span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>  <span class="at">n_restarts =</span> <span class="dv">5</span><span class="dt">L</span></span>
 <span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>)</span>
 <span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>found</span>
-<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a><span class="co">#&gt; &lt;ripr_search&gt;</span></span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a><span class="co">#&gt; &lt;ripr_estimate&gt;</span></span>
 <span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a><span class="co">#&gt;   X = P[theta = (0, 0)]</span></span>
 <span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a><span class="co">#&gt;   under null_model: gaussian_family over 1 part</span></span>
-<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a><span class="co">#&gt;   sup E[X] &gt;= 0.07957749  (searched, not certified)</span></span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a><span class="co">#&gt;   sup E[X] &gt;= 0.07957749  (estimated, not bounded)</span></span>
 <span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a><span class="co">#&gt;   attained at theta = (-2.36e-10, 3.15e-10), in part 1</span></span></code></pre></div>
 </div>
 <div id="where-to-go-next" class="section level2">

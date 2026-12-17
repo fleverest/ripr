@@ -10,7 +10,7 @@ NULL
 #' \eqn{\{\theta : \theta_1 \le \theta_j\}}{{theta : theta_1 <= theta_j}}
 #' in the standard simplex. Use [simplex_region()] when the vertices are
 #' affinely independent. [cells()] triangulates a polytope into simplices,
-#' which is what [certify()] works on.
+#' which is what [bound_sup()] works on.
 #' @param vertices `(V, d)` matrix, one vertex per row: numeric, read as the
 #'   doubles given, or character, read as exact rationals such as `"1/3"` (see
 #'   [rationalise()]).

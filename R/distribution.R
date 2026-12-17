@@ -196,7 +196,7 @@ mixes_over_problem <- function(mixing, parameter_space) {
 #' Is every generator of `region` within `tol` of `space`?
 #' @keywords internal
 #' @noRd
-inside_up_to_rounding <- function(region, space, tol = 1e-9) {
+inside_up_to_rounding <- function(region, space, tol = tol_on_region) {
   tryCatch(
     all(vapply(
       parts(region),

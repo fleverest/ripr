@@ -32,7 +32,7 @@ as_concentration <- function(alpha, integer = FALSE) {
     )
   }
   if (integer) {
-    if (any(abs(alpha - round(alpha)) > 1e-9)) {
+    if (any(abs(alpha - round(alpha)) > tol_integer)) {
       stop(
         "every entry of `alpha` must be a positive integer; got (",
         paste(signif(alpha, 4L), collapse = ", "),
@@ -439,7 +439,7 @@ method(print, truncated_dirichlet) <- function(x, ...) {
 #' Stop unless a cell is a polytope within the simplex.
 #' @keywords internal
 #' @noRd
-check_simplex_cell <- function(cell, k, tol = 1e-9) {
+check_simplex_cell <- function(cell, k, tol = tol_on_region) {
   if (!S7_inherits(cell, polytope_region)) {
     stop(
       "every cell of `region` must be a bounded polytope; got a `",

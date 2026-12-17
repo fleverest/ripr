@@ -15,7 +15,7 @@ A \code{point_region}, which is also a \code{\link[=simplex_region]{simplex_regi
 \description{
 The degenerate convex set \eqn{\{\theta\}}{{theta}}, e.g. the null for
 which a likelihood ratio \eqn{Q / P_\theta}{Q / P_theta} is an e-variable.
-It is the 0-simplex; \code{\link[=certify]{certify()}} handles it by direct evaluation.
+It is the 0-simplex; \code{\link[=bound_sup]{bound_sup()}} handles it by direct evaluation.
 }
 \examples{
 point_region(theta = c(0.5, 0.3, 0.2))

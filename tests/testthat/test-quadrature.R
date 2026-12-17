@@ -105,7 +105,7 @@ test_that("a Monte Carlo engine freezes its draws at resolution", {
 })
 
 test_that("resolving the same spec twice gives independent draws", {
-  # Certification resolves a fresh engine rather than reusing the fit's nodes,
+  # Bounding resolves a fresh engine rather than reusing the fit's nodes,
   # so a spec must not be sticky.
   s <- q_binomial()
   spec <- mc_engine(200L)

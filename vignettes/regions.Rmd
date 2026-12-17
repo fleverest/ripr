@@ -112,7 +112,7 @@ S7::S7_inherits(u, convex_region)
 
 There are two methods that all unions support: `parts()` and `cells()`.
 `parts()` returns all the convex pieces that the region was *declared* as, whereas `cells()` returns a triangulation.
-The two agree for a `union_region`, but not for a `polytope_region` that isn't already a simplex: the certification routine needs simplices while fitting can operate directly on polytopes, so a square region has one part and two triangular cells, each filling different roles in the package.
+The two agree for a `union_region`, but not for a `polytope_region` that isn't already a simplex: the bounding routine needs simplices while fitting can operate directly on polytopes, so a square region has one part and two triangular cells, each filling different roles in the package.
 
 ```{r cells-vs-parts}
 square <- polytope_region(vertices = rbind(c(0, 0), c(1, 0), c(1, 1), c(0, 1)))
@@ -170,7 +170,7 @@ leader <- simplex_region(vertices = diag(K)) - plurality
 leader
 ```
 
-The plurality null's two parts overlap, which is fine for fitting and certification (a supremum over a union is a supremum over any cover of it), but sometimes you may wish for a disjoint cover instead.
+The plurality null's two parts overlap, which is fine for fitting and bounding (a supremum over a union is a supremum over any cover of it), but sometimes you may wish for a disjoint cover instead.
 For instance, to sum a measure over the null without double-counting the overlap.
 `disjoin()` peels a union apart sequentially: it leaves the first part as is, then subtracts the first part from the second, and so on.
 
@@ -279,7 +279,7 @@ plot_null(
 ```
 
 Every part of `geometry` is still just a `simplex_region`, so nothing about
-fitting or certification needs to know it came from a recursive construction
+fitting or bounding needs to know it came from a recursive construction
 rather than being typed out by hand as two parts:
 
 ```{r sierpinski-fit}
@@ -299,18 +299,18 @@ plot_null(
 )
 ```
 
-```{r sierpinski-certify}
+```{r sierpinski-bound}
 X <- likelihood(Q_alt, label = "Q") /
   likelihood(fit@P_star, label = "P*")
-cert <- certify(X, sierpinski, tol = 1e-9)
-c(upper = cert@sup_ub, attained = cert@sup_lb)
+bound <- bound_sup(X, sierpinski, tol = 1e-9)
+c(upper = bound@sup_ub, attained = bound@sup_lb)
 ```
 
-`certify()` proves the same kind of bound it did for the two-part plurality null in `vignette("ripr")`, over a `union_region` of `r length(parts(geometry))` parts built by a few lines of recursive set algebra rather than declared by hand.
-`E <- e_variable(cert)` is a genuine e-variable for `sierpinski`, exactly as before.
+`bound_sup()` proves the same kind of bound it did for the two-part plurality null in `vignette("ripr")`, over a `union_region` of `r length(parts(geometry))` parts built by a few lines of recursive set algebra rather than declared by hand.
+`E <- e_variable(bound)` is a genuine e-variable for `sierpinski`, exactly as before.
 The gap is quite large, however, which indicates that it is probably quite a poor fit.
 
 ## Where next
 
-`vignette("ripr")` covers the other half: fitting a projection, why validity survives a deliberately bad one, and what `certify()` refuses to do without a bounding method.
+`vignette("ripr")` covers the other half: fitting a projection, why validity survives a deliberately bad one, and what `bound_sup()` refuses to do without a bounding method.
 If you're implementing a new convex geometry rather than composing the built-in ones, `?convex_region` and its generics (`chart()`, `contains()`, `project()`) describe the interface it must satisfy.

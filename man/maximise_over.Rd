@@ -45,7 +45,7 @@ best refinement wins.
 }
 \details{
 \strong{The result is a lower bound on the supremum, not the supremum}: the
-objective is generally non-convex. Upper bounds need certification.
+objective is generally non-convex. Upper bounds need \code{\link[=bound_sup]{bound_sup()}}.
 
 \code{seeds} should include the current mixture's atoms; otherwise the value can
 fall below \verb{max_j G(theta_j)} (at least 1) and a duality gap computed from

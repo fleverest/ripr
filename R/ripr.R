@@ -39,7 +39,7 @@
 #'   searched afresh; when it is not below `tol`, a warning of class
 #'   `ripr_budget_warning` says so.
 #' @seealso [ripr_init()] and the step verbs, e.g. [sfw_step()], for fitting
-#'   step by step; [certify()] to bound the gap.
+#'   step by step; [bound_sup()] to bound the gap.
 #' @examples
 #' set.seed(1)
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)

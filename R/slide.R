@@ -101,11 +101,8 @@ slide_sweep <- function(state, ld, dg) {
   unchanged$capped <- capped <- identical(fit$convergence, 5L)
 
   # SLSQP meets its constraints only to tolerance: snap weights back onto the
-  # simplex (exact zeros below rounding, so they drop) and atoms into their
-  # parts.
-  w_new <- fit$par[seq_len(n)]
-  w_new[w_new < 1e-12 * max(w_new)] <- 0
-  w_new <- normalise_weights(w_new)
+  # simplex and atoms into their parts. Small positive weights are kept.
+  w_new <- normalise_weights(pmax(fit$par[seq_len(n)], 0))
   theta <- theta_of(fit$par)
   for (c_i in seq_len(n)) {
     theta[c_i, ] <- project(prts[[c_i]], theta[c_i, ])
@@ -166,7 +163,7 @@ slide_state <- function(
     ld
   )
   kl <- kl_at(st@engine, corrected$log_p)
-  if (kl_at(st@engine, merged$log_p) <= kl + 1e-12 * max(1, abs(kl))) {
+  if (kl_at(st@engine, merged$log_p) <= kl + tol_rounding * max(1, abs(kl))) {
     out$state <- merged$state
     out$kkt <- merged$kkt
     out$converged <- merged$converged

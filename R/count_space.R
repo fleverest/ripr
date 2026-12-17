@@ -6,7 +6,7 @@ NULL
 #' Every count vector with `k` categories summing to `n`, by stars and bars.
 #'
 #' Rows are in ascending lexicographic order. The order matches
-#' `bernstein_lattice()`, so `certify()` can use values on the sample space
+#' `bernstein_lattice()`, so `bound_sup()` can use values on the sample space
 #' directly as Bernstein coefficients.
 #' @return `(M, k)` integer matrix, `M = choose(n + k - 1, k - 1)`.
 #' @keywords internal

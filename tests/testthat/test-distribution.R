@@ -189,9 +189,19 @@ test_that("the callable closure captures nothing", {
 })
 
 test_that("a family survives a serialisation round trip and stays callable", {
+  # Not `expect_identical()` on the whole object: that walks into S7's
+  # namespace, which fails on R-devel.
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   back <- unserialize(serialize(fam, NULL))
-  expect_identical(back(c(0.5, 0.3, 0.2)), fam(c(0.5, 0.3, 0.2)))
+  expect_true(S7_inherits(back, multinomial_family))
+  expect_identical(back@n_trials, fam@n_trials)
+  expect_identical(back@k, fam@k)
+  expect_identical(environment(back), environment(fam))
+
+  theta <- c(0.5, 0.3, 0.2)
+  x <- enumerate_space(fam@sample_space)
+  expect_true(S7_inherits(back(theta), mixture))
+  expect_identical(log_density(back(theta), x), log_density(fam(theta), x))
 })
 
 test_that("a family is callable through the usual indirections", {

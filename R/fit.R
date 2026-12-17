@@ -1,4 +1,4 @@
-#' @include mixing.R state.R certify.R distribution.R
+#' @include mixing.R state.R bound_sup.R distribution.R
 NULL
 
 # Fitting the RIPr mixture. There is no fixed pipeline: the algorithm is the
@@ -1128,7 +1128,7 @@ fit_ratio <- function(fit) {
 }
 
 
-#' Points of a fit's null worth seeding certification with
+#' Points of a fit's null worth seeding the bound with
 #'
 #' The atoms of `W0`, where the supremum is attained at the RIPr, and the last
 #' point the Frank--Wolfe oracle found, if any.
@@ -1145,10 +1145,10 @@ fit_seeds <- function(fit) {
 }
 
 
-#' @description Given a [ripr_fit], `e_variable()` certifies its likelihood
-#'   ratio with [certify()], passing `...` on, and rescales it.
+#' @description Given a [ripr_fit], `e_variable()` bounds its likelihood
+#'   ratio with [bound_sup()], passing `...` on, and rescales it.
 #' @rdname e_variable
 #' @usage NULL
 method(e_variable, ripr_fit) <- function(x, ...) {
-  e_variable(certify(x, ...))
+  e_variable(bound_sup(x, ...))
 }

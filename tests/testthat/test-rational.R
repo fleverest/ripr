@@ -8,19 +8,29 @@ plurality_alternative <- function(k, exact) {
     if (length(v) <= 1L) {
       return(list(v))
     }
-    do.call(c, lapply(seq_along(v), \(i) {
-      lapply(perms(v[-i]), \(p) c(v[i], p))
-    }))
+    do.call(
+      c,
+      lapply(seq_along(v), \(i) {
+        lapply(perms(v[-i]), \(p) c(v[i], p))
+      })
+    )
   }
-  Reduce(`|`, lapply(perms(2:k), function(s) {
-    ord <- c(1L, s)
-    v <- t(vapply(seq_len(k), function(m) {
-      x <- numeric(k)
-      x[ord[seq_len(m)]] <- 1 / m
-      x
-    }, numeric(k)))
-    simplex_region(vertices = if (exact) rationalise(v) else v)
-  }))
+  Reduce(
+    `|`,
+    lapply(perms(2:k), function(s) {
+      ord <- c(1L, s)
+      v <- t(vapply(
+        seq_len(k),
+        function(m) {
+          x <- numeric(k)
+          x[ord[seq_len(m)]] <- 1 / m
+          x
+        },
+        numeric(k)
+      ))
+      simplex_region(vertices = if (exact) rationalise(v) else v)
+    })
+  )
 }
 
 
@@ -43,8 +53,10 @@ test_that("rationalise reads doubles as the fractions they round", {
   expect_identical(unname(r[2, 2]), "0")
   # Always within the tolerance of the input.
   x <- c(1 / 3, 5 / 12, 1 / 6, sqrt(3), 1e-300, 123456.789)
-  expect_true(all(abs(rcdd::q2d(rationalise(x)) - x) <=
-    8 * .Machine$double.eps * pmax(1, abs(x))))
+  expect_true(all(
+    abs(rcdd::q2d(rationalise(x)) - x) <=
+      8 * .Machine$double.eps * pmax(1, abs(x))
+  ))
 })
 
 
@@ -77,11 +89,13 @@ test_that("simplex_region keeps exact rational vertices exact", {
   # The doubles are derived from the rationals, so they match the input.
   expect_equal(exact@vertices[order(exact@vertices[, 3]), ], v[order(v[, 3]), ])
   # Character vertices may also be written by hand.
-  by_hand <- simplex_region(vertices = rbind(
-    c("1", "0", "0"),
-    c("1/2", "1/2", "0"),
-    c("1/3", "1/3", "1/3")
-  ))
+  by_hand <- simplex_region(
+    vertices = rbind(
+      c("1", "0", "0"),
+      c("1/2", "1/2", "0"),
+      c("1/3", "1/3", "1/3")
+    )
+  )
   expect_identical(by_hand@hv@qh, exact@hv@qh)
   expect_error(
     simplex_region(vertices = matrix(c("1/0", "0", "0", "1"), 2)),
@@ -123,11 +137,13 @@ test_that("rounded vertices draw an error that says so", {
 
 test_that("a genuinely outside mixing measure keeps the original error", {
   fam <- multinomial_family(n_trials = 4L, k = 3L)
-  outside <- simplex_region(vertices = rbind(
-    c(1, 0, 0),
-    c(0, 1, 0),
-    c(0.6, 0.6, -0.2)
-  ))
+  outside <- simplex_region(
+    vertices = rbind(
+      c(1, 0, 0),
+      c(0, 1, 0),
+      c(0.6, 0.6, -0.2)
+    )
+  )
   expect_error(
     fam(truncated_dirichlet(alpha = c(1, 1, 1), region = outside)),
     "outside the family's parameter space|outside|simplex"

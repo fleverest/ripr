@@ -28,7 +28,7 @@ enclosure_split(enclosure, box, edge)
 enclosure_edge(enclosure, box)
 }
 \arguments{
-\item{label}{Name of the method, reported in a certificate's \code{method}.}
+\item{label}{Name of the method, reported in a bound's \code{method}.}
 
 \item{family}{A \link{parametric_family}.}
 
@@ -50,10 +50,10 @@ method.}
 An \code{enclosure}.
 }
 \description{
-\code{\link[=certify]{certify()}} is, in essence, just an interface to \code{enclosure}. In \code{ripr},
+\code{\link[=bound_sup]{bound_sup()}} is, in essence, just an interface to \code{enclosure}. In \code{ripr},
 an \code{enclosure} is a method of bounding
 \eqn{\sup_{\theta \in C} E_\theta[X]}{sup_{theta in C} E_theta[X]} over a
-simplex \eqn{C}{C} of the null. \code{\link[=certify]{certify()}} runs branch and bound over
+simplex \eqn{C}{C} of the null. \code{\link[=bound_sup]{bound_sup()}} runs branch and bound over
 the cells, keeping a tree of sub-simplices ("boxes"). At each iteration, it
 splits the boxes with the largest upper bound by cutting its longest edge, and
 prunes the boxes whose bound cannot beat the best value ("incumbent") attained
@@ -73,7 +73,7 @@ cell cannot be bounded. The \code{x} argument is used for methods that need
 a likelihood ratio in closed form, say. The default simply raises an
 error.}
 \item{\code{prepare_enclosure(enclosure, x, family, control)}}{Precomputes
-whatever the method needs once per \code{\link[=certify]{certify()}} call, shared by every cell
+whatever the method needs once per \code{\link[=bound_sup]{bound_sup()}} call, shared by every cell
 that uses it (e.g. the Bernstein lattice for multinomial random variables,
 along with \code{x} evaluated on the entire sample space). Returns the prepared
 enclosure. The default returns it unchanged.}
@@ -97,5 +97,5 @@ Bernstein branch and bound converges at a rate of O(h^2), where h is the box
 diameter.
 }
 \seealso{
-\code{\link[=certify]{certify()}}
+\code{\link[=bound_sup]{bound_sup()}}
 }

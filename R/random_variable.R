@@ -362,14 +362,14 @@ log_operand <- function(e) {
 
 
 #' How an operator acts in log space; `NULL` for `-`, whose result may be
-#' negative.
+#' negative. `base::` because S7 operator methods shadow `+` and `-` here.
 #' @keywords internal
 #' @noRd
 log_combiner <- function(symbol) {
   switch(
     symbol,
-    "*" = `+`,
-    "/" = `-`,
+    "*" = base::`+`,
+    "/" = base::`-`,
     "+" = function(a, b) row_logsumexp(cbind(a, b)),
     NULL
   )
@@ -393,8 +393,8 @@ value_operand <- function(e) {
 }
 
 
-#' Build the derived variable for a binary operator. The log form is carried
-#' along, so a likelihood ratio stays finite where `X / Y` is near `0 / 0`.
+#' Build the derived variable for a binary operator. With a log form the value
+#' is `exp(log_f(x))`, so a ratio of underflowed densities is not `0 / 0`.
 #' @keywords internal
 #' @noRd
 combine_rv <- function(e1, e2, symbol) {
@@ -411,9 +411,13 @@ combine_rv <- function(e1, e2, symbol) {
   }
 
   random_variable(
-    function(x) {
-      force(x)
-      op(left(x), right(x))
+    if (!is.null(log_f)) {
+      function(x) exp(log_f(x))
+    } else {
+      function(x) {
+        force(x)
+        op(left(x), right(x))
+      }
     },
     sample_space = space,
     op = symbol,

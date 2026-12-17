@@ -14,7 +14,7 @@ families, via the Bernstein enclosure of Garloff
 end, you get a random variable that is genuinely an e-variable for the
 null.
 
-Fitting and certification are deliberately separate: **any** approximate
+Fitting and bounding are deliberately separate: **any** approximate
 projection can be rescaled (by an upper bound on the expectation over
 the null) to get a valid e-variable. This way, a very difficult,
 non-convex optimisation problem splits into two easier problems:
@@ -102,18 +102,18 @@ X(outcomes)
 #> [1] 0.8372139 1.0794622
 ```
 
-`certify()` proves an upper bound on expectation of `X` over the null,
+`bound_sup()` proves an upper bound on expectation of `X` over the null,
 including a lower-bound that is the largest value the search actually
 attained:
 
 ``` r
-cert <- certify(X, plurality, tol = 1e-9)
-cert
-#> <ripr_certificate>
+bound <- bound_sup(X, plurality, tol = 1e-9)
+bound
+#> <ripr_bound>
 #>   X = Q / P*
 #>   under null_model: multinomial_family over 2 parts
-#>   sup E[X] <= 1  (certified via bernstein)
-#>   sup E[X] >= 1  (interval width: 9.48e-10)
+#>   sup E[X] <= 1  (bounded via bernstein)
+#>   sup E[X] >= 1  (interval width: 9.46e-10)
 #>          bound attained iterations converged
 #>   part 1     1        1         26      TRUE
 #>   part 2     1        1         28      TRUE
@@ -121,11 +121,10 @@ cert
 ```
 
 Rescaling by the upper bound turns `X` into a bona fide e-variable for
-the `plurality` null, which is what `e_variable()` does with a
-certificate:
+the `plurality` null, which is what `e_variable()` does with a bound:
 
 ``` r
-E <- e_variable(cert)
+E <- e_variable(bound)
 print(E)
 #> <random_variable> Q / P* / 1 
 #>   on count_space, dimension 3
@@ -136,11 +135,11 @@ print(E(outcomes))
 ## Learn more
 
 `vignette("ripr")` walks through the same example in more depth: why
-validity survives a deliberately bad fit, how a bound from `certify()`
-differs from `search_sup()`, and what happens when no certification
-method exists for a family/geometry pair. `vignette("regions")` covers
-the region interface and set algebra (`|`, `&`, `-`, `==` and
-`disjoin()`) used to build nulls out of convex pieces.
+validity survives a deliberately bad fit, how a bound from `bound_sup()`
+differs from `estimate_sup()`, and what happens when no bounding method
+exists for a family/geometry pair. `vignette("regions")` covers the
+region interface and set algebra (`|`, `&`, `-`, `==` and `disjoin()`)
+used to build nulls out of convex pieces.
 
 ## References
 

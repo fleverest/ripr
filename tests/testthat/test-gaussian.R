@@ -1,7 +1,7 @@
 # Properties of R/gaussian.R.
 #
 # The Gaussian is the continuous distribution that we include in this repo.
-# Infinite support, and no certified gap bound available. Correctness is checked
+# Infinite support, and no rigorous gap bound available. Correctness is checked
 # against closed forms rather than against enumeration.
 
 test_that("the univariate Gaussian density matches dnorm", {
@@ -146,7 +146,7 @@ test_that("a Gaussian mixing measure prints its mean and covariance", {
 
 
 # The DC enclosure for the Gaussian family: closed-form vertex values,
-# the bound on a simplex, and certify() on Gaussian nulls.
+# the bound on a simplex, and bound_sup() on Gaussian nulls.
 
 correlated_family <- function() {
   gaussian_family(d = 2L, sigma = matrix(c(1, 0.3, 0.3, 2), 2L))

@@ -17,7 +17,7 @@
 bernstein_size <- function(n_trials, k) choose(n_trials + k - 1, k - 1)
 
 
-# Reject a certification too large to attempt, before the lattice is built. A
+# Reject a problem too large to bound, before the lattice is built. A
 # resource limit only: raising `max_coefficients` costs a lot of time and
 # memory.
 check_bernstein_size <- function(n_trials, k, max_coefficients) {
@@ -26,7 +26,7 @@ check_bernstein_size <- function(n_trials, k, max_coefficients) {
     return(invisible(size))
   }
   stop(
-    "certifying would need ",
+    "bounding would need ",
     format(size, big.mark = ",", scientific = FALSE),
     " Bernstein coefficients for n_trials = ",
     n_trials,
@@ -181,7 +181,11 @@ box_best <- function(box, lat) {
 # How the rows of `v` leave the standard simplex, as a clause for an error
 # message, or `NULL` if they don't. The one membership test for vertex
 # matrices; negativity is reported before the sum.
-simplex_departure <- function(v, neg_tol = 1e-12, sum_tol = 1e-9) {
+simplex_departure <- function(
+  v,
+  neg_tol = tol_simplex_neg,
+  sum_tol = tol_simplex_sum
+) {
   if (any(v < -neg_tol)) {
     return(paste0("the smallest coordinate is ", format(min(v))))
   }

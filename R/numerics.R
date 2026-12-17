@@ -13,6 +13,45 @@
 # The exception is the log-density matrix `compile_loglik(family, x)(theta_mat)`,
 # which is `(M, C)`: its columns are indexed by the rows of `theta_mat`.
 
+# ---- Internal tolerances -----------------------------------------------------
+# User-facing ones are arguments, or live in `ripr_control()`. Internal ones
+# sit on three levels, each well clear of the next:
+#
+#   1e-12  rounding: noise in a sum of thousands of doubles (a few ulps each)
+#   1e-9   equality: exact geometry and normalisation agree to better than
+#          this; optimiser output (resolution about 1e-8) does not
+#   1e-8   optimiser resolution: sqrt(.Machine$double.eps), `search_xtol`
+
+# Rounding level.
+# Relative rise in an objective that counts as no rise.
+tol_rounding <- 1e-12
+# Relative ridge on a singular quadratic term: invisible at every other level.
+tol_ridge <- 1e-12
+# Bounding: a vertex coordinate this far below zero is a rounded zero.
+tol_simplex_neg <- 1e-12
+# Absolute term of the line search, small so Brent's relative floor governs.
+tol_line_search <- 1e-12
+
+# Equality level.
+# Bounding: a vertex's coordinates sum to one.
+tol_simplex_sum <- 1e-9
+# A generator or cell lies on a region.
+tol_on_region <- 1e-9
+# Weights sum to one.
+tol_weight_sum <- 1e-9
+# A concentration is an integer.
+tol_integer <- 1e-9
+
+# Off the ladder.
+# Sign test on one multiplier: a few ulps, far below `weight_sqp_tol`.
+tol_multiplier <- 1e-15
+# Generator weights dropped before the exact re-solve, which verifies the
+# result, so this affects speed only.
+tol_generator_weight <- 1e-7
+# Armijo sufficient-decrease constant (N&W eq. 3.4), the textbook value.
+armijo_c1 <- 1e-4
+
+
 #' Replace NaN entries with zero
 #'
 #' `0 / 0` arises where a zero count meets a zero probability; that outcome has

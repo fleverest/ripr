@@ -705,7 +705,7 @@ test_that("the binomial projection concentrates at the boundary", {
 
 # --- A null that is convex but not a simplex ----------------------------------
 
-test_that("a polytope null fits and certifies end to end", {
+test_that("a polytope null is fitted and bounded end to end", {
   # Nothing the caller writes here is a simplex: the null is the polytope
   # `{theta_1 <= 1/2, theta_2 <= 1/2}` in the 2-simplex, stated as its four
   # vertices. `cells()` cuts it into two triangles.
@@ -740,14 +740,14 @@ test_that("a polytope null fits and certifies end to end", {
   }
 
   X <- likelihood(Q) / likelihood(fit@P_star)
-  cert <- certify(X, null, tol = 1e-9)
-  expect_true(all(cert@converged))
-  expect_gte(cert@sup_ub, cert@sup_lb)
+  bound <- bound_sup(X, null, tol = 1e-9)
+  expect_true(all(bound@converged))
+  expect_gte(bound@sup_ub, bound@sup_lb)
 
-  # The same identity the simplex nulls satisfy: the certified bound lands at
+  # The same identity the simplex nulls satisfy: the rigorous bound lands at
   # `1 + gap`, with `gap` the duality gap the fit stopped on. Nothing about the
   # decomposition disturbs it.
-  expect_equal(cert@sup_ub - 1, fit@gap_final, tolerance = 1e-4)
+  expect_equal(bound@sup_ub - 1, fit@gap_final, tolerance = 1e-4)
 })
 
 test_that("a corrective step refuses step-rule arguments it would ignore", {

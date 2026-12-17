@@ -147,3 +147,30 @@ test_that("as_row_matrix treats a bare vector as a single point", {
   expect_equal(dim(as_row_matrix(c(3, 7))), c(1L, 2L))
   expect_equal(dim(as_row_matrix(matrix(1:6, nrow = 3))), c(3L, 2L))
 })
+
+
+test_that("the bounding files hold no numeric tolerance of their own", {
+  # Flags exponent-notation numbers and `.Machine`, except the default of a
+  # user-facing `tol` argument.
+  root <- testthat::test_path("..", "..")
+  skip_if(!dir.exists(file.path(root, "R")), "not running from the source tree")
+
+  bounding <- c(
+    "bound_sup.R",
+    "enclosure.R",
+    "bernstein.R",
+    "dc_enclosure.R",
+    "bounding_methods.R",
+    "triangulate.R"
+  )
+  offenders <- unlist(lapply(bounding, function(f) {
+    code <- sub("#.*$", "", readLines(file.path(root, "R", f), warn = FALSE))
+    default <- grepl("^\\s*tol = [0-9.e-]+,?$", code)
+    bare <- grepl("[0-9]e-[0-9]|[.]Machine", code) & !default
+    if (any(bare)) paste0(f, ":", which(bare))
+  }))
+  expect_identical(offenders, NULL)
+
+  expect_identical(formals(simplex_departure)$neg_tol, quote(tol_simplex_neg))
+  expect_identical(formals(simplex_departure)$sum_tol, quote(tol_simplex_sum))
+})

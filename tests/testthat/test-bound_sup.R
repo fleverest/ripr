@@ -392,7 +392,7 @@ test_that("bound_sup_trace() agrees with bound_sup() and drops the coefficients"
 # --- Refusals -----------------------------------------------------------------
 
 test_that("bound_sup() refuses a family and geometry it has no method for", {
-  family <- gaussian_family(d = 2L)
+  family <- gaussian_location_family(d = 2L)
   null <- null_model(
     family,
     list(halfspace_region(normal = c(1, -1), offset = 0))
@@ -402,7 +402,7 @@ test_that("bound_sup() refuses a family and geometry it has no method for", {
     sample_space = family@sample_space
   )
   expect_error(bound_sup(x, null), "No bounding method is implemented")
-  expect_error(bound_sup(x, null), "gaussian_family")
+  expect_error(bound_sup(x, null), "gaussian_location_family")
   expect_error(bound_sup(x, null), "halfspace_region")
 })
 
@@ -491,11 +491,11 @@ test_that("the Bernstein obstruction names the failing condition", {
 
 test_that("a region obstruction is not blamed if the family is not implemented", {
   # The Bernstein obstruction describes a region, so it must only speak for a
-  # family the enclosure actually claims. A `gaussian_family` over a flat
+  # family the enclosure actually claims. A `gaussian_location_family` over a flat
   # `simplex_region` fails because nothing bounds Gaussian expectations at all.
   # A full-dimensional region would fail identically, so raising an error
   # mentioning the region's shape does not give adequate advice.
-  fam <- gaussian_family(d = 2L)
+  fam <- gaussian_location_family(d = 2L)
   flat <- simplex_region(vertices = rbind(c(1, 0), c(0, 1)))
   x <- random_variable(
     function(x) rep(1, nrow(as.matrix(x))),
@@ -506,7 +506,7 @@ test_that("a region obstruction is not blamed if the family is not implemented",
     error = conditionMessage
   )
   expect_match(msg, "No bounding method is implemented")
-  expect_match(msg, "gaussian_family")
+  expect_match(msg, "gaussian_location_family")
   expect_false(grepl("Bernstein", msg))
   expect_false(grepl("standard simplex", msg))
 })
@@ -559,7 +559,7 @@ test_that("bounding goes ahead exactly where the enclosure applies", {
 test_that("the refusal names the part, not the null model", {
   # The message is meant to say which geometry is missing a bound. Naming the
   # container instead makes it useless.
-  family <- gaussian_family(d = 2L)
+  family <- gaussian_location_family(d = 2L)
   null <- null_model(
     family,
     list(halfspace_region(normal = c(1, -1), offset = 0))
@@ -574,7 +574,7 @@ test_that("the refusal names the part, not the null model", {
 })
 
 test_that("the refusal is not repeated once per part", {
-  family <- gaussian_family(d = 2L)
+  family <- gaussian_location_family(d = 2L)
   null <- null_model(
     family,
     list(
@@ -712,7 +712,7 @@ test_that("the point method takes any family whose sample space is enumerable", 
 
   # A continuous sample space has an integral rather than a sum, and quadrature
   # returns an estimate, which a bound may not rest on.
-  gaussian <- gaussian_family(d = 2L)
+  gaussian <- gaussian_location_family(d = 2L)
   y <- random_variable(
     function(z) rep(1, nrow(as.matrix(z))),
     sample_space = gaussian@sample_space
@@ -731,7 +731,7 @@ test_that("the wildcard does not make every refusal its business", {
   # The point entry claims `parametric_family`, so every family has a
   # method that "claims" it. That must not let one method's obstruction speak
   # for all others.
-  gaussian <- gaussian_family(d = 2L)
+  gaussian <- gaussian_location_family(d = 2L)
   y <- random_variable(
     function(z) rep(1, nrow(as.matrix(z))),
     sample_space = gaussian@sample_space
@@ -865,7 +865,7 @@ test_that("estimate_sup() searches a sample space it cannot enumerate", {
   # `{theta_1 <= theta_2}` that is largest at the origin, on the boundary,
   # where it is `1 / (4 pi)`.
   set.seed(11)
-  family <- gaussian_family(d = 2L)
+  family <- gaussian_location_family(d = 2L)
   null <- null_model(
     family,
     halfspace_region(normal = c(1, -1), offset = 0)
@@ -889,7 +889,7 @@ test_that("estimate_sup() reads a ratio at nodes where both densities underflow"
   # `E_theta[q / p]` for two Gaussian densities is `exp(theta'a + |a|^2 / 2 +
   # (|m_p|^2 - |m_q|^2) / 2)` with `a = m_q - m_p`: an exponential of a linear
   # function of theta, whatever the distance involved.
-  family <- gaussian_family(d = 2L)
+  family <- gaussian_location_family(d = 2L)
   m_q <- c(0.5, -0.25)
   m_p <- c(0, 0.25)
   x <- likelihood(family(m_q)) / likelihood(family(m_p))

@@ -278,10 +278,14 @@ method(prepare_enclosure, bernstein_enclosure) <- function(
   control
 ) {
   # Check feasibility
-  check_bernstein_size(family@n_trials, family@k, control$max_coefficients)
+  check_bernstein_size(
+    family@params$n_trials,
+    family@params$k,
+    control$max_coefficients
+  )
   # Make lattice and get realised values of x
   bernstein_enclosure(
-    lattice = bernstein_lattice(family@n_trials, family@k),
+    lattice = bernstein_lattice(family@params$n_trials, family@params$k),
     values = evaluate_on_space(x, family)
   )
 }

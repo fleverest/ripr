@@ -19,7 +19,7 @@ q_binomial <- function(n = 10, p = 0.75) {
 }
 
 q_gaussian <- function(d = 1, mean = NULL, sigma = NULL) {
-  fam <- gaussian_family(d = d, sigma = sigma)
+  fam <- gaussian_location_family(d = d, sigma = sigma)
   if (is.null(mean)) {
     mean <- rep(0, d)
   }
@@ -272,7 +272,7 @@ test_that("Gauss-Hermite refuses a grid larger than max_nodes", {
 })
 
 test_that("Gauss-Hermite works for a Gaussian-prior alternative", {
-  fam <- gaussian_family(d = 1, sigma = matrix(1))
+  fam <- gaussian_location_family(d = 1, sigma = matrix(1))
   s <- list(
     family = fam,
     Q = mixture(fam, gaussian_dist(mean = 0.5, cov = matrix(2))),
@@ -287,7 +287,7 @@ test_that("Gauss-Hermite works for a Gaussian-prior alternative", {
 
 test_that("a finite mixing measure gets one grid per atom", {
   # One atom is a Gaussian alternative with the family's own covariance.
-  fam <- gaussian_family(d = 1L, sigma = matrix(2))
+  fam <- gaussian_location_family(d = 1L, sigma = matrix(2))
   one <- resolved(
     gh_engine(10L),
     list(family = fam, Q = mixture(fam, dirac(1.5)), at = 0)
@@ -310,7 +310,7 @@ test_that("a finite mixing measure gets one grid per atom", {
 })
 
 test_that("the node budget counts every component's grid", {
-  fam <- gaussian_family(d = 1L)
+  fam <- gaussian_location_family(d = 1L)
   three <- finite_dist(atoms = rbind(0, 1, 2), weights = rep(1 / 3, 3))
   expect_error(
     resolved(

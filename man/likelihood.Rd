@@ -21,7 +21,7 @@ A \link{likelihood_ratio} with no denominator.
 of these: \code{likelihood(Q) / likelihood(P_star)}.
 }
 \examples{
-fam <- gaussian_family(d = 2)
+fam <- gaussian_location_family(d = 2)
 Q <- likelihood(mixture(fam, dirac(c(0.5, 0.5))))
 Q
 Q(c(2, 2))

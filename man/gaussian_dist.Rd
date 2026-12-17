@@ -18,14 +18,14 @@ A \code{gaussian_dist}.
 }
 \description{
 \eqn{N(m, V)}{N(m, V)} on \eqn{\mathbb{R}^d}{R^d}. As a mixing measure over
-the mean of a \code{\link[=gaussian_family]{gaussian_family()}} with covariance \eqn{\Sigma}{sigma}, it
+the mean of a \code{\link[=gaussian_location_family]{gaussian_location_family()}} with covariance \eqn{\Sigma}{sigma}, it
 induces the mixture \eqn{N(m, \Sigma + V)}{N(m, sigma + V)} in closed form.
 
 \code{print()} shows the mean and covariance, summarising the
 covariance by its size above eight dimensions.
 }
 \examples{
-fam <- gaussian_family(d = 2L)
+fam <- gaussian_location_family(d = 2L)
 prior <- gaussian_dist(mean = c(0, 0), cov = diag(2))
 log_density(fam(prior), c(0.5, 0.5))
 }

@@ -633,7 +633,7 @@ sit somewhere gradient ascent could not reach.</p>
 <p>Where no bounding method has been implemented for a given combination
 of family and region geometry, <code>bound_sup()</code> refuses
 outright:</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>gaussian <span class="ot">&lt;-</span> <span class="fu">gaussian_family</span>(<span class="at">d =</span> <span class="dv">2</span><span class="dt">L</span>)</span>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>gaussian <span class="ot">&lt;-</span> <span class="fu">gaussian_location_family</span>(<span class="at">d =</span> <span class="dv">2</span><span class="dt">L</span>)</span>
 <span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>null <span class="ot">&lt;-</span> <span class="fu">null_model</span>(</span>
 <span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>  gaussian,</span>
 <span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a>  <span class="fu">halfspace_region</span>(<span class="at">normal =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="sc">-</span><span class="dv">1</span>), <span class="at">offset =</span> <span class="dv">0</span>)</span>
@@ -642,7 +642,7 @@ outright:</p>
 <span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a><span class="fu">bound_sup</span>(Y, null)</span>
 <span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="co">#&gt; Error:</span></span>
 <span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="co">#&gt; ! Cannot bound:</span></span>
-<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a><span class="co">#&gt; No bounding method is implemented for gaussian_family expectations over halfspace_region.</span></span>
+<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a><span class="co">#&gt; No bounding method is implemented for gaussian_location_family expectations over halfspace_region.</span></span>
 <span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">#&gt; Bounding this requires deriving and implementing one. In the meantime, `estimate_sup()` can search and approximate the least upper bound.</span></span></code></pre></div>
 <p><code>estimate_sup()</code> still works here as it needs no bounding
 method, only a search. The Gaussian sample space cannot be enumerated,
@@ -660,7 +660,7 @@ alternative.</p>
 <span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>found</span>
 <span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a><span class="co">#&gt; &lt;ripr_estimate&gt;</span></span>
 <span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a><span class="co">#&gt;   X = P[theta = (0, 0)]</span></span>
-<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a><span class="co">#&gt;   under null_model: gaussian_family over 1 part</span></span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a><span class="co">#&gt;   under null_model: gaussian_location_family over 1 part</span></span>
 <span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a><span class="co">#&gt;   sup E[X] &gt;= 0.07957749  (estimated, not bounded)</span></span>
 <span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a><span class="co">#&gt;   attained at theta = (-2.36e-10, 3.15e-10), in part 1</span></span></code></pre></div>
 </div>
@@ -672,7 +672,7 @@ extending rather than just using the package:</p>
 <ul>
 <li><code>?parametric_family</code> describes the interface a new
 observation model must implement: <code>compile_loglik()</code>,
-<code>score()</code> and <code>kernel_draw()</code>.
+<code>score()</code> and <code>draw_at()</code>.
 <code>?sample_space</code> and <code>?polyhedron_region</code> describe
 the two sets it maps between, and <code>?distribution</code> the laws
 <code>fam(theta)</code> returns.</li>

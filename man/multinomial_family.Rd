@@ -12,7 +12,8 @@ multinomial_family(n_trials, k)
 \item{k}{Integer. Number of categories.}
 }
 \value{
-A \code{multinomial_family}.
+A \code{multinomial_family}, which is an \link{exponential_family} with
+natural parameter the log probabilities and one chart, \code{probabilities}.
 }
 \description{
 The \code{n_trials}-trial, \code{k}-category multinomial over \code{\link[=count_space]{count_space()}}, with

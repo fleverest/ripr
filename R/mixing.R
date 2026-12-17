@@ -369,7 +369,7 @@ method(mixture_log_density, list(finite_dist, parametric_family)) <- function(
   x
 ) {
   row_logsumexp(add_by_col(
-    kernel_loglik_batch(family, mixing@atoms, x),
+    loglik_batch(family, mixing@atoms, x),
     log(mixing@weights)
   ))
 }
@@ -382,7 +382,7 @@ method(mixture_log_density, list(continuous_dist, parametric_family)) <-
       class_name(mixing),
       "` over a `",
       class_name(family),
-      "`. Mixing a continuous measure through a kernel is an integral, and ",
+      "`. Mixing a continuous measure through a family is an integral, and ",
       "only some pairings have one in closed or quadrature form.\n",
       "This is not approximated by Monte Carlo by default, see ",
       "`discretise(mixing, n)` if you would like to approximate the ",

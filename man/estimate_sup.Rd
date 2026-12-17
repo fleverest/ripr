@@ -52,7 +52,7 @@ estimate_sup(X, plurality)
 # A continuous sample space is searched the same way, under a rule that
 # integrates over it. Every evaluation is a quadrature rule here, so the
 # search is run at a lower resolution than the enumerable one above.
-gaussian <- gaussian_family(d = 2L)
+gaussian <- gaussian_location_family(d = 2L)
 halfspace <- null_model(
   gaussian,
   halfspace_region(normal = c(1, -1), offset = 0)

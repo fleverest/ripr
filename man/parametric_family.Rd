@@ -12,7 +12,8 @@ parametric_family(sample_space, parameter_space)
 \item{sample_space}{The \link{space} that outcomes belong to.}
 
 \item{parameter_space}{The \link{polyhedron_region} that parameter lives in. For
-instance, the standard simplex for Multinomial proportions.}
+instance, the standard simplex for Multinomial proportions, or all of R^d
+for a Gaussian location family.}
 }
 \value{
 A callable \code{parametric_family}.
@@ -32,7 +33,8 @@ Families are callable: \code{fam(theta)} is the \link{distribution}
 parameter space is the \code{\link[=mixture]{mixture()}} \eqn{P_W}{P_W}.
 
 This is effectively an abstract class. It has no \code{\link[=compile_loglik]{compile_loglik()}} method,
-so use a concrete family instead.
+so use a concrete family instead. To add a family, extend
+\link{exponential_family} if it is one, and this class otherwise.
 }
 \examples{
 fam <- multinomial_family(n_trials = 4L, k = 3L)

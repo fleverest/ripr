@@ -30,7 +30,7 @@ NULL
 #' @return A function, or a string.
 #' @seealso [bound_sup()]
 #' @examples
-#' fam <- gaussian_family(d = 2L)
+#' fam <- gaussian_location_family(d = 2L)
 #' x <- likelihood(fam(c(1, 0))) / likelihood(fam(c(0, 0)))
 #' bounds <- log_expectation_bounds(fam, x)
 #' bounds(rbind(c(0, 0), c(0.5, 0.5)))

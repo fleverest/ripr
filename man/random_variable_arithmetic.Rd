@@ -20,7 +20,7 @@ Two random variables must share a sample space; a mismatch is an error when
 the expression is built, not when it is evaluated.
 }
 \examples{
-fam <- gaussian_family(d = 1)
+fam <- gaussian_location_family(d = 1)
 X <- random_variable(\(x) dnorm(x, 1), sample_space = fam@sample_space)
 Y <- 2 * X + 3
 Y(as.matrix(0:2))

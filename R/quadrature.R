@@ -291,7 +291,7 @@ method(
 #' @references
 #'   \insertRef{GolubWelsch1969}{ripr}
 #' @examples
-#' fam <- gaussian_family(d = 2L)
+#' fam <- gaussian_location_family(d = 2L)
 #' null <- null_model(fam, halfspace_region(normal = c(1, -1)))
 #' ripr_init(fam(c(1, 0)), null, engine = gh_engine(n_nodes = 10L))
 #'

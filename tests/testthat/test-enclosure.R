@@ -82,12 +82,15 @@ test_that("the default edge is the longest", {
 })
 
 test_that("bounding_method() errors if the pair is not implemented", {
-  fam <- gaussian_family(d = 2L)
+  fam <- gaussian_location_family(d = 2L)
   cell <- simplex_region(vertices = rbind(c(0, 0), c(1, 0), c(0, 1)))
   x <- random_variable(function(z) rep(1, nrow(z)), fam@sample_space)
   why <- bounding_method(fam, cell, x)
   expect_type(why, "character")
-  expect_match(why, "No bounding method is implemented for gaussian_family")
+  expect_match(
+    why,
+    "No bounding method is implemented for gaussian_location_family"
+  )
 })
 
 test_that("bounding_method() selects bernstein for multinomial", {

@@ -13,11 +13,13 @@ NULL
 #' parameter space is the [mixture()] \eqn{P_W}{P_W}.
 #'
 #' This is effectively an abstract class. It has no [compile_loglik()] method,
-#' so use a concrete family instead.
+#' so use a concrete family instead. To add a family, extend
+#' [exponential_family] if it is one, and this class otherwise.
 #'
 #' @param sample_space The [space] that outcomes belong to.
 #' @param parameter_space The [polyhedron_region] that parameter lives in. For
-#'   instance, the standard simplex for Multinomial proportions.
+#'   instance, the standard simplex for Multinomial proportions, or all of R^d
+#'   for a Gaussian location family.
 #' @return A callable `parametric_family`.
 #' @examples
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
@@ -109,7 +111,7 @@ compile_loglik <- new_generic("compile_loglik", "family", function(family, x) {
 #' every call; in a loop, call [compile_loglik()] once instead.
 #' @keywords internal
 #' @noRd
-kernel_loglik_batch <- function(family, theta_mat, x) {
+loglik_batch <- function(family, theta_mat, x) {
   compile_loglik(family, x)(theta_mat)
 }
 
@@ -136,8 +138,6 @@ score <- new_generic("score", "family", function(family, theta, x) {
 #' Returns `function(theta_mat, log_m)` giving the `(C, d)` matrix whose row
 #' `c` is \eqn{\sum_x e^{m(x)} \nabla_\theta p_{\theta_c}(x)}{sum_x exp(m(x))
 #' grad p_theta_c(x)}, for `log_m` a length-`M` vector over the rows of `x`.
-#' Every first-order quantity of the fit is of this form: the gradient of
-#' \eqn{G(\theta)}{G(theta)} takes `log_m = log q - log P`.
 #'
 #' The default goes through [score()], as \eqn{p_\theta s_\theta}{p_theta
 #' s_theta}, skipping outcomes of zero density. That is exact wherever the
@@ -192,16 +192,232 @@ method(compile_density_grad, parametric_family) <- function(family, x) {
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
 #'
 #' # Five draws from one parameter: repeat it across five rows.
-#' kernel_draw(fam, matrix(c(0.5, 0.3, 0.2), nrow = 5L, ncol = 3L, byrow = TRUE))
+#' draw_at(fam, matrix(c(0.5, 0.3, 0.2), nrow = 5L, ncol = 3L, byrow = TRUE))
 #'
 #' # One draw from each of three different parameters.
-#' kernel_draw(fam, rbind(c(0.5, 0.3, 0.2), c(0.2, 0.2, 0.6), c(0.9, 0.05, 0.05)))
+#' draw_at(fam, rbind(c(0.5, 0.3, 0.2), c(0.2, 0.2, 0.6), c(0.9, 0.05, 0.05)))
 #' @seealso [compile_loglik()], the density half of the same pair.
 #' @export
-kernel_draw <- new_generic(
-  "kernel_draw",
+draw_at <- new_generic(
+  "draw_at",
   "family",
   function(family, theta_mat) {
     S7::S7_dispatch()
   }
 )
+
+
+# --- Exponential families -----------------------------------------------------
+
+#' Exponential families
+#'
+#' A family with densities
+#' \eqn{p_\eta(x) = h(x) \exp\{\langle \eta, T(x) \rangle - A(\eta)\}}{p_eta(x) = h(x) exp(<eta, T(x)> - A(eta))},
+#' written in terms of the natural parameter \eqn{\eta}{eta}. From
+#' \eqn{T}{T}, \eqn{h}{h}, \eqn{A}{A} and the mean map, the package derives
+#' what fitting and bounding need: the log-likelihood, the score, and the null
+#' expectation of a ratio of two members, which is closed form in the log
+#' partition \eqn{A}{A}.
+#'
+#' When users do not wish to work in the natural parametrisation, e.g. using
+#' probabilities for the multinomial rather than log-probabilities, we may hide
+#' it behind a *chart*: coordinates \eqn{\theta}{theta} with a map to the
+#' natural parameter. A family carries one working chart, and its
+#' `parameter_space` is that chart's.
+#'
+#' [multinomial_family()] and [gaussian_location_family()] are the families
+#' provided. A family may override a generic formula with its own method,
+#' where it has a faster one or one that is exact on the boundary of the
+#' parameter space.
+#'
+#' @param name A label, such as `"multinomial"`.
+#' @param params A named list of the family's constants.
+#' @param sample_space The [space] that outcomes belong to.
+#' @param statistic `function(x)`: `(M, K)` outcomes to the `(M, p)` sufficient
+#'   statistic \eqn{T(x)}{T(x)}.
+#' @param log_base `function(x)`: the log base measure \eqn{\log h(x)}{log h(x)},
+#'   length `M`.
+#' @param log_partition `function(eta)`: \eqn{A}{A} at each row of a `(C, p)`
+#'   matrix of natural parameters.
+#' @param mean `function(eta)`: the gradient of \eqn{A}{A}, the mean of
+#'   \eqn{T}{T}, as a `(C, p)` matrix.
+#' @param natural_domain The [polyhedron_region] on which \eqn{A}{A} is finite.
+#' @param draw `function(eta)`: one outcome per row of `eta`.
+#' @param charts A named list of charts, each from [family_chart()].
+#' @param chart The name of the working chart; the first by default.
+#' @return A callable `exponential_family`, which is a [parametric_family].
+#' @examples
+#' fam <- multinomial_family(n_trials = 4L, k = 3L)
+#' fam@name
+#' fam@params
+#' names(fam@charts)
+#'
+#' # The natural parameter of a point in the working chart, and back.
+#' eta <- to_natural(fam, c(0.5, 0.3, 0.2))
+#' fam@charts$probabilities$from_natural(eta)
+#'
+#' # A is the log-partition function; its gradient is the mean of T.
+#' fam@log_partition(eta)
+#' fam@mean(eta)
+#' @export
+exponential_family <- new_class(
+  "exponential_family",
+  parent = parametric_family,
+  properties = list(
+    name = class_character,
+    params = class_list,
+    statistic = class_function,
+    log_base = class_function,
+    log_partition = class_function,
+    mean = class_function,
+    natural_domain = polyhedron_region,
+    draw = class_function,
+    charts = class_list,
+    chart = class_character
+  ),
+  constructor = function(
+    name,
+    params,
+    sample_space,
+    statistic,
+    log_base,
+    log_partition,
+    mean,
+    natural_domain,
+    draw,
+    charts,
+    chart = names(charts)[[1L]]
+  ) {
+    if (!chart %in% names(charts)) {
+      stop("`chart` must name one of `charts`.", call. = FALSE)
+    }
+    new_object(
+      parametric_family(
+        sample_space = sample_space,
+        parameter_space = charts[[chart]]$space
+      ),
+      name = name,
+      params = params,
+      statistic = statistic,
+      log_base = log_base,
+      log_partition = log_partition,
+      mean = mean,
+      natural_domain = natural_domain,
+      draw = draw,
+      charts = charts,
+      chart = chart
+    )
+  }
+)
+
+
+#' A chart of an exponential family
+#'
+#' Coordinates for a family's parameter, with their map onto the natural
+#' parameter.
+#' @param to_natural `function(theta)`: `(C, d)` chart coordinates to `(C, p)`
+#'   natural parameters.
+#' @param from_natural `function(eta)`: the inverse.
+#' @param jacobian `function(theta)`: the `(p, d)` derivative of `to_natural`
+#'   at one point.
+#' @param space The [polyhedron_region] of valid coordinates.
+#' @return A list of the four.
+#' @examples
+#' fam <- gaussian_location_family(d = 2L)
+#' fam@charts$mean$jacobian(c(0, 0))
+#' @export
+family_chart <- function(to_natural, from_natural, jacobian, space) {
+  list(
+    to_natural = to_natural,
+    from_natural = from_natural,
+    jacobian = jacobian,
+    space = space
+  )
+}
+
+
+#' @describeIn exponential_family The natural parameter of each row of
+#'   `theta`, given in the family's working chart.
+#' @param family An `exponential_family`.
+#' @param theta A point, or a matrix of one point per row, in the working
+#'   chart.
+#' @export
+to_natural <- function(family, theta) {
+  family@charts[[family@chart]]$to_natural(as_row_matrix(theta))
+}
+
+
+#' The generic log-likelihood, `<eta, T(x)> - A(eta) + log h(x)`
+#'
+#' The product treats `0 * -Inf` as `0`: a statistic of zero against a natural
+#' parameter of minus infinity (a zero count of a category of probability
+#' zero) contributes nothing.
+#' @keywords internal
+#' @noRd
+expfam_loglik <- function(family, x) {
+  x <- as_row_matrix(x)
+  t_x <- family@statistic(x)
+  log_h <- family@log_base(x)
+  function(theta_mat) {
+    eta <- to_natural(family, theta_mat)
+    add_by_col(tcrossprod_0_ninf(t_x, eta), -family@log_partition(eta)) + log_h
+  }
+}
+
+method(compile_loglik, exponential_family) <- function(family, x) {
+  expfam_loglik(family, x)
+}
+
+
+#' The generic score in chart coordinates, `(T(x) - mean(eta)) J(theta)`
+#' @keywords internal
+#' @noRd
+expfam_score <- function(family, theta, x) {
+  eta <- to_natural(family, theta)
+  centred <- add_by_col(
+    family@statistic(as_row_matrix(x)),
+    -as.numeric(family@mean(eta))
+  )
+  centred %*% family@charts[[family@chart]]$jacobian(as.numeric(theta))
+}
+
+method(score, exponential_family) <- function(family, theta, x) {
+  expfam_score(family, theta, x)
+}
+
+
+method(draw_at, exponential_family) <- function(family, theta_mat) {
+  family@draw(to_natural(family, theta_mat))
+}
+
+
+#' `log E_theta[p_mu / p_nu]` for members of one exponential family
+#'
+#' Closed form through the log-partition function alone:
+#' `A(eta + mu - nu) - A(eta) - A(mu) + A(nu)`, with every parameter natural.
+#' Infinite where `eta + mu - nu` leaves the natural domain.
+#' @param family An [exponential_family].
+#' @param theta,mu,nu Parameters in the working chart: `theta` one point per
+#'   row, `mu` and `nu` one point each.
+#' @return One value per row of `theta`.
+#' @examples
+#' fam <- multinomial_family(n_trials = 4L, k = 3L)
+#' log_ratio_expectation(
+#'   fam,
+#'   theta = c(0.5, 0.5, 0),
+#'   mu = c(0.4, 0.35, 0.25),
+#'   nu = c(1, 1, 1) / 3
+#' )
+#' @export
+log_ratio_expectation <- function(family, theta, mu, nu) {
+  a <- family@log_partition
+  eta <- to_natural(family, theta)
+  mu <- to_natural(family, mu)
+  nu <- to_natural(family, nu)
+  shift <- as.numeric(mu - nu)
+  shifted <- add_by_col(eta, shift)
+  # A category the null parameter never produces keeps its `-Inf`: the ratio
+  # is only ever evaluated at outcomes that have it at zero.
+  shifted[is.nan(shifted)] <- -Inf
+  a(shifted) - a(eta) - a(mu) + a(nu)
+}

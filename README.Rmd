@@ -136,7 +136,7 @@ Q <- family(c(0.40, 0.35, 0.25))
 set.seed(1)
 fit <- ripr(Q, plurality, tol = 1e-10)
 
-c(kl = fit@kl, gap = fit@gap_final, atoms = n_atoms(fit@W0))
+round(c(kl = fit@kl, gap = fit@gap_final, atoms = n_atoms(fit@W0)), 8)
 ```
 
 ```{r plot-plurality-fit}

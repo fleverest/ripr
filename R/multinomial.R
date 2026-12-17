@@ -16,34 +16,46 @@ log_multinom_coef <- function(x, n) {
 #'
 #' @param n_trials Integer. Trials per observation.
 #' @param k Integer. Number of categories.
-#' @return A `multinomial_family`.
+#' @return A `multinomial_family`, which is an [exponential_family] with
+#'   natural parameter the log probabilities and one chart, `probabilities`.
 #' @examples
 #' multinomial_family(n_trials = 20L, k = 3L)
 #' @export
 multinomial_family <- new_class(
   "multinomial_family",
-  parent = parametric_family,
-  properties = list(
-    n_trials = class_numeric,
-    k = class_numeric
-  ),
+  parent = exponential_family,
   constructor = function(n_trials, k) {
     space <- count_space(n_trials = n_trials, k = k)
-    new_object(
-      parametric_family(
-        sample_space = space,
-        parameter_space = simplex_region(vertices = diag(space@k))
-      ),
-      n_trials = space@n_trials,
-      k = space@k
-    )
+    n <- space@n_trials
+    k <- space@k
+    new_object(exponential_family(
+      name = "multinomial",
+      params = list(n_trials = n, k = k),
+      sample_space = space,
+      statistic = function(x) x,
+      log_base = function(x) log_multinom_coef(x, n),
+      log_partition = function(eta) n * row_logsumexp(eta),
+      mean = function(eta) n * exp(eta - row_logsumexp(eta)),
+      natural_domain = real_region(k),
+      draw = function(eta) {
+        multinomial_draw(exp(eta - row_logsumexp(eta)), n)
+      },
+      charts = list(
+        probabilities = family_chart(
+          to_natural = log,
+          from_natural = function(eta) exp(eta - row_logsumexp(eta)),
+          jacobian = function(theta) diag(1 / theta, nrow = length(theta)),
+          space = simplex_region(vertices = diag(k))
+        )
+      )
+    ))
   }
 )
 
 
 method(compile_loglik, multinomial_family) <- function(family, x) {
   x <- as_row_matrix(x)
-  log_coef <- log_multinom_coef(x, family@n_trials)
+  log_coef <- log_multinom_coef(x, family@params$n_trials)
 
   function(theta_mat) {
     # Not tcrossprod because a zero count of a category with probability zero
@@ -63,7 +75,7 @@ method(score, multinomial_family) <- function(family, theta, x) {
 # `0 * Inf` and the default would drop the outcomes with `x_j = 1`.
 method(compile_density_grad, multinomial_family) <- function(family, x) {
   x <- as_row_matrix(x)
-  log_coef <- log_multinom_coef(x, family@n_trials)
+  log_coef <- log_multinom_coef(x, family@params$n_trials)
   blocks <- lapply(seq_len(ncol(x)), function(j) {
     rows <- which(x[, j] > 0)
     lowered <- x[rows, , drop = FALSE]
@@ -90,14 +102,17 @@ method(compile_density_grad, multinomial_family) <- function(family, x) {
 }
 
 
-method(kernel_draw, multinomial_family) <- function(family, theta_mat) {
+#' One multinomial outcome per row of `theta_mat`
+#' @keywords internal
+#' @noRd
+multinomial_draw <- function(theta_mat, n_trials) {
   # Conditional binomials, `x_j | x_<j ~ Binom(n - sum x_<j, p_j / (1 - sum
   # p_<j))`, vectorised over rows so only `k - 1` `rbinom()` calls.
   theta_mat <- as_row_matrix(theta_mat)
   m <- nrow(theta_mat)
   k <- ncol(theta_mat)
   out <- matrix(0L, nrow = m, ncol = k)
-  remaining <- rep(as.integer(family@n_trials), m)
+  remaining <- rep(as.integer(n_trials), m)
   unspent <- rep(1, m)
   for (j in seq_len(k - 1L)) {
     share <- ifelse(unspent > 0, pmin(1, pmax(0, theta_mat[, j] / unspent)), 0)

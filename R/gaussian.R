@@ -34,19 +34,15 @@ as_covariance <- function(sigma, d, what = "sigma") {
 #'
 #' @param d Integer dimension of the observation.
 #' @param sigma Known covariance matrix, or `NULL` for the identity.
-#' @return A `gaussian_family`.
+#' @return A `gaussian_location_family`, which is an [exponential_family] with
+#'   natural parameter \eqn{\Sigma^{-1}\theta}{sigma^-1 theta} and one chart, `mean`.
 #' @examples
-#' gaussian_family(d = 2L)
-#' gaussian_family(d = 2L, sigma = diag(c(1, 4)))
+#' gaussian_location_family(d = 2L)
+#' gaussian_location_family(d = 2L, sigma = diag(c(1, 4)))
 #' @export
-gaussian_family <- new_class(
-  "gaussian_family",
-  parent = parametric_family,
-  properties = list(
-    d = class_numeric,
-    sigma = class_any,
-    sigma_inv = class_any
-  ),
+gaussian_location_family <- new_class(
+  "gaussian_location_family",
+  parent = exponential_family,
   constructor = function(d, sigma = NULL) {
     d <- as.integer(d)
     stopifnot(
@@ -55,61 +51,77 @@ gaussian_family <- new_class(
         d >= 1L
     )
     sigma <- as_covariance(sigma, d)
-    new_object(
-      parametric_family(
-        sample_space = real_region(d),
-        parameter_space = real_region(d)
-      ),
-      d = d,
-      sigma = sigma,
-      sigma_inv = chol2inv(chol(sigma))
-    )
+    sigma_inv <- chol2inv(chol(sigma))
+    log_det <- as.numeric(determinant(sigma)$modulus)
+    new_object(exponential_family(
+      name = "gaussian_location",
+      params = list(d = d, sigma = sigma, sigma_inv = sigma_inv),
+      sample_space = real_region(d),
+      statistic = function(x) x,
+      log_base = function(x) {
+        -0.5 *
+          d *
+          log(2 * pi) -
+          0.5 * log_det -
+          0.5 * rowSums((x %*% sigma_inv) * x)
+      },
+      # eta = sigma^-1 theta, so A(eta) = eta' sigma eta / 2.
+      log_partition = function(eta) 0.5 * rowSums((eta %*% sigma) * eta),
+      mean = function(eta) eta %*% sigma,
+      natural_domain = real_region(d),
+      draw = function(eta) {
+        eta %*%
+          sigma +
+          mvtnorm::rmvnorm(nrow(eta), sigma = sigma, method = "chol")
+      },
+      charts = list(
+        mean = family_chart(
+          to_natural = function(theta) theta %*% sigma_inv,
+          from_natural = function(eta) eta %*% sigma,
+          jacobian = function(theta) sigma_inv,
+          space = real_region(d)
+        )
+      )
+    ))
   }
 )
 
 
-method(compile_loglik, gaussian_family) <- function(family, x) {
+method(compile_loglik, gaussian_location_family) <- function(family, x) {
   x <- as_row_matrix(x)
   # log p(x | theta) = [terms in x only] + x' S^-1 theta - 0.5 theta' S^-1 theta.
-  x_sinv <- x %*% family@sigma_inv
+  x_sinv <- x %*% family@params$sigma_inv
   const <- -0.5 *
-    family@d *
+    family@params$d *
     log(2 * pi) -
-    0.5 * as.numeric(determinant(family@sigma)$modulus) -
+    0.5 * as.numeric(determinant(family@params$sigma)$modulus) -
     0.5 * rowSums(x_sinv * x)
 
   function(theta_mat) {
     theta_mat <- as_row_matrix(theta_mat)
-    quad <- 0.5 * rowSums((theta_mat %*% family@sigma_inv) * theta_mat)
+    quad <- 0.5 * rowSums((theta_mat %*% family@params$sigma_inv) * theta_mat)
     add_by_col(tcrossprod(x_sinv, theta_mat), -quad) + const
   }
 }
 
 
-method(score, gaussian_family) <- function(family, theta, x) {
+method(score, gaussian_location_family) <- function(family, theta, x) {
   # Row form of `sigma_inv (x - theta)`; valid as `sigma_inv` is symmetric.
-  add_by_col(as_row_matrix(x), -theta) %*% family@sigma_inv
-}
-
-
-method(kernel_draw, gaussian_family) <- function(family, theta_mat) {
-  theta_mat <- as_row_matrix(theta_mat)
-  theta_mat +
-    mvtnorm::rmvnorm(nrow(theta_mat), sigma = family@sigma, method = "chol")
+  add_by_col(as_row_matrix(x), -theta) %*% family@params$sigma_inv
 }
 
 
 #' Multivariate Gaussian distribution
 #'
 #' \eqn{N(m, V)}{N(m, V)} on \eqn{\mathbb{R}^d}{R^d}. As a mixing measure over
-#' the mean of a [gaussian_family()] with covariance \eqn{\Sigma}{sigma}, it
+#' the mean of a [gaussian_location_family()] with covariance \eqn{\Sigma}{sigma}, it
 #' induces the mixture \eqn{N(m, \Sigma + V)}{N(m, sigma + V)} in closed form.
 #'
 #' @param mean Numeric mean vector.
 #' @param cov Covariance matrix, symmetric positive definite.
 #' @return A `gaussian_dist`.
 #' @examples
-#' fam <- gaussian_family(d = 2L)
+#' fam <- gaussian_location_family(d = 2L)
 #' prior <- gaussian_dist(mean = c(0, 0), cov = diag(2))
 #' log_density(fam(prior), c(0.5, 0.5))
 #' @export
@@ -160,7 +172,10 @@ method(print, gaussian_dist) <- function(x, ...) {
 }
 
 
-method(mixture_log_density, list(gaussian_dist, gaussian_family)) <- function(
+method(
+  mixture_log_density,
+  list(gaussian_dist, gaussian_location_family)
+) <- function(
   mixing,
   family,
   x
@@ -168,18 +183,23 @@ method(mixture_log_density, list(gaussian_dist, gaussian_family)) <- function(
   mvtnorm::dmvnorm(
     as_row_matrix(x),
     mixing@mean,
-    family@sigma + mixing@cov,
+    family@params$sigma + mixing@cov,
     log = TRUE
   )
 }
 
 
-method(mixture_draw, list(gaussian_dist, gaussian_family)) <- function(
+method(mixture_draw, list(gaussian_dist, gaussian_location_family)) <- function(
   mixing,
   family,
   n
 ) {
-  mvtnorm::rmvnorm(n, mixing@mean, family@sigma + mixing@cov, method = "chol")
+  mvtnorm::rmvnorm(
+    n,
+    mixing@mean,
+    family@params$sigma + mixing@cov,
+    method = "chol"
+  )
 }
 
 
@@ -204,12 +224,12 @@ method(reference_point, gaussian_dist) <- function(x) x@mean
 
 method(
   mixture_gaussian_components,
-  list(finite_dist, gaussian_family)
+  list(finite_dist, gaussian_location_family)
 ) <- function(mixing, family) {
   lapply(seq_len(nrow(mixing@atoms)), function(i) {
     list(
       mean = mixing@atoms[i, ],
-      cov = family@sigma,
+      cov = family@params$sigma,
       weight = mixing@weights[[i]]
     )
   })
@@ -218,9 +238,13 @@ method(
 
 method(
   mixture_gaussian_components,
-  list(gaussian_dist, gaussian_family)
+  list(gaussian_dist, gaussian_location_family)
 ) <- function(mixing, family) {
-  list(list(mean = mixing@mean, cov = family@sigma + mixing@cov, weight = 1))
+  list(list(
+    mean = mixing@mean,
+    cov = family@params$sigma + mixing@cov,
+    weight = 1
+  ))
 }
 
 
@@ -261,7 +285,10 @@ method(
 # A P with several atoms has no closed form at the vertices, because 1 / p
 # is then not the exponential of a quadratic.
 
-method(log_expectation_bounds, list(gaussian_family, likelihood_ratio)) <-
+method(
+  log_expectation_bounds,
+  list(gaussian_location_family, likelihood_ratio)
+) <-
   function(family, x) {
     ratio <- gaussian_ratio(x, family)
     if (is.null(ratio)) {
@@ -272,8 +299,8 @@ method(log_expectation_bounds, list(gaussian_family, likelihood_ratio)) <-
         "vertex's expectation, which are not implemented"
       ))
     }
-    sigma_inv <- family@sigma_inv
-    terms <- gaussian_terms(sigma_inv, log_det(family@sigma), ratio)
+    sigma_inv <- family@params$sigma_inv
+    terms <- gaussian_terms(sigma_inv, log_det(family@params$sigma), ratio)
     function(theta) {
       v <- gaussian_log_g(sigma_inv, terms, theta)
       cbind(v, v, deparse.level = 0)
@@ -309,8 +336,8 @@ gaussian_ratio <- function(x, family) {
 gaussian_components_of <- function(dist, family) {
   if (
     !S7_inherits(dist, mixture) ||
-      !S7_inherits(dist@family, gaussian_family) ||
-      dist@family@d != family@d
+      !S7_inherits(dist@family, gaussian_location_family) ||
+      dist@family@params$d != family@params$d
   ) {
     return(NULL)
   }

@@ -877,7 +877,7 @@ test_that("estimate_sup() searches a sample space it cannot enumerate", {
   expect_equal(found@log_sup_lb, log(found@sup_lb))
 })
 
-test_that("estimate_sup() reads a ratio at nodes where the ratio itself is NaN", {
+test_that("estimate_sup() reads a ratio at nodes where both densities underflow", {
   # `E_theta[q / p]` for two Gaussian densities is `exp(theta'a + |a|^2 / 2 +
   # (|m_p|^2 - |m_q|^2) / 2)` with `a = m_q - m_p`: an exponential of a linear
   # function of theta, whatever the distance involved.
@@ -895,15 +895,21 @@ test_that("estimate_sup() reads a ratio at nodes where the ratio itself is NaN",
   expect_equal(found@log_sup_lb, truth)
   expect_equal(found@sup_lb, exp(truth))
 
-  # The same variable evaluated directly, which is what the log form is for:
-  # both densities have underflowed at nodes this far out, and every node
-  # comes back `0 / 0`.
+  # Both densities have underflowed at nodes this far out. The ratio is formed
+  # through its log form, so its values there are still the true ones.
   nodes <- ripr_init(family(far), null, engine = engine)@engine@nodes
-  expect_true(all(is.nan(x(nodes))))
+  q <- exp(log_density(family(m_q), nodes))
+  p <- exp(log_density(family(m_p), nodes))
+  expect_true(all(q == 0) && all(p == 0))
+  expect_equal(x(nodes), exp(x@log_f(nodes)))
+  expect_true(all(is.finite(x(nodes))))
 
-  # And with the log form stripped off there is nothing left to report.
+  # Divided by value, with no log form, every node comes back `0 / 0` and
+  # there is nothing left to report.
   direct <- random_variable(
-    function(y) x(y),
+    function(y) {
+      exp(log_density(family(m_q), y)) / exp(log_density(family(m_p), y))
+    },
     sample_space = family@sample_space
   )
   expect_error(

@@ -388,3 +388,34 @@ test_that("format() gives the expression, and does not error", {
     fixed = TRUE
   )))
 })
+
+
+test_that("a ratio is formed through its log form where both densities underflow", {
+  # At 60 trials all in the second category, both pmfs are below the smallest
+  # double: (1e-6)^60 over (1e-7)^60. The ratio is 1e60, not 0 / 0.
+  fam <- multinomial_family(n_trials = 60L, k = 3L)
+  top <- fam(c(0.5, 1e-6, 0.5 - 1e-6))
+  bottom <- fam(c(0.5, 1e-7, 0.5 - 1e-7))
+  x <- rbind(c(0, 60, 0), c(30, 0, 30))
+  expect_identical(exp(log_density(top, x[1L, , drop = FALSE])), 0)
+  expect_identical(exp(log_density(bottom, x[1L, , drop = FALSE])), 0)
+
+  X <- likelihood(top) / likelihood(bottom)
+  expect_equal(X(x), c(1e60, exp(X@log_f(x)[2L])), tolerance = 1e-10)
+
+  # So a null whose worst case sits at that corner can be bounded.
+  null <- null_model(
+    fam,
+    simplex_region(vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1)))
+  )
+  bound <- bound_sup(X, null, tol = 1e-3)
+  expect_equal(bound@sup_ub, 1e60, tolerance = 1e-6)
+})
+
+test_that("a variable without a log form is still combined by value", {
+  space <- count_space(4L, 2L)
+  plain <- random_variable(function(x) x[, 1L], sample_space = space)
+  x <- rbind(c(0, 4), c(3, 1))
+  expect_identical((plain / 2)(x), c(0, 1.5))
+  expect_identical((plain - 5)(x), c(-5, -2))
+})

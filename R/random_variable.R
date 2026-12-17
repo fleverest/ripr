@@ -393,8 +393,10 @@ value_operand <- function(e) {
 }
 
 
-#' Build the derived variable for a binary operator. The log form is carried
-#' along, so a likelihood ratio stays finite where `X / Y` is near `0 / 0`.
+#' Build the derived variable for a binary operator. Where both operands have
+#' a log form the result is formed through it, as `exp(log_f(x))`, so a
+#' likelihood ratio whose two densities both underflow is still its true value
+#' and not `0 / 0`. Otherwise the operator acts on the values directly.
 #' @keywords internal
 #' @noRd
 combine_rv <- function(e1, e2, symbol) {
@@ -411,9 +413,13 @@ combine_rv <- function(e1, e2, symbol) {
   }
 
   random_variable(
-    function(x) {
-      force(x)
-      op(left(x), right(x))
+    if (!is.null(log_f)) {
+      function(x) exp(log_f(x))
+    } else {
+      function(x) {
+        force(x)
+        op(left(x), right(x))
+      }
     },
     sample_space = space,
     op = symbol,

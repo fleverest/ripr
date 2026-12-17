@@ -672,7 +672,17 @@ test_that("a point null is bounded by evaluation, exactly", {
   x <- tabulated_rv(family, values)
   theta <- c(0.5, 0.3, 0.2)
 
-  res <- bound_sup(x, null_model(family, point_region(theta = theta)), tol = 0)
+  # Under a multinomial the point is bounded as a one-vertex simplex. Its
+  # Bernstein coefficients all equal the value, but only up to rounding: on
+  # some platforms (macOS on arm64) the largest and the vertex's differ in the
+  # last bit. So the tolerance asked for is rounding, not zero, which would
+  # send that last bit to be split until the budget runs out.
+  rounding <- 1e-13
+  res <- bound_sup(
+    x,
+    null_model(family, point_region(theta = theta)),
+    tol = rounding
+  )
   direct <- sum(
     exp(as.vector(compile_loglik(family, outcomes)(matrix(theta, nrow = 1L)))) *
       values
@@ -688,7 +698,8 @@ test_that("a point null is bounded by evaluation, exactly", {
   # adds in.
   expect_equal(res@sup_lb, direct, tolerance = 1e-12)
   # A point's bound is its value
-  expect_identical(res@sup_ub, res@sup_lb)
+  expect_equal(res@sup_ub, res@sup_lb, tolerance = rounding)
+  expect_gte(res@sup_ub, res@sup_lb)
 })
 
 

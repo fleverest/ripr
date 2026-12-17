@@ -13,11 +13,12 @@ NULL
 #' parameter space is the [mixture()] \eqn{P_W}{P_W}.
 #'
 #' This is effectively an abstract class. It has no [compile_loglik()] method,
-#' so use a concrete family instead.
+#' so use a concrete family instead, or extend it to implement a new family.
 #'
 #' @param sample_space The [space] that outcomes belong to.
 #' @param parameter_space The [polyhedron_region] that parameter lives in. For
-#'   instance, the standard simplex for Multinomial proportions.
+#'   instance, the standard simplex for Multinomial proportions, or all of R^d
+#'   for a Gaussian location family.
 #' @return A callable `parametric_family`.
 #' @examples
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
@@ -136,8 +137,6 @@ score <- new_generic("score", "family", function(family, theta, x) {
 #' Returns `function(theta_mat, log_m)` giving the `(C, d)` matrix whose row
 #' `c` is \eqn{\sum_x e^{m(x)} \nabla_\theta p_{\theta_c}(x)}{sum_x exp(m(x))
 #' grad p_theta_c(x)}, for `log_m` a length-`M` vector over the rows of `x`.
-#' Every first-order quantity of the fit is of this form: the gradient of
-#' \eqn{G(\theta)}{G(theta)} takes `log_m = log q - log P`.
 #'
 #' The default goes through [score()], as \eqn{p_\theta s_\theta}{p_theta
 #' s_theta}, skipping outcomes of zero density. That is exact wherever the
@@ -213,19 +212,21 @@ draw_at <- new_generic(
 #'
 #' A family with densities
 #' \eqn{p_\eta(x) = h(x) \exp\{\langle \eta, T(x) \rangle - A(\eta)\}}{p_eta(x) = h(x) exp(<eta, T(x)> - A(eta))},
-#' stated once in its natural parameter \eqn{\eta}{eta}. Everything a fit or a
-#' bound needs follows from the record: the log-likelihood, the score, and the
-#' null expectation of a ratio of two members, which is closed form through
-#' \eqn{A}{A} alone.
+#' written in terms of the natural parameter \eqn{\eta}{eta}. Fitting and bounding
+#' requires at least the following for exponential family mixtures: the
+#' log-likelihood, score, and null expectations of ratios between two members of
+#' the family (which is closed-form in terms of the log partition \eqn{A}{A}).
 #'
-#' Users work in a *chart*: coordinates \eqn{\theta}{theta} with a map to the
-#' natural parameter, such as probabilities for the multinomial or the mean for
-#' the Gaussian. A family carries one working chart, and its `parameter_space`
-#' is that chart's.
+#' When users do not wish to operate within the natural parametrisation, e.g.
+#' using probabilities for multinomial rather than log-odds with respect to a
+#' reference category, we may hide the natural parametrisation via a *chart*:
+#' coordinates \eqn{\theta}{theta} with a map to the natural parameter, such as
+#' A family carries one working chart, and its `parameter_space` is that chart's.
 #'
 #' [multinomial_family()] and [gaussian_location_family()] are the families
 #' provided. A family may override a generic formula with its own method,
-#' where it has a faster one or one that is exact on a boundary.
+#' where it has a faster one or one that has nicer properties (e.g. well-behaved
+#' on the boundaries of the parameter space).
 #'
 #' @param name A label, such as `"multinomial"`.
 #' @param params A named list of the family's constants.

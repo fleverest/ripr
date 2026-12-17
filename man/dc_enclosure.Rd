@@ -41,5 +41,5 @@ bounds <- log_expectation_bounds(fam, x)
 bounds(rbind(c(0, 0), c(0.5, 0.5)))
 }
 \seealso{
-\code{\link[=certify]{certify()}}
+\code{\link[=bound_sup]{bound_sup()}}
 }

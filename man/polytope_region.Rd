@@ -24,7 +24,7 @@ combinations of them; e.g. the plurality region
 \eqn{\{\theta : \theta_1 \le \theta_j\}}{{theta : theta_1 <= theta_j}}
 in the standard simplex. Use \code{\link[=simplex_region]{simplex_region()}} when the vertices are
 affinely independent. \code{\link[=cells]{cells()}} triangulates a polytope into simplices,
-which is what \code{\link[=certify]{certify()}} works on.
+which is what \code{\link[=bound_sup]{bound_sup()}} works on.
 }
 \examples{
 # A square in R^2

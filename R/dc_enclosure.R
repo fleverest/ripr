@@ -28,7 +28,7 @@ NULL
 #' @param family A [parametric_family].
 #' @param x A [random_variable].
 #' @return A function, or a string.
-#' @seealso [certify()]
+#' @seealso [bound_sup()]
 #' @examples
 #' fam <- gaussian_family(d = 2L)
 #' x <- likelihood(fam(c(1, 0))) / likelihood(fam(c(0, 0)))

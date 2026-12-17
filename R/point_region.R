@@ -7,7 +7,7 @@ NULL
 #'
 #' The degenerate convex set \eqn{\{\theta\}}{{theta}}, e.g. the null for
 #' which a likelihood ratio \eqn{Q / P_\theta}{Q / P_theta} is an e-variable.
-#' It is the 0-simplex; [certify()] handles it by direct evaluation.
+#' It is the 0-simplex; [bound_sup()] handles it by direct evaluation.
 #'
 #' @param theta The parameter vector.
 #' @return A `point_region`, which is also a [simplex_region()].

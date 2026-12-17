@@ -1,7 +1,7 @@
 # Tests for spaces and regions in R/region.R.
 #
 # The split between `polytope_region` and `simplex_region` exists so that
-# `certify()` can dispatch on a validated class.
+# `bound_sup()` can dispatch on a validated class.
 
 # --- The validator ------------------------------------------------------------
 
@@ -42,7 +42,7 @@ test_that("independence is decided exactly, so slivers are simplices", {
   # Affine independence is tested in exact rational arithmetic on the declared
   # doubles, so a sliver any tolerance would reject is a genuine simplex here.
   # However, whether it is well-conditioned enough to for certification is a
-  # different question, asserted in another test under `test-certify.R`.
+  # different question, asserted in another test under `test-bound_sup.R`.
   sliver <- rbind(c(1, 0, 0), c(0, 1, 0), c(0.5, 0.5 - 1e-12, 1e-12))
   s <- simplex_region(vertices = sliver)
   expect_true(contains(s, c(0.5, 0.5, 0)))

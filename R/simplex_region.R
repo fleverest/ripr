@@ -8,7 +8,7 @@ NULL
 #' The [polytope_region()] whose vertices are affinely independent, so the hull
 #' is a simplex of dimension `nrow(vertices) - 1`.
 #'
-#' The Bernstein enclosure in [certify()] needs every vertex inside the
+#' The Bernstein enclosure in [bound_sup()] needs every vertex inside the
 #' standard simplex (the tetrahedron below fails this), but [null_model()]
 #' clips a multinomial null to the simplex first, so such a part certifies as
 #' its intersection with the simplex.

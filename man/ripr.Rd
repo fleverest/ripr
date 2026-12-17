@@ -86,5 +86,5 @@ long <- ripr(medium, method = "sfw", tol = 1e-10)
 }
 \seealso{
 \code{\link[=ripr_init]{ripr_init()}} and the step verbs, e.g. \code{\link[=sfw_step]{sfw_step()}}, for fitting
-step by step; \code{\link[=certify]{certify()}} to bound the gap.
+step by step; \code{\link[=bound_sup]{bound_sup()}} to bound the gap.
 }

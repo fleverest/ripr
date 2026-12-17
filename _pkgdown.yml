@@ -140,16 +140,16 @@ reference:
     Proving (or searching for) an upper bound on the null expectation of a
     random variable, to correct a fitted ratio into a genuine e-variable.
   contents:
-  - certify
-  - ripr_certificate
+  - bound_sup
+  - ripr_bound
   - e_variable
   - growth_rate
-  - certify_trace
-  - search_sup
-  - ripr_search
+  - bound_sup_trace
+  - estimate_sup
+  - ripr_estimate
 - title: Extending certification
   desc: >
-    The interface that bounding methods implement, so that `certify()` can
+    The interface that bounding methods implement, so that `bound_sup()` can
     bound the supremum of the expectation for a given family and geometry.
   contents:
   - enclosure

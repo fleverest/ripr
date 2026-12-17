@@ -1,4 +1,4 @@
-# The interface certify() bounds expectations through, and the branch and
+# The interface bound_sup() bounds expectations through, and the branch and
 # bound that drives it. A bounding method is an `enclosure` subclass: the
 # driver owns the simplicial geometry (which edge to bisect, the node tree,
 # pruning and stopping), and the method supplies upper bounds and attained
@@ -9,10 +9,10 @@
 
 #' Enclosure: bounding expectations over a cell
 #'
-#' [certify()] is, in essence, just an interface to `enclosure`. In `ripr`,
+#' [bound_sup()] is, in essence, just an interface to `enclosure`. In `ripr`,
 #' an `enclosure` is a method of bounding
 #' \eqn{\sup_{\theta \in C} E_\theta[X]}{sup_{theta in C} E_theta[X]} over a
-#' simplex \eqn{C}{C} of the null. [certify()] runs branch and bound over
+#' simplex \eqn{C}{C} of the null. [bound_sup()] runs branch and bound over
 #' the cells, keeping a tree of sub-simplices ("boxes"). At each iteration, it
 #' splits the boxes with the largest upper bound by cutting its longest edge, and
 #' prunes the boxes whose bound cannot beat the best value ("incumbent") attained
@@ -31,7 +31,7 @@
 #'   a likelihood ratio in closed form, say. The default simply raises an
 #'   error.}
 #'   \item{`prepare_enclosure(enclosure, x, family, control)`}{Precomputes
-#'   whatever the method needs once per [certify()] call, shared by every cell
+#'   whatever the method needs once per [bound_sup()] call, shared by every cell
 #'   that uses it (e.g. the Bernstein lattice for multinomial random variables,
 #'   along with `x` evaluated on the entire sample space). Returns the prepared
 #'   enclosure. The default returns it unchanged.}
@@ -56,7 +56,7 @@
 #'
 #' @param label Name of the method, reported in a certificate's `method`.
 #' @return An `enclosure`.
-#' @seealso [certify()]
+#' @seealso [bound_sup()]
 #' @export
 enclosure <- new_class(
   "enclosure",

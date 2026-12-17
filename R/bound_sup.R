@@ -1,13 +1,13 @@
 #' @include random_variable.R null.R
 NULL
 
-# Bounds on the expectation of a random variable under a null. `search_sup()`
+# Bounds on the expectation of a random variable under a null. `estimate_sup()`
 # searches for the supremum via local gradient ascent (yielding a lower bound),
-# while `certify()` encloses the supremum over regions, by branch and bound
+# while `bound_sup()` encloses the supremum over regions, by branch and bound
 # over each cell with whichever `enclosure` `bounding_method()` picks for it
 # (see `enclosure.R` and `bounding_methods.R`).
 
-#' The value(s) that `certify()`'s `incumbent_at` seeds the search with
+#' The value(s) that `bound_sup()`'s `incumbent_at` seeds the search with
 #' @keywords internal
 #' @noRd
 seed_incumbents <- function(x, null, at) {
@@ -111,7 +111,7 @@ expectation_objective <- function(family, x, spec) {
 
 #' A certified upper bound on the largest null expectation
 #'
-#' A certificate returned by [certify()]: a certified bound
+#' A certificate returned by [bound_sup()]: a certified bound
 #' \eqn{\sup_{\theta \in \Theta_0} E_\theta[X] \le}{sup_theta E_theta[X] <=}
 #' `sup_ub`, with the random variable, the null and how the bound was reached.
 #' Passed to [e_variable()], this certificate can be used to yield an e-variable
@@ -134,22 +134,22 @@ expectation_objective <- function(family, x, spec) {
 #'   raise `sup_ub` by more than `tol`, rather than on the budget?
 #' @param budget_hit Per-part: did any cell stop at `max_splits` with its gap
 #'   still open? The bound is still valid, but likely loose.
-#' @return A `ripr_certificate`.
-#' @seealso [certify()], [e_variable()], and [ripr_search] for what the
-#'   searched lower bound [search_sup()] returns.
+#' @return A `ripr_bound`.
+#' @seealso [bound_sup()], [e_variable()], and [ripr_estimate] for what the
+#'   searched lower bound [estimate_sup()] returns.
 #' @examples
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
 #' null <- null_model(
 #'   fam,
 #'   simplex_region(vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1)))
 #' )
-#' cert <- certify(likelihood(fam(c(0.4, 0.35, 0.25))), null)
-#' cert
-#' cert@sup_ub
-#' cert@bounds
+#' bound <- bound_sup(likelihood(fam(c(0.4, 0.35, 0.25))), null)
+#' bound
+#' bound@sup_ub
+#' bound@bounds
 #' @export
-ripr_certificate <- new_class(
-  "ripr_certificate",
+ripr_bound <- new_class(
+  "ripr_bound",
   properties = list(
     sup_ub = class_numeric,
     sup_lb = class_numeric,
@@ -183,17 +183,17 @@ ripr_certificate <- new_class(
 
 #' @description `print()` gives both bounds, the per-part account for up to
 #'   eight parts, and what [e_variable()] will make of the certificate.
-#' @rdname ripr_certificate
+#' @rdname ripr_bound
 #' @usage NULL
 #' @export
-method(print, ripr_certificate) <- function(x, ...) {
+method(print, ripr_bound) <- function(x, ...) {
   cat("<", class_name(x), ">\n", sep = "")
   cat("  X = ", format(x@random_variable), "\n", sep = "")
   cat("  under ", format(x@null), "\n", sep = "")
   cat(
     "  sup E[X] <= ",
     format(x@sup_ub, digits = 7L),
-    "  (certified via ",
+    "  (bounded via ",
     paste(x@method, collapse = " and "),
     ")\n",
     sep = ""
@@ -232,10 +232,10 @@ method(print, ripr_certificate) <- function(x, ...) {
 
 
 #' @description `format()` gives the certified bound on one line.
-#' @rdname ripr_certificate
+#' @rdname ripr_bound
 #' @usage NULL
 #' @export
-method(format, ripr_certificate) <- function(x, ...) {
+method(format, ripr_bound) <- function(x, ...) {
   sprintf(
     "%s: sup E[%s] <= %s over %s",
     class_name(x),
@@ -249,22 +249,22 @@ method(format, ripr_certificate) <- function(x, ...) {
 #' What `e_variable()` makes of a certificate, in words
 #' @keywords internal
 #' @noRd
-e_variable_label <- function(certificate) {
-  if (certificate@sup_ub <= 1) {
+e_variable_label <- function(bound) {
+  if (bound@sup_ub <= 1) {
     "X unchanged, already an e-variable"
   } else {
-    paste0("X / ", format(certificate@sup_ub, digits = 7L))
+    paste0("X / ", format(bound@sup_ub, digits = 7L))
   }
 }
 
 
 #' A searched lower bound on the largest null expectation
 #'
-#' An estimate of the supremum, returned by [search_sup()]. It is the largest
+#' An estimate of the supremum, returned by [estimate_sup()]. It is the largest
 #' expected value found through a multi-start gradient-ascent over the null, and
 #' the location that the local optimum was found. It yields a **lower** bound,
 #' so `sup_lb > 1` shows `X` is *not* an e-variable, but nothing here can prove
-#' that it is one; use [certify()] for that.
+#' that it is one; use [bound_sup()] for that.
 #'
 #' @param sup_lb The largest expectation found.
 #' @param log_sup_lb Its logarithm, computed directly when the random variable
@@ -273,20 +273,20 @@ e_variable_label <- function(certificate) {
 #' @param part The part of the null's region `theta` lies in.
 #' @param random_variable The [random_variable] searched over.
 #' @param null The [null_model] searched.
-#' @return A `ripr_search`.
-#' @seealso [search_sup()], [ripr_certificate]
+#' @return A `ripr_estimate`.
+#' @seealso [estimate_sup()], [ripr_bound]
 #' @examples
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
 #' null <- null_model(
 #'   fam,
 #'   simplex_region(vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1)))
 #' )
-#' found <- search_sup(likelihood(fam(c(0.4, 0.35, 0.25))), null, n_seeds = 20L)
+#' found <- estimate_sup(likelihood(fam(c(0.4, 0.35, 0.25))), null, n_seeds = 20L)
 #' found
 #' found@theta
 #' @export
-ripr_search <- new_class(
-  "ripr_search",
+ripr_estimate <- new_class(
+  "ripr_estimate",
   properties = list(
     sup_lb = class_numeric,
     log_sup_lb = class_numeric,
@@ -299,17 +299,17 @@ ripr_search <- new_class(
 
 
 #' @description `print()` gives the value found and where it was attained.
-#' @rdname ripr_search
+#' @rdname ripr_estimate
 #' @usage NULL
 #' @export
-method(print, ripr_search) <- function(x, ...) {
+method(print, ripr_estimate) <- function(x, ...) {
   cat("<", class_name(x), ">\n", sep = "")
   cat("  X = ", format(x@random_variable), "\n", sep = "")
   cat("  under ", format(x@null), "\n", sep = "")
   cat(
     "  sup E[X] >= ",
     format(x@sup_lb, digits = 7L),
-    "  (searched, not certified)\n",
+    "  (estimated, not bounded)\n",
     sep = ""
   )
   cat(
@@ -325,10 +325,10 @@ method(print, ripr_search) <- function(x, ...) {
 
 
 #' @description `format()` gives the value found on one line.
-#' @rdname ripr_search
+#' @rdname ripr_estimate
 #' @usage NULL
 #' @export
-method(format, ripr_search) <- function(x, ...) {
+method(format, ripr_estimate) <- function(x, ...) {
   sprintf(
     "%s: sup E[%s] >= %s at theta = %s",
     class_name(x),
@@ -346,12 +346,12 @@ method(format, ripr_search) <- function(x, ...) {
 #' result keeps `X`'s log form.
 #'
 #' `X` must be non-negative (e.g. a likelihood ratio), but this is not checked.
-#' A lower bound via [ripr_search] from [search_sup()] is illegal!
-#' @param x A [ripr_certificate], as returned by [certify()], or a
+#' A lower bound via [ripr_estimate] from [estimate_sup()] is illegal!
+#' @param x A [ripr_bound], as returned by [bound_sup()], or a
 #'   [ripr_fit], whose likelihood ratio is certified first.
-#' @param ... Passed to [certify()] for a [ripr_fit]; otherwise unused.
+#' @param ... Passed to [bound_sup()] for a [ripr_fit]; otherwise unused.
 #' @return A [random_variable] with expectation at most 1 under the null.
-#' @seealso [certify()]
+#' @seealso [bound_sup()]
 #' @examples
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
 #' plurality <- null_model(
@@ -365,10 +365,10 @@ method(format, ripr_search) <- function(x, ...) {
 #' # is not an e-variable as it stands, and the certificate says by how much.
 #' Q <- fam(c(0.4, 0.35, 0.25))
 #' X <- likelihood(Q) / likelihood(fam(c(1, 1, 1) / 3))
-#' cert <- certify(X, plurality, tol = 1e-6)
-#' cert@sup_ub
+#' bound <- bound_sup(X, plurality, tol = 1e-6)
+#' bound@sup_ub
 #'
-#' E <- e_variable(cert)
+#' E <- e_variable(bound)
 #' E
 #' E(c(2, 1, 1))
 #'
@@ -381,7 +381,7 @@ e_variable <- new_generic("e_variable", "x", function(x, ...) {
 })
 
 
-method(e_variable, ripr_certificate) <- function(x, ...) {
+method(e_variable, ripr_bound) <- function(x, ...) {
   bound <- x@sup_ub
   if (is.na(bound) || !is.finite(bound)) {
     stop(
@@ -400,10 +400,10 @@ method(e_variable, ripr_certificate) <- function(x, ...) {
 
 #' @rdname e_variable
 #' @usage NULL
-method(e_variable, ripr_search) <- function(x, ...) {
+method(e_variable, ripr_estimate) <- function(x, ...) {
   stop(
-    "a `ripr_search` from `search_sup()` is a lower bound on the null ",
-    "expectation, and dividing by it guarantees nothing. Use `certify()` for ",
+    "a `ripr_estimate` from `estimate_sup()` is a lower bound on the null ",
+    "expectation, and dividing by it guarantees nothing. Use `bound_sup()` for ",
     "an upper bound to rescale by.",
     call. = FALSE
   )
@@ -433,7 +433,7 @@ method(e_variable, ripr_search) <- function(x, ...) {
 #'   [exact_engine()] for an enumerable sample space, or [gh_engine()] or
 #'   [mc_engine()] otherwise.
 #' @return A single number.
-#' @seealso [e_variable()], [certify()]
+#' @seealso [e_variable()], [bound_sup()]
 #' @examples
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
 #' plurality <- null_model(
@@ -445,11 +445,11 @@ method(e_variable, ripr_search) <- function(x, ...) {
 #' )
 #' Q <- fam(c(0.4, 0.35, 0.25))
 #' fit <- ripr(Q, plurality, tol = 1e-8)
-#' cert <- certify(fit, tol = 1e-8)
-#' growth_rate(e_variable(cert), Q)
+#' bound <- bound_sup(fit, tol = 1e-8)
+#' growth_rate(e_variable(bound), Q)
 #'
 #' # The same, from the fit's KL divergence and the certified bound.
-#' fit@kl - log(cert@sup_ub)
+#' fit@kl - log(bound@sup_ub)
 #' @export
 growth_rate <- function(x, alternative, engine = exact_engine()) {
   if (!S7_inherits(x, random_variable)) {
@@ -473,7 +473,7 @@ growth_rate <- function(x, alternative, engine = exact_engine()) {
 #' Estimate the largest null expectation of a random variable
 #'
 #' Multi-start local ascent, giving a **lower** bound on the supremum: a larger
-#' value may exist where it did not look. Use it for diagnosis; see [certify()]
+#' value may exist where it did not look. Use it for diagnosis; see [bound_sup()]
 #' for a global upper bound. Works on unbounded parts and continuous spaces,
 #' though the bound may then sit far below the supremum.
 #'
@@ -484,10 +484,10 @@ growth_rate <- function(x, alternative, engine = exact_engine()) {
 #' @param engine An engine spec for the expectation under `P_theta`, e.g.
 #'   [exact_engine()], [gh_engine()] or [mc_engine()].
 #' @param n_seeds,n_restarts Resolution of the search.
-#' @return A [ripr_search], with properties `sup_lb`, its logarithm
+#' @return A [ripr_estimate], with properties `sup_lb`, its logarithm
 #'   `log_sup_lb`, the `theta` attaining it and the `part` that `theta` lies
 #'   in, alongside the `random_variable` and `null` searched.
-#' @seealso [certify()], [ripr_search]
+#' @seealso [bound_sup()], [ripr_estimate]
 #' @examples
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
 #' plurality <- null_model(
@@ -498,7 +498,7 @@ growth_rate <- function(x, alternative, engine = exact_engine()) {
 #'   )
 #' )
 #' X <- likelihood(fam(c(0.4, 0.35, 0.25)))
-#' search_sup(X, plurality)
+#' estimate_sup(X, plurality)
 #'
 #' # A continuous sample space is searched the same way, under a rule that
 #' # integrates over it. Every evaluation is a quadrature rule here, so the
@@ -509,7 +509,7 @@ growth_rate <- function(x, alternative, engine = exact_engine()) {
 #'   halfspace_region(normal = c(1, -1), offset = 0)
 #' )
 #' Y <- likelihood(gaussian(c(0, 0)))
-#' search_sup(
+#' estimate_sup(
 #'   Y,
 #'   halfspace,
 #'   engine = gh_engine(n_nodes = 9L),
@@ -517,7 +517,7 @@ growth_rate <- function(x, alternative, engine = exact_engine()) {
 #'   n_restarts = 2L
 #' )
 #' @export
-search_sup <- function(
+estimate_sup <- function(
   x,
   null,
   engine = exact_engine(),
@@ -549,7 +549,7 @@ search_sup <- function(
   }
   value <- values[[best]]
   log_scale <- has_log_form(x)
-  ripr_search(
+  ripr_estimate(
     sup_lb = if (log_scale) exp(value) else value,
     log_sup_lb = if (log_scale) value else suppressWarnings(log(value)),
     theta = as.numeric(found[[best]]$theta),
@@ -591,7 +591,7 @@ node_table <- function(result, cell, part) {
 
 #' Record how a certification ran, for inspection and plotting
 #'
-#' Same computation as [certify()], returning the branch-and-bound tree: one
+#' Same computation as [bound_sup()], returning the branch-and-bound tree: one
 #' row per node, per cell. The nodes live at any iteration tile their cell, so
 #' at `K = 3` the `vertices` column (`(K, K)` matrices, one vertex per row)
 #' draws the partition at every step.
@@ -601,13 +601,13 @@ node_table <- function(result, cell, part) {
 #' cell. A point cell contributes a single root node.
 #' @param x A [random_variable].
 #' @param null A [null_model].
-#' @inheritParams certify
+#' @inheritParams bound_sup
 #' @return A data frame with `part`, `cell`, `id`, `parent`, `depth`, `born`,
 #'   `retired`, `fate`, `upper`, `volume` and a `vertices` list column, plus the
-#'   certificate itself in the `"certificate"` attribute and the per-iteration
-#'   bound in `"trace"`. The certificate is the same [ripr_certificate] that
-#'   [certify()] returns.
-#' @seealso [certify()]
+#'   certificate itself in the `"bound"` attribute and the per-iteration
+#'   bound in `"trace"`. The certificate is the same [ripr_bound] that
+#'   [bound_sup()] returns.
+#' @seealso [bound_sup()]
 #' @examples
 #' fam <- multinomial_family(n_trials = 4L, k = 3L)
 #' plurality <- null_model(
@@ -618,10 +618,10 @@ node_table <- function(result, cell, part) {
 #'   )
 #' )
 #' X <- likelihood(fam(c(0.4, 0.35, 0.25)))
-#' nodes <- certify_trace(X, plurality, tol = 1e-6)
+#' nodes <- bound_sup_trace(X, plurality, tol = 1e-6)
 #' nrow(nodes)
 #' @export
-certify_trace <- function(
+bound_sup_trace <- function(
   x,
   null,
   tol = 1e-6,
@@ -629,7 +629,7 @@ certify_trace <- function(
   max_coefficients = 1024^2,
   incumbent_at = NULL
 ) {
-  run <- certify_run(
+  run <- bound_sup_run(
     x,
     null,
     tol = tol,
@@ -641,7 +641,7 @@ certify_trace <- function(
   nodes <- run$record
   attr(nodes, "trace") <- run$traces
   attr(nodes, "incumbent_trace") <- run$incumbent_traces
-  attr(nodes, "certificate") <- run$certificate
+  attr(nodes, "bound") <- run$bound
   nodes
 }
 
@@ -679,7 +679,7 @@ certify_trace <- function(
 #' the max.
 #'
 #' A fit's Frank--Wolfe oracle measured its gap (the `gap_after_theta` of
-#' the fit's last trace row), pass it to certify via `incumbent_at`:
+#' the fit's last trace row), pass it to `bound_sup()` via `incumbent_at`:
 #' \eqn{E_\theta[X]}{E_theta[X]} is evaluated there exactly before the search
 #' starts, and is effective as a principled starting point for the incumbent.
 #'
@@ -692,11 +692,11 @@ certify_trace <- function(
 #'
 #' ## Certifying a fit
 #'
-#' When `x` is a [ripr_fit], `certify()` bounds the likelihood ratio
+#' When `x` is a [ripr_fit], `bound_sup()` bounds the likelihood ratio
 #' \eqn{Q / \widehat{P}^*}{Q / P_star} over the fit's own null, and seeds the
 #' search with the fit's atoms and the last point its Frank--Wolfe oracle found.
 #' At the RIPr, the atoms are where the supremum is attained, so these are good
-#' seeds. `cert@random_variable` holds the ratio.
+#' seeds. `bound@random_variable` holds the ratio.
 #' @param x A [random_variable], or a [ripr_fit] to certify its likelihood
 #'   ratio (see "Certifying a fit").
 #' @param null A [null_model]. Required for a [random_variable]; leave unset
@@ -709,9 +709,9 @@ certify_trace <- function(
 #'   \eqn{E_\theta[X]} before the search, to seed it with the largest value:
 #'   a parameter vector, or a matrix of them with one per row. Each point must
 #'   lie in the null (checked via [contains()]). See "Speeding things up" above.
-#' @return A [ripr_certificate]. Where `budget_hit` is set, the bound is valid
+#' @return A [ripr_bound]. Where `budget_hit` is set, the bound is valid
 #'   but likely loose.
-#' @seealso [e_variable()], [search_sup()], [certify_trace()]
+#' @seealso [e_variable()], [estimate_sup()], [bound_sup_trace()]
 #' @references
 #' \insertAllCited{}
 #' @examples
@@ -724,25 +724,25 @@ certify_trace <- function(
 #'   )
 #' )
 #' X <- likelihood(fam(c(0.4, 0.35, 0.25)))
-#' cert <- certify(X, plurality, tol = 1e-6)
-#' cert
-#' c(upper = cert@sup_ub, attained = cert@sup_lb)
+#' bound <- bound_sup(X, plurality, tol = 1e-6)
+#' bound
+#' c(upper = bound@sup_ub, attained = bound@sup_lb)
 #'
 #' # The bound is below 1 here, so X comes back unchanged.
-#' E <- e_variable(cert)
+#' E <- e_variable(bound)
 #' E
 #'
-#' # Seeding the search with the approximate supremum from `search_sup()`.
-#' found <- search_sup(X, plurality, n_seeds = 20L)
-#' seeded <- certify(X, plurality, tol = 1e-6, incumbent_at = found@theta)
-#' c(cert@sup_ub, seeded@sup_ub)
-#' c(sum(cert@iterations), sum(seeded@iterations))
+#' # Seeding the search with the approximate supremum from `estimate_sup()`.
+#' found <- estimate_sup(X, plurality, n_seeds = 20L)
+#' seeded <- bound_sup(X, plurality, tol = 1e-6, incumbent_at = found@theta)
+#' c(bound@sup_ub, seeded@sup_ub)
+#' c(sum(bound@iterations), sum(seeded@iterations))
 #'
 #' # A fit certifies its own likelihood ratio, seeded from its atoms.
 #' fit <- ripr(fam(c(0.4, 0.35, 0.25)), plurality, tol = 1e-8)
-#' certify(fit, tol = 1e-8)
+#' bound_sup(fit, tol = 1e-8)
 #' @export
-certify <- function(
+bound_sup <- function(
   x,
   null = NULL,
   tol = 1e-6,
@@ -763,22 +763,22 @@ certify <- function(
   } else if (is.null(null)) {
     stop("`null` is required to certify a `random_variable`.", call. = FALSE)
   }
-  certify_run(
+  bound_sup_run(
     x,
     null,
     tol = tol,
     max_splits = max_splits,
     max_coefficients = max_coefficients,
     incumbent_at = incumbent_at
-  )$certificate
+  )$bound
 }
 
 
-#' The work behind `certify()` and `certify_trace()`; with `record`, also the
+#' The work behind `bound_sup()` and `bound_sup_trace()`; with `record`, also the
 #' per-cell node table and traces
 #' @keywords internal
 #' @noRd
-certify_run <- function(
+bound_sup_run <- function(
   x,
   null,
   tol,
@@ -860,7 +860,7 @@ certify_run <- function(
   bounds <- reduce("bound", max, numeric(1L))
   incumbents <- pmax(reduce("incumbent", max, numeric(1L)), seeded)
   out <- list(
-    certificate = ripr_certificate(
+    bound = ripr_bound(
       sup_ub = max(bounds),
       sup_lb = max(incumbents),
       random_variable = x,

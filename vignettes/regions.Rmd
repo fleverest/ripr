@@ -299,18 +299,18 @@ plot_null(
 )
 ```
 
-```{r sierpinski-certify}
+```{r sierpinski-bound}
 X <- likelihood(Q_alt, label = "Q") /
   likelihood(fit@P_star, label = "P*")
-cert <- certify(X, sierpinski, tol = 1e-9)
-c(upper = cert@sup_ub, attained = cert@sup_lb)
+bound <- bound_sup(X, sierpinski, tol = 1e-9)
+c(upper = bound@sup_ub, attained = bound@sup_lb)
 ```
 
-`certify()` proves the same kind of bound it did for the two-part plurality null in `vignette("ripr")`, over a `union_region` of `r length(parts(geometry))` parts built by a few lines of recursive set algebra rather than declared by hand.
-`E <- e_variable(cert)` is a genuine e-variable for `sierpinski`, exactly as before.
+`bound_sup()` proves the same kind of bound it did for the two-part plurality null in `vignette("ripr")`, over a `union_region` of `r length(parts(geometry))` parts built by a few lines of recursive set algebra rather than declared by hand.
+`E <- e_variable(bound)` is a genuine e-variable for `sierpinski`, exactly as before.
 The gap is quite large, however, which indicates that it is probably quite a poor fit.
 
 ## Where next
 
-`vignette("ripr")` covers the other half: fitting a projection, why validity survives a deliberately bad one, and what `certify()` refuses to do without a bounding method.
+`vignette("ripr")` covers the other half: fitting a projection, why validity survives a deliberately bad one, and what `bound_sup()` refuses to do without a bounding method.
 If you're implementing a new convex geometry rather than composing the built-in ones, `?convex_region` and its generics (`chart()`, `contains()`, `project()`) describe the interface it must satisfy.

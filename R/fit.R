@@ -1,4 +1,4 @@
-#' @include mixing.R state.R certify.R distribution.R
+#' @include mixing.R state.R bound_sup.R distribution.R
 NULL
 
 # Fitting the RIPr mixture. There is no fixed pipeline: the algorithm is the
@@ -1146,9 +1146,9 @@ fit_seeds <- function(fit) {
 
 
 #' @description Given a [ripr_fit], `e_variable()` certifies its likelihood
-#'   ratio with [certify()], passing `...` on, and rescales it.
+#'   ratio with [bound_sup()], passing `...` on, and rescales it.
 #' @rdname e_variable
 #' @usage NULL
 method(e_variable, ripr_fit) <- function(x, ...) {
-  e_variable(certify(x, ...))
+  e_variable(bound_sup(x, ...))
 }

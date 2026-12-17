@@ -1,4 +1,4 @@
-# Properties of R/certify.R.
+# Properties of R/bound_sup.R.
 #
 # The only property that really matters is one-sidedness: `sup_ub` must never be
 # below the true supremum.
@@ -84,7 +84,7 @@ test_that("sup_ub is never below a dense grid search", {
       0,
       10
     )
-    res <- certify(tabulated_rv(null@family, values), null, tol = 1e-9)
+    res <- bound_sup(tabulated_rv(null@family, values), null, tol = 1e-9)
     # The bound and the grid evaluate the same expectations in different
     # orders, so the two can disagree in rounding.
     expect_gte(
@@ -97,7 +97,7 @@ test_that("sup_ub is never below a dense grid search", {
 test_that("sup_ub stays valid when the node budget is exhausted", {
   # Validity does not depend on convergence. A run cut off after one bisection
   # returns a loose bound, not an invalid one -- this is the property that lets
-  # `certify()` be interrupted.
+  # `bound_sup()` be interrupted.
   set.seed(102)
   null <- plurality_null(n = 8L, k = 3L)
   values <- stats::runif(nrow(enumerate_space(null@family@sample_space)), 0, 10)
@@ -106,7 +106,7 @@ test_that("sup_ub stays valid when the node budget is exhausted", {
 
   bounds <- vapply(
     c(1L, 2L, 5L, 20L, 500L),
-    function(m) certify(x, null, tol = 0, max_splits = m)@sup_ub,
+    function(m) bound_sup(x, null, tol = 0, max_splits = m)@sup_ub,
     numeric(1L)
   )
   expect_true(all(bounds + rounding_tol(truth) >= truth))
@@ -118,7 +118,7 @@ test_that("sup_ub brackets sup_lb", {
   null <- plurality_null(n = 10L, k = 3L)
   values <- stats::runif(nrow(enumerate_space(null@family@sample_space)), 0, 10)
   x <- tabulated_rv(null@family, values)
-  res <- certify(x, null, tol = 1e-9)
+  res <- bound_sup(x, null, tol = 1e-9)
   expect_gte(res@sup_ub, res@sup_lb)
   # The searched lower bound is a different algorithm on the same problem, so
   # this is the cross-check between the two halves of the file. SLSQP may attain
@@ -126,7 +126,7 @@ test_that("sup_ub brackets sup_lb", {
   # the floating-point slack.
   expect_gte(
     res@sup_ub + rounding_tol(res@sup_ub),
-    search_sup(x, null, n_seeds = 100L, n_restarts = 10L)@sup_lb
+    estimate_sup(x, null, n_seeds = 100L, n_restarts = 10L)@sup_lb
   )
 })
 
@@ -139,7 +139,7 @@ test_that("dividing by the bound gives an e-variable", {
   outcomes <- enumerate_space(family@sample_space)
   values <- stats::runif(nrow(outcomes), 0, 5)
   x <- tabulated_rv(family, values)
-  res <- certify(x, null, tol = 1e-9)
+  res <- bound_sup(x, null, tol = 1e-9)
 
   # The e-variable, which `e_variable()` builds by dividing by the bound:
   expect_gt(res@sup_ub, 1)
@@ -169,7 +169,7 @@ test_that("dividing by the bound gives an e-variable", {
       numeric(1L)
     ),
     expectations(matrix(
-      search_sup(x, null, n_seeds = 200L, n_restarts = 20L)@theta,
+      estimate_sup(x, null, n_seeds = 200L, n_restarts = 20L)@theta,
       nrow = 1L
     ))
   )
@@ -185,7 +185,7 @@ test_that("a constant variable certifies to its own value", {
     null@family,
     rep(3.5, nrow(enumerate_space(null@family@sample_space)))
   )
-  res <- certify(x, null, tol = 1e-9)
+  res <- bound_sup(x, null, tol = 1e-9)
   expect_equal(res@sup_lb, 3.5)
   expect_lt(res@sup_ub - 3.5, rounding_tol(3.5))
   expect_true(all(res@iterations == 0L))
@@ -200,7 +200,7 @@ test_that("a variable maximised at a facet vertex needs no subdivision", {
   outcomes <- enumerate_space(family@sample_space)
   q <- c(0.1, 0.8, 0.1)
   values <- exp(as.vector(outcomes %*% (log(q) - log(rep(1 / 3, 3)))))
-  res <- certify(tabulated_rv(family, values), null, tol = 1e-9)
+  res <- bound_sup(tabulated_rv(family, values), null, tol = 1e-9)
 
   expect_true(all(res@iterations == 0L))
   expect_equal(res@sup_ub, res@sup_lb, tolerance = 1e-9)
@@ -220,12 +220,12 @@ test_that("a variable maximised in a facet interior does need subdivision", {
   null <- plurality_null(n = 8L, k = 3L)
   outcomes <- enumerate_space(null@family@sample_space)
   values <- stats::runif(nrow(outcomes), 0, 10)
-  res <- certify(tabulated_rv(null@family, values), null, tol = 1e-9)
+  res <- bound_sup(tabulated_rv(null@family, values), null, tol = 1e-9)
 
   expect_true(all(res@iterations > 0L))
   # And the work bought something: the bound is below every seed node's, which
   # is the enclosure over a whole facet before any subdivision.
-  nodes <- certify_trace(tabulated_rv(null@family, values), null, tol = 1e-9)
+  nodes <- bound_sup_trace(tabulated_rv(null@family, values), null, tol = 1e-9)
   seeds <- nodes[is.na(nodes$parent), ]
   expect_identical(nrow(seeds), length(null@cells))
   expect_lt(res@sup_ub, max(seeds$upper))
@@ -242,7 +242,7 @@ test_that("the certified bound is a bound on the expectation itself", {
   family <- null@family
   outcomes <- enumerate_space(family@sample_space)
   values <- stats::runif(nrow(outcomes), 0, 10)
-  res <- certify(tabulated_rv(family, values), null, tol = 1e-9)
+  res <- bound_sup(tabulated_rv(family, values), null, tol = 1e-9)
 
   for (s in parts(null@region)) {
     weights <- matrix(stats::rgamma(3L * 300L, shape = 1), ncol = 3L)
@@ -262,11 +262,11 @@ test_that("converged and budget_hit distinguish the two ways of stopping", {
   values <- stats::runif(nrow(enumerate_space(null@family@sample_space)), 0, 10)
   x <- tabulated_rv(null@family, values)
 
-  full <- certify(x, null, tol = 1e-12, max_splits = 5000L)
+  full <- bound_sup(x, null, tol = 1e-12, max_splits = 5000L)
   expect_true(all(full@converged))
   expect_false(any(full@budget_hit))
 
-  starved <- certify(x, null, tol = 1e-12, max_splits = 2L)
+  starved <- bound_sup(x, null, tol = 1e-12, max_splits = 2L)
   expect_true(any(starved@budget_hit))
   # Mutually exclusive per part: a search stops one way or the other.
   expect_false(any(starved@converged & starved@budget_hit))
@@ -280,18 +280,18 @@ test_that("converged and budget_hit distinguish the two ways of stopping", {
 
 # --- Recording ----------------------------------------------------------------
 
-test_that("certify_trace() records every node, and they tile at every step", {
+test_that("bound_sup_trace() records every node, and they tile at every step", {
   set.seed(112)
   null <- plurality_null(n = 8L, k = 3L)
   x <- tabulated_rv(
     null@family,
     stats::runif(nrow(enumerate_space(null@family@sample_space)), 0, 10)
   )
-  nodes <- certify_trace(x, null, tol = 1e-9)
+  nodes <- bound_sup_trace(x, null, tol = 1e-9)
 
   expect_s3_class(nodes, "data.frame")
   # One tree per cell, and the reported per-part `iterations` is their total.
-  iterations <- attr(nodes, "certificate")@iterations
+  iterations <- attr(nodes, "bound")@iterations
   for (i in seq_along(null@cells)) {
     rows <- nodes[nodes$cell == i, ]
     it <- sum(rows$fate == "split")
@@ -313,14 +313,14 @@ test_that("certify_trace() records every node, and they tile at every step", {
   }
 })
 
-test_that("certify_trace() records the tree and the order it was built in", {
+test_that("bound_sup_trace() records the tree and the order it was built in", {
   set.seed(113)
   null <- plurality_null(n = 8L, k = 3L)
   x <- tabulated_rv(
     null@family,
     stats::runif(nrow(enumerate_space(null@family@sample_space)), 0, 10)
   )
-  nodes <- certify_trace(x, null, tol = 1e-9)
+  nodes <- bound_sup_trace(x, null, tol = 1e-9)
 
   for (i in unique(nodes$cell)) {
     rows <- nodes[nodes$cell == i, ]
@@ -351,7 +351,7 @@ test_that("certify_trace() records the tree and the order it was built in", {
   }
 })
 
-test_that("certify_trace() agrees with certify() and drops the coefficients", {
+test_that("bound_sup_trace() agrees with bound_sup() and drops the coefficients", {
   # Same computation, different report. And the record must be cheap: holding
   # `coef` would make it the size of the run rather than the size of the tree.
   set.seed(114)
@@ -361,16 +361,16 @@ test_that("certify_trace() agrees with certify() and drops the coefficients", {
     stats::runif(nrow(enumerate_space(null@family@sample_space)), 0, 10)
   )
 
-  nodes <- certify_trace(x, null, tol = 1e-9)
-  direct <- certify(x, null, tol = 1e-9)
-  expect_true(S7::S7_inherits(attr(nodes, "certificate"), ripr_certificate))
-  expect_equal(attr(nodes, "certificate")@sup_ub, direct@sup_ub)
-  expect_equal(attr(nodes, "certificate")@sup_lb, direct@sup_lb)
+  nodes <- bound_sup_trace(x, null, tol = 1e-9)
+  direct <- bound_sup(x, null, tol = 1e-9)
+  expect_true(S7::S7_inherits(attr(nodes, "bound"), ripr_bound))
+  expect_equal(attr(nodes, "bound")@sup_ub, direct@sup_ub)
+  expect_equal(attr(nodes, "bound")@sup_lb, direct@sup_lb)
 
   expect_false("coef" %in% names(nodes))
   expect_true(all(vapply(nodes$vertices, is.matrix, logical(1L))))
 
-  bounds <- attr(nodes, "certificate")@bounds
+  bounds <- attr(nodes, "bound")@bounds
   for (i in unique(nodes$cell)) {
     rows <- nodes[nodes$cell == i, ]
     # A part's bound is the largest of its cells', so a cell's own nodes sit
@@ -391,7 +391,7 @@ test_that("certify_trace() agrees with certify() and drops the coefficients", {
 
 # --- Refusals -----------------------------------------------------------------
 
-test_that("certify() refuses a family and geometry it has no method for", {
+test_that("bound_sup() refuses a family and geometry it has no method for", {
   family <- gaussian_family(d = 2L)
   null <- null_model(
     family,
@@ -401,9 +401,9 @@ test_that("certify() refuses a family and geometry it has no method for", {
     function(x) rep(1, nrow(as.matrix(x))),
     sample_space = family@sample_space
   )
-  expect_error(certify(x, null), "No bounding method is implemented")
-  expect_error(certify(x, null), "gaussian_family")
-  expect_error(certify(x, null), "halfspace_region")
+  expect_error(bound_sup(x, null), "No bounding method is implemented")
+  expect_error(bound_sup(x, null), "gaussian_family")
+  expect_error(bound_sup(x, null), "halfspace_region")
 })
 
 test_that("lower-dimensional nulls fit and certify", {
@@ -425,7 +425,7 @@ test_that("lower-dimensional nulls fit and certify", {
   expect_equal(atoms(fit@W0)[, 1L], atoms(fit@W0)[, 2L])
 
   X <- likelihood(Q) / likelihood(fit@P_star)
-  cert <- certify(X, null, tol = 1e-9)
+  bound <- bound_sup(X, null, tol = 1e-9)
   values <- evaluate_on_space(X, fam)
   outcomes <- as.matrix(enumerate_space(fam@sample_space))
   along <- vapply(
@@ -436,8 +436,8 @@ test_that("lower-dimensional nulls fit and certify", {
     },
     numeric(1)
   )
-  expect_gte(cert@sup_ub, max(along) - 1e-9)
-  expect_lte(cert@sup_ub, max(along) + 1e-6)
+  expect_gte(bound@sup_ub, max(along) - 1e-9)
+  expect_lte(bound@sup_ub, max(along) + 1e-6)
 })
 
 test_that("a null reaching outside the simplex is clipped, then certified", {
@@ -449,7 +449,7 @@ test_that("a null reaching outside the simplex is clipped, then certified", {
   inside <- simplex_region(
     vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1))
   )
-  reference <- certify(X, null_model(fam, inside), tol = 1e-9)
+  reference <- bound_sup(X, null_model(fam, inside), tol = 1e-9)
 
   tetra <- simplex_region(
     vertices = rbind(c(0, 0, 0), c(1, 0, 0), c(0, 1, 0), c(0, 0, 1))
@@ -459,11 +459,11 @@ test_that("a null reaching outside the simplex is clipped, then certified", {
   )
   halfspace <- halfspace_region(normal = c(1, -1, 0), offset = 0)
   for (r in list(tetra, outside, halfspace)) {
-    expect_no_error(cert <- certify(X, null_model(fam, r), tol = 1e-9))
+    expect_no_error(bound <- bound_sup(X, null_model(fam, r), tol = 1e-9))
   }
   # The halfspace is exactly the `inside` part once clipped.
-  cert <- certify(X, null_model(fam, halfspace), tol = 1e-9)
-  expect_equal(cert@sup_ub, reference@sup_ub, tolerance = 1e-8)
+  bound <- bound_sup(X, null_model(fam, halfspace), tol = 1e-9)
+  expect_equal(bound@sup_ub, reference@sup_ub, tolerance = 1e-8)
 })
 
 test_that("the Bernstein obstruction names the failing condition", {
@@ -502,7 +502,7 @@ test_that("a region obstruction is not blamed if the family is not implemented",
     sample_space = fam@sample_space
   )
   msg <- tryCatch(
-    certify(x, null_model(fam, list(flat))),
+    bound_sup(x, null_model(fam, list(flat))),
     error = conditionMessage
   )
   expect_match(msg, "No bounding method is implemented")
@@ -516,7 +516,7 @@ test_that("certification goes ahead exactly where the enclosure applies", {
   x <- tabulated_rv(fam, rep(1, nrow(enumerate_space(fam@sample_space))))
   certifies <- function(region) {
     !inherits(
-      try(certify(x, null_model(fam, list(region)), tol = 1e-9), silent = TRUE),
+      try(bound_sup(x, null_model(fam, list(region)), tol = 1e-9), silent = TRUE),
       "try-error"
     )
   }
@@ -526,7 +526,7 @@ test_that("certification goes ahead exactly where the enclosure applies", {
   expect_true(certifies(
     simplex_region(vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1)))
   ))
-  # A `polytope_region` whose hull is a simplex certifies too: `certify()`
+  # A `polytope_region` whose hull is a simplex certifies too: `bound_sup()`
   # sends it `cells()`, and the fan hands back `simplex_region`s whatever the
   # part was declared as.
   expect_true(certifies(polytope_region(vertices = diag(3))))
@@ -565,7 +565,7 @@ test_that("the refusal names the part, not the null model", {
     function(x) rep(1, nrow(as.matrix(x))),
     sample_space = family@sample_space
   )
-  msg <- tryCatch(certify(x, null), error = conditionMessage)
+  msg <- tryCatch(bound_sup(x, null), error = conditionMessage)
   expect_false(grepl("null_model", msg, fixed = TRUE))
   expect_false(grepl("FALSE", msg, fixed = TRUE))
 })
@@ -583,60 +583,60 @@ test_that("the refusal is not repeated once per part", {
     function(x) rep(1, nrow(as.matrix(x))),
     sample_space = family@sample_space
   )
-  msg <- tryCatch(certify(x, null), error = conditionMessage)
+  msg <- tryCatch(bound_sup(x, null), error = conditionMessage)
   expect_identical(
     lengths(regmatches(msg, gregexpr("No bounding method", msg))),
     1L
   )
 })
 
-test_that("certify() refuses a variable that is not finite on the support", {
+test_that("bound_sup() refuses a variable that is not finite on the support", {
   # An infinite value is legitimate for a likelihood ratio and fatal for a
   # bound: the supremum is then unbounded and no finite certificate exists.
   null <- plurality_null(n = 4L, k = 3L)
   values <- rep(1, nrow(enumerate_space(null@family@sample_space)))
   values[3L] <- Inf
   expect_error(
-    certify(tabulated_rv(null@family, values), null),
+    bound_sup(tabulated_rv(null@family, values), null),
     "not finite everywhere"
   )
 })
 
-test_that("certify() refuses a lattice above the coefficient budget", {
+test_that("bound_sup() refuses a lattice above the coefficient budget", {
   null <- plurality_null(n = 8L, k = 3L)
   x <- tabulated_rv(
     null@family,
     rep(1, nrow(enumerate_space(null@family@sample_space)))
   )
   expect_error(
-    certify(x, null, max_coefficients = 10L),
+    bound_sup(x, null, max_coefficients = 10L),
     "above `max_coefficients`"
   )
   # The refusal must be raised before any of the work is done.
   expect_error(
-    certify(x, null, max_coefficients = 10L),
+    bound_sup(x, null, max_coefficients = 10L),
     "reduce `n_trials`"
   )
 })
 
-test_that("certify() rejects a non-random_variable and bad control values", {
+test_that("bound_sup() rejects a non-random_variable and bad control values", {
   null <- plurality_null(n = 4L, k = 3L)
   x <- tabulated_rv(
     null@family,
     rep(1, nrow(enumerate_space(null@family@sample_space)))
   )
-  expect_error(certify(function(x) 1, null), "must be a `random_variable`")
-  expect_error(certify(x, null, tol = -1))
-  expect_error(certify(x, null, max_splits = 0))
-  expect_error(certify(x, null, max_coefficients = 0))
+  expect_error(bound_sup(function(x) 1, null), "must be a `random_variable`")
+  expect_error(bound_sup(x, null, tol = -1))
+  expect_error(bound_sup(x, null, max_splits = 0))
+  expect_error(bound_sup(x, null, max_coefficients = 0))
 })
 
 test_that("an ill-conditioned simplex certifies", {
   sliver <- rbind(c(1, 0, 0), c(0, 1, 0), c(0.5, 0.5 - 1e-12, 1e-12))
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   x <- tabulated_rv(fam, rep(1, nrow(enumerate_space(fam@sample_space))))
-  cert <- certify(x, null_model(fam, simplex_region(vertices = sliver)))
-  expect_equal(cert@sup_ub, 1, tolerance = 1e-12)
+  bound <- bound_sup(x, null_model(fam, simplex_region(vertices = sliver)))
+  expect_equal(bound@sup_ub, 1, tolerance = 1e-12)
 })
 
 
@@ -650,7 +650,7 @@ test_that("every bounded region triangulates, whatever class states it", {
   )
   expect_false(S7_inherits(bare, polytope_region))
   expect_length(cells(bare), 2L)
-  expect_no_error(certify(x, null_model(fam, bare), tol = 1e-9))
+  expect_no_error(bound_sup(x, null_model(fam, bare), tol = 1e-9))
 
   # And an unbounded one is still its own only cell.
   expect_length(cells(halfspace_region(normal = c(1, -1, 0))), 1L)
@@ -669,7 +669,7 @@ test_that("a point null is certified by evaluation, exactly", {
   x <- tabulated_rv(family, values)
   theta <- c(0.5, 0.3, 0.2)
 
-  res <- certify(x, null_model(family, point_region(theta = theta)), tol = 0)
+  res <- bound_sup(x, null_model(family, point_region(theta = theta)), tol = 0)
   direct <- sum(
     exp(as.vector(compile_loglik(family, outcomes)(matrix(theta, nrow = 1L)))) *
       values
@@ -697,7 +697,7 @@ test_that("the point method takes any family whose sample space is enumerable", 
     binomial,
     rep(1, nrow(enumerate_space(binomial@sample_space)))
   )
-  res <- certify(x, null_model(binomial, point_region(theta = c(0.5, 0.5))))
+  res <- bound_sup(x, null_model(binomial, point_region(theta = c(0.5, 0.5))))
   # The expectation of the constant 1 is 1, whatever the parameter.
   expect_equal(res@sup_lb, 1)
   expect_gte(res@sup_ub, 1)
@@ -710,7 +710,7 @@ test_that("the point method takes any family whose sample space is enumerable", 
     sample_space = gaussian@sample_space
   )
   msg <- tryCatch(
-    certify(y, null_model(gaussian, point_region(theta = c(0, 0)))),
+    bound_sup(y, null_model(gaussian, point_region(theta = c(0, 0)))),
     error = conditionMessage
   )
   expect_match(msg, "Evaluation at a point")
@@ -729,7 +729,7 @@ test_that("the wildcard does not make every refusal its business", {
     sample_space = gaussian@sample_space
   )
   msg <- tryCatch(
-    certify(y, null_model(gaussian, halfspace_region(normal = c(1, -1)))),
+    bound_sup(y, null_model(gaussian, halfspace_region(normal = c(1, -1)))),
     error = conditionMessage
   )
   expect_match(msg, "No bounding method is implemented")
@@ -765,7 +765,7 @@ test_that("a null containing a point and a simplex certifies", {
     )
   )
 
-  res <- certify(x, null, tol = 1e-9)
+  res <- bound_sup(x, null, tol = 1e-9)
   expect_identical(res@method, "bernstein")
   expect_length(res@bounds, 2L)
   expect_identical(res@iterations[[1L]], 0L)
@@ -775,23 +775,23 @@ test_that("a null containing a point and a simplex certifies", {
   # Each part's bound covers its own part, and the whole covers both.
   alone <- vapply(
     parts(null@region),
-    function(p) certify(x, null_model(family, p), tol = 1e-9)@sup_ub,
+    function(p) bound_sup(x, null_model(family, p), tol = 1e-9)@sup_ub,
     numeric(1)
   )
   expect_gte(res@sup_ub, max(alone) - 1e-6)
 })
 
 
-# --- search_sup ---------------------------------------------------------------
+# --- estimate_sup ---------------------------------------------------------------
 
-test_that("search_sup() reports a value the objective actually attains", {
+test_that("estimate_sup() reports a value the objective actually attains", {
   set.seed(106)
   null <- plurality_null(n = 8L, k = 3L)
   family <- null@family
   outcomes <- enumerate_space(family@sample_space)
   values <- stats::runif(nrow(outcomes), 0, 10)
   x <- tabulated_rv(family, values)
-  found <- search_sup(x, null, n_seeds = 200L, n_restarts = 25L)
+  found <- estimate_sup(x, null, n_seeds = 200L, n_restarts = 25L)
 
   # E_theta[X] for theta supplied as rows.
   expectations <- function(theta) {
@@ -812,10 +812,10 @@ test_that("search_sup() reports a value the objective actually attains", {
   ))
   expect_gt(found@sup_lb, vertex_best)
 
-  expect_gt(found@sup_lb / certify(x, null, tol = 1e-12)@sup_ub, 0.999)
+  expect_gt(found@sup_lb / bound_sup(x, null, tol = 1e-12)@sup_ub, 0.999)
 })
 
-test_that("search_sup() improves on a single seed given more of them", {
+test_that("estimate_sup() improves on a single seed given more of them", {
   # Obviously there is some randomness in test, but should often be the case for
   # non-convex solves. We fix one such seed here as a sanity check.
   set.seed(109)
@@ -826,8 +826,8 @@ test_that("search_sup() improves on a single seed given more of them", {
     seq_len(8L),
     function(i) {
       x <- tabulated_rv(null@family, stats::runif(nrow(outcomes), 0, 10))
-      one <- search_sup(x, null, n_seeds = 1L, n_restarts = 1L)@sup_lb
-      many <- search_sup(x, null, n_seeds = 100L, n_restarts = 10L)@sup_lb
+      one <- estimate_sup(x, null, n_seeds = 1L, n_restarts = 1L)@sup_lb
+      many <- estimate_sup(x, null, n_seeds = 100L, n_restarts = 10L)@sup_lb
       many / one
     },
     numeric(1L)
@@ -837,21 +837,21 @@ test_that("search_sup() improves on a single seed given more of them", {
   expect_true(all(ratios > 0.99))
 })
 
-test_that("search_sup() rejects a non-random_variable", {
+test_that("estimate_sup() rejects a non-random_variable", {
   null <- plurality_null(n = 4L, k = 3L)
-  expect_error(search_sup(function(x) 1, null), "must be a `random_variable`")
+  expect_error(estimate_sup(function(x) 1, null), "must be a `random_variable`")
 })
 
-test_that("search_sup() rejects an `engine` that is not an engine spec", {
+test_that("estimate_sup() rejects an `engine` that is not an engine spec", {
   null <- plurality_null(n = 4L, k = 3L)
   x <- likelihood(null@family(c(0.4, 0.35, 0.25)))
   expect_error(
-    search_sup(x, null, engine = gh_engine),
+    estimate_sup(x, null, engine = gh_engine),
     "must be an engine spec"
   )
 })
 
-test_that("search_sup() searches a sample space it cannot enumerate", {
+test_that("estimate_sup() searches a sample space it cannot enumerate", {
   # `E_theta[p_0]` is the integral of one `N(0, I)` density against another,
   # i.e. a `N(0, 2I)` density evaluated at `theta`. Over the halfspace
   # `{theta_1 <= theta_2}` that is largest at the origin, on the boundary,
@@ -864,7 +864,7 @@ test_that("search_sup() searches a sample space it cannot enumerate", {
   )
   x <- likelihood(family(c(0, 0)))
 
-  found <- search_sup(
+  found <- estimate_sup(
     x,
     null,
     engine = gh_engine(n_nodes = 9L),
@@ -877,7 +877,7 @@ test_that("search_sup() searches a sample space it cannot enumerate", {
   expect_equal(found@log_sup_lb, log(found@sup_lb))
 })
 
-test_that("search_sup() reads a ratio at nodes where the ratio itself is NaN", {
+test_that("estimate_sup() reads a ratio at nodes where the ratio itself is NaN", {
   # `E_theta[q / p]` for two Gaussian densities is `exp(theta'a + |a|^2 / 2 +
   # (|m_p|^2 - |m_q|^2) / 2)` with `a = m_q - m_p`: an exponential of a linear
   # function of theta, whatever the distance involved.
@@ -891,7 +891,7 @@ test_that("search_sup() reads a ratio at nodes where the ratio itself is NaN", {
   truth <- sum(far * a) + sum(a^2) / 2 + (sum(m_p^2) - sum(m_q^2)) / 2
 
   engine <- gh_engine(n_nodes = 9L)
-  found <- search_sup(x, null, engine = engine)
+  found <- estimate_sup(x, null, engine = engine)
   expect_equal(found@log_sup_lb, truth)
   expect_equal(found@sup_lb, exp(truth))
 
@@ -907,12 +907,12 @@ test_that("search_sup() reads a ratio at nodes where the ratio itself is NaN", {
     sample_space = family@sample_space
   )
   expect_error(
-    search_sup(direct, null, engine = engine),
+    estimate_sup(direct, null, engine = engine),
     "is `NaN` at every part"
   )
 })
 
-test_that("log space changes the range of search_sup(), not its answer", {
+test_that("log space changes the range of estimate_sup(), not its answer", {
   set.seed(12)
   null <- plurality_null(n = 8L, k = 3L)
   family <- null@family
@@ -923,9 +923,9 @@ test_that("log space changes the range of search_sup(), not its answer", {
   direct <- tabulated_rv(family, x(outcomes))
 
   set.seed(13)
-  in_log <- search_sup(x, null, n_seeds = 50L, n_restarts = 5L)
+  in_log <- estimate_sup(x, null, n_seeds = 50L, n_restarts = 5L)
   set.seed(13)
-  linear <- search_sup(direct, null, n_seeds = 50L, n_restarts = 5L)
+  linear <- estimate_sup(direct, null, n_seeds = 50L, n_restarts = 5L)
 
   expect_equal(in_log@sup_lb, linear@sup_lb)
   expect_equal(in_log@theta, linear@theta)
@@ -947,7 +947,7 @@ test_that("a polytope null certifies through its triangulation", {
     stats::runif(nrow(enumerate_space(family@sample_space)), 0, 10)
   )
 
-  res <- certify(x, null, tol = 1e-9)
+  res <- bound_sup(x, null, tol = 1e-9)
   expect_length(res@bounds, 1L)
   expect_identical(res@method, "bernstein")
   expect_true(all(res@converged))
@@ -993,9 +993,9 @@ test_that("an incumbent found in one cell prunes the searches over the rest", {
   # which is the comparison: same cells, same tolerance, no sharing.
   alone <- lapply(
     null@cells,
-    function(cell) certify(x, null_model(family, list(cell)), tol = 1e-9)
+    function(cell) bound_sup(x, null_model(family, list(cell)), tol = 1e-9)
   )
-  shared <- certify(x, null, tol = 1e-9)
+  shared <- bound_sup(x, null, tol = 1e-9)
 
   expect_lt(
     shared@iterations,
@@ -1024,8 +1024,8 @@ test_that("a dominated part reports its own bound, not the incumbent's", {
   small <- simplex_region(
     vertices = rbind(c(0, 0, 1), c(0, 0.5, 0.5), c(0.5, 0, 0.5))
   )
-  res <- certify(x, null_model(family, list(large, small)), tol = 1e-9)
-  alone <- certify(x, null_model(family, list(small)), tol = 1e-9)
+  res <- bound_sup(x, null_model(family, list(large, small)), tol = 1e-9)
+  alone <- bound_sup(x, null_model(family, list(small)), tol = 1e-9)
 
   # The large part's attained value dominates everything the poor part has.
   expect_gt(res@incumbents[1L], alone@sup_ub)
@@ -1054,7 +1054,7 @@ test_that("the incumbent carries from the point cells to the Bernstein runs", {
   point <- point_region(theta = c(0.9, 0.05, 0.05))
 
   # A null of simplices alone starts from nothing, so it has to subdivide.
-  alone <- certify(
+  alone <- bound_sup(
     x,
     null_model(family, list(simplex_region(vertices = facet))),
     tol = 1e-9
@@ -1064,7 +1064,7 @@ test_that("the incumbent carries from the point cells to the Bernstein runs", {
   # Declared after the facet, the point's value still seeds the incumbent, as
   # every cell's root value does before any cell is split, and what it attains
   # already beats the facet's seed bound: nothing is left to split.
-  res <- certify(
+  res <- bound_sup(
     x,
     null_model(family, list(simplex_region(vertices = facet), point)),
     tol = 1e-9
@@ -1087,9 +1087,9 @@ test_that("a point handed in as `incumbent_at` prunes from the start", {
     family,
     stats::runif(nrow(enumerate_space(family@sample_space)), 0, 10)
   )
-  plain <- certify(x, null, tol = 1e-9)
-  found <- search_sup(x, null, n_seeds = 20L)
-  seeded <- certify(x, null, tol = 1e-9, incumbent_at = found@theta)
+  plain <- bound_sup(x, null, tol = 1e-9)
+  found <- estimate_sup(x, null, n_seeds = 20L)
+  seeded <- bound_sup(x, null, tol = 1e-9, incumbent_at = found@theta)
 
   expect_lt(sum(seeded@iterations), sum(plain@iterations))
   expect_equal(seeded@sup_ub, plain@sup_ub, tolerance = 1e-9)
@@ -1100,9 +1100,9 @@ test_that("a point handed in as `incumbent_at` prunes from the start", {
   )
   expect_gte(seeded@sup_ub, seeded@sup_lb)
 
-  # certify_trace() takes the seed too, and certifies alike.
-  nodes <- certify_trace(x, null, tol = 1e-9, incumbent_at = found@theta)
-  expect_identical(attr(nodes, "certificate")@iterations, seeded@iterations)
+  # bound_sup_trace() takes the seed too, and certifies alike.
+  nodes <- bound_sup_trace(x, null, tol = 1e-9, incumbent_at = found@theta)
+  expect_identical(attr(nodes, "bound")@iterations, seeded@iterations)
 })
 
 
@@ -1118,9 +1118,9 @@ test_that("`incumbent_at` credits each seed to the parts that hold it", {
   # theta_1 <= theta_3 only.
   at <- rbind(c(0.3, 0.5, 0.2), c(0.3, 0.2, 0.5))
   value <- function(theta) {
-    certify(x, null_model(family, list(point_region(theta = theta))))@sup_ub
+    bound_sup(x, null_model(family, list(point_region(theta = theta))))@sup_ub
   }
-  res <- certify(x, null, tol = 1e-9, incumbent_at = at)
+  res <- bound_sup(x, null, tol = 1e-9, incumbent_at = at)
   expect_gte(
     res@incumbents[[1L]],
     value(at[1L, ]) - rounding_tol(value(at[1L, ]))
@@ -1138,52 +1138,52 @@ test_that("`incumbent_at` refuses a point off the null or of the wrong length", 
   x <- likelihood(null@family(c(0.5, 0.3, 0.2)))
   # Candidate 1 strictly ahead: in the alternative, so in no part of the null.
   expect_error(
-    certify(x, null, incumbent_at = c(0.8, 0.1, 0.1)),
+    bound_sup(x, null, incumbent_at = c(0.8, 0.1, 0.1)),
     "lies in no part"
   )
   expect_error(
-    certify(x, null, incumbent_at = rbind(c(0.2, 0.5, 0.3), c(0.8, 0.1, 0.1))),
+    bound_sup(x, null, incumbent_at = rbind(c(0.2, 0.5, 0.3), c(0.8, 0.1, 0.1))),
     "row 2 lies in no part"
   )
-  expect_error(certify(x, null, incumbent_at = c(0.5, 0.5)), "length 3")
-  expect_error(certify(x, null, incumbent_at = "a"), "length 3")
+  expect_error(bound_sup(x, null, incumbent_at = c(0.5, 0.5)), "length 3")
+  expect_error(bound_sup(x, null, incumbent_at = "a"), "length 3")
 })
 
 
 # --- Result objects and e_variable() ------------------------------------------
 
-test_that("certify() and search_sup() return classed results that print", {
+test_that("bound_sup() and estimate_sup() return classed results that print", {
   set.seed(120)
   null <- plurality_null(n = 4L, k = 3L)
   values <- stats::runif(nrow(enumerate_space(null@family@sample_space)), 0, 3)
   x <- tabulated_rv(null@family, values)
 
-  cert <- certify(x, null, tol = 1e-9)
-  expect_true(S7::S7_inherits(cert, ripr_certificate))
-  expect_identical(cert@random_variable, x)
-  expect_identical(cert@null, null)
-  expect_length(cert@bounds, 2L)
+  bound <- bound_sup(x, null, tol = 1e-9)
+  expect_true(S7::S7_inherits(bound, ripr_bound))
+  expect_identical(bound@random_variable, x)
+  expect_identical(bound@null, null)
+  expect_length(bound@bounds, 2L)
   expect_match(
-    format(cert),
-    "ripr_certificate: sup E[<tabulated>] <= ",
+    format(bound),
+    "ripr_bound: sup E[<tabulated>] <= ",
     fixed = TRUE
   )
-  out <- paste(capture.output(print(cert)), collapse = "\n")
-  expect_match(out, "<ripr_certificate>", fixed = TRUE)
-  expect_match(out, "(certified via bernstein)", fixed = TRUE)
+  out <- paste(capture.output(print(bound)), collapse = "\n")
+  expect_match(out, "<ripr_bound>", fixed = TRUE)
+  expect_match(out, "(bounded via bernstein)", fixed = TRUE)
   expect_match(out, "part 2", fixed = TRUE)
   expect_match(out, "e_variable(): X / ", fixed = TRUE)
   expect_no_match(out, "@")
 
-  found <- search_sup(x, null, n_seeds = 10L, n_restarts = 2L)
-  expect_true(S7::S7_inherits(found, ripr_search))
+  found <- estimate_sup(x, null, n_seeds = 10L, n_restarts = 2L)
+  expect_true(S7::S7_inherits(found, ripr_estimate))
   expect_match(
     format(found),
-    "ripr_search: sup E[<tabulated>] >= ",
+    "ripr_estimate: sup E[<tabulated>] >= ",
     fixed = TRUE
   )
   out <- paste(capture.output(print(found)), collapse = "\n")
-  expect_match(out, "searched, not certified", fixed = TRUE)
+  expect_match(out, "estimated, not bounded", fixed = TRUE)
   expect_match(out, paste0("in part ", found@part), fixed = TRUE)
 })
 
@@ -1194,7 +1194,7 @@ test_that("a certificate says in print when a search ran out of nodes", {
     null@family,
     stats::runif(nrow(enumerate_space(null@family@sample_space)), 0, 10)
   )
-  starved <- certify(x, null, tol = 0, max_splits = 1L)
+  starved <- bound_sup(x, null, tol = 0, max_splits = 1L)
   expect_true(any(starved@budget_hit))
   expect_match(
     paste(capture.output(print(starved)), collapse = "\n"),
@@ -1211,11 +1211,11 @@ test_that("e_variable() leaves an e-variable alone and rescales anything else", 
 
   # Values in [0, 1] cannot have expectation above 1 anywhere.
   small <- tabulated_rv(family, stats::runif(nrow(outcomes), 0, 1))
-  cert <- certify(small, null, tol = 1e-9)
-  expect_lte(cert@sup_ub, 1)
-  expect_identical(e_variable(cert), small)
+  bound <- bound_sup(small, null, tol = 1e-9)
+  expect_lte(bound@sup_ub, 1)
+  expect_identical(e_variable(bound), small)
   expect_match(
-    paste(capture.output(print(cert)), collapse = "\n"),
+    paste(capture.output(print(bound)), collapse = "\n"),
     "already an e-variable",
     fixed = TRUE
   )
@@ -1224,19 +1224,19 @@ test_that("e_variable() leaves an e-variable alone and rescales anything else", 
   # and is divided by exactly the bound, keeping its log form.
   x <- likelihood(family(c(0.4, 0.35, 0.25))) /
     likelihood(family(c(1, 1, 1) / 3))
-  cert <- certify(x, null, tol = 1e-9)
-  expect_gt(cert@sup_ub, 1)
-  e <- e_variable(cert)
+  bound <- bound_sup(x, null, tol = 1e-9)
+  expect_gt(bound@sup_ub, 1)
+  e <- e_variable(bound)
   expect_true(S7::S7_inherits(e, random_variable))
-  expect_equal(e(outcomes), x(outcomes) / cert@sup_ub)
+  expect_equal(e(outcomes), x(outcomes) / bound@sup_ub)
   expect_false(is.null(e@log_f))
-  expect_lte(certify(e, null, tol = 1e-9)@sup_ub, 1 + 1e-9)
+  expect_lte(bound_sup(e, null, tol = 1e-9)@sup_ub, 1 + 1e-9)
 })
 
 test_that("e_variable() refuses a searched lower bound", {
   null <- plurality_null(n = 4L, k = 3L)
   x <- likelihood(null@family(c(0.4, 0.35, 0.25)))
-  found <- search_sup(x, null, n_seeds = 5L, n_restarts = 1L)
+  found <- estimate_sup(x, null, n_seeds = 5L, n_restarts = 1L)
   expect_error(e_variable(found), "lower bound")
   expect_error(e_variable(1))
 })
@@ -1246,20 +1246,20 @@ test_that("a one-category null is refused with a reason, not an assertion", {
   fam <- multinomial_family(n_trials = 3L, k = 1L)
   x <- random_variable(function(x) rep(2, nrow(x)), fam@sample_space)
   null <- null_model(fam, simplex_region(vertices = matrix(1)))
-  expect_error(certify(x, null), "single coordinate")
+  expect_error(bound_sup(x, null), "single coordinate")
 })
 
 
 # --- Certifying a fit ----------------------------------------------------------
 
-test_that("certify() on a fit matches certifying its ratio by hand", {
+test_that("bound_sup() on a fit matches certifying its ratio by hand", {
   null <- plurality_null(n = 8L, k = 3L)
   Q <- null@family(c(0.4, 0.35, 0.25))
   fit <- suppressWarnings(ripr(Q, null, tol = 1e-8))
   X <- likelihood(Q, label = "Q") / likelihood(fit@P_star, label = "P*")
 
-  by_hand <- certify(X, null, tol = 1e-9)
-  from_fit <- certify(fit, tol = 1e-9)
+  by_hand <- bound_sup(X, null, tol = 1e-9)
+  from_fit <- bound_sup(fit, tol = 1e-9)
   expect_equal(from_fit@sup_ub, by_hand@sup_ub, tolerance = 1e-8)
   expect_identical(format(from_fit@random_variable), "Q / P*")
   expect_identical(from_fit@null, null)
@@ -1268,12 +1268,12 @@ test_that("certify() on a fit matches certifying its ratio by hand", {
   expect_gte(from_fit@sup_lb, by_hand@sup_lb - 1e-12)
 })
 
-test_that("certify() on a fit takes no null, and a variable needs one", {
+test_that("bound_sup() on a fit takes no null, and a variable needs one", {
   null <- plurality_null(n = 4L, k = 3L)
   fit <- suppressWarnings(ripr(null@family(c(0.4, 0.35, 0.25)), null))
-  expect_error(certify(fit, null), "leave `null` unset")
+  expect_error(bound_sup(fit, null), "leave `null` unset")
   expect_error(
-    certify(likelihood(null@family(c(0.4, 0.35, 0.25)))),
+    bound_sup(likelihood(null@family(c(0.4, 0.35, 0.25)))),
     "`null` is required"
   )
 })
@@ -1282,7 +1282,7 @@ test_that("e_variable() on a fit certifies and rescales in one step", {
   null <- plurality_null(n = 4L, k = 3L)
   fit <- suppressWarnings(ripr(null@family(c(0.4, 0.35, 0.25)), null))
   E <- e_variable(fit, tol = 1e-9)
-  E_manual <- e_variable(certify(fit, tol = 1e-9))
+  E_manual <- e_variable(bound_sup(fit, tol = 1e-9))
   outcomes <- enumerate_space(null@family@sample_space)
   expect_equal(E(outcomes), E_manual(outcomes))
 })
@@ -1294,13 +1294,13 @@ test_that("growth_rate() is the fit's KL less the log of the bound", {
   null <- plurality_null(n = 6L, k = 3L)
   Q <- null@family(c(0.4, 0.35, 0.25))
   bad <- likelihood(Q) / likelihood(null@family(rep(1 / 3, 3)))
-  cert <- certify(bad, null, tol = 1e-9)
-  expect_gt(cert@sup_ub, 1)
+  bound <- bound_sup(bad, null, tol = 1e-9)
+  expect_gt(bound@sup_ub, 1)
   outcomes <- enumerate_space(null@family@sample_space)
   kl <- sum(exp(log_density(Q, outcomes)) * log(bad(outcomes)))
   expect_equal(
-    growth_rate(e_variable(cert), Q),
-    kl - log(cert@sup_ub),
+    growth_rate(e_variable(bound), Q),
+    kl - log(bound@sup_ub),
     tolerance = 1e-10
   )
 })
@@ -1323,7 +1323,7 @@ test_that("growth_rate() refuses what it cannot integrate", {
 
 test_that("a bounded region that is not a simplex is reported as a bug", {
   # `cells()` triangulates every bounded region, so nothing reaches the
-  # Bernstein enclosure in this shape through `certify()`. If something ever
+  # Bernstein enclosure in this shape through `bound_sup()`. If something ever
   # does, the user cannot fix it by changing their null, and the message says
   # so rather than blaming the region.
   stray <- polyhedron_region(

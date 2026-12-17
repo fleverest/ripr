@@ -21,7 +21,7 @@ no_method_message <- function(family, cell) {
     geometry,
     ".\n",
     "Certifying this requires deriving and implementing one. ",
-    "In the meantime, `search_sup()` can search and approximate the least ",
+    "In the meantime, `estimate_sup()` can search and approximate the least ",
     "upper bound."
   )
 }
@@ -103,7 +103,7 @@ point_unenumerable <- function(family) {
     ),
     remedy = paste0(
       "The expectation has to be computed exactly (i.e. not via quadrature or ",
-      "Monte Carlo estimates) for certification. `search_sup()` can still ",
+      "Monte Carlo estimates) for certification. `estimate_sup()` can still ",
       "approximate a least upper bound."
     )
   )
@@ -120,7 +120,7 @@ point_unenumerable <- function(family) {
 #' @noRd
 bernstein_obstruction <- function(space) {
   only_cert_affected_msg <- paste0(
-    "`search_sup()` can still approximate a least upper bound."
+    "`estimate_sup()` can still approximate a least upper bound."
   )
   # Before the class tests: it applies to any unbounded region.
   if (!is_bounded(space)) {

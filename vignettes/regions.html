@@ -621,15 +621,15 @@ mixture W0.
 </div>
 <div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">likelihood</span>(Q_alt, <span class="at">label =</span> <span class="st">&quot;Q&quot;</span>) <span class="sc">/</span></span>
 <span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>  <span class="fu">likelihood</span>(fit<span class="sc">@</span>P_star, <span class="at">label =</span> <span class="st">&quot;P*&quot;</span>)</span>
-<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>cert <span class="ot">&lt;-</span> <span class="fu">certify</span>(X, sierpinski, <span class="at">tol =</span> <span class="fl">1e-9</span>)</span>
-<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="fu">c</span>(<span class="at">upper =</span> cert<span class="sc">@</span>sup_ub, <span class="at">attained =</span> cert<span class="sc">@</span>sup_lb)</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>bound <span class="ot">&lt;-</span> <span class="fu">bound_sup</span>(X, sierpinski, <span class="at">tol =</span> <span class="fl">1e-9</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="fu">c</span>(<span class="at">upper =</span> bound<span class="sc">@</span>sup_ub, <span class="at">attained =</span> bound<span class="sc">@</span>sup_lb)</span>
 <span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a><span class="co">#&gt;    upper attained </span></span>
 <span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a><span class="co">#&gt;        1        1</span></span></code></pre></div>
-<p><code>certify()</code> proves the same kind of bound it did for the
+<p><code>bound_sup()</code> proves the same kind of bound it did for the
 two-part plurality null in <code>vignette(&quot;ripr&quot;)</code>, over a
 <code>union_region</code> of 13 parts built by a few lines of recursive
 set algebra rather than declared by hand.
-<code>E &lt;- e_variable(cert)</code> is a genuine e-variable for
+<code>E &lt;- e_variable(bound)</code> is a genuine e-variable for
 <code>sierpinski</code>, exactly as before. The gap is quite large,
 however, which indicates that it is probably quite a poor fit.</p>
 </div>
@@ -637,7 +637,7 @@ however, which indicates that it is probably quite a poor fit.</p>
 <h2>Where next</h2>
 <p><code>vignette(&quot;ripr&quot;)</code> covers the other half: fitting a
 projection, why validity survives a deliberately bad one, and what
-<code>certify()</code> refuses to do without a bounding method. If
+<code>bound_sup()</code> refuses to do without a bounding method. If
 you’re implementing a new convex geometry rather than composing the
 built-in ones, <code>?convex_region</code> and its generics
 (<code>chart()</code>, <code>contains()</code>, <code>project()</code>)

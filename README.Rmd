@@ -167,24 +167,24 @@ outcomes <- rbind(
 X(outcomes)
 ```
 
-`certify()` proves an upper bound on expectation of `X` over the null, including a lower-bound that is the largest value the search actually attained:
+`bound_sup()` proves an upper bound on expectation of `X` over the null, including a lower-bound that is the largest value the search actually attained:
 
-```{r certify}
-cert <- certify(X, plurality, tol = 1e-9)
-cert
+```{r bound_sup}
+bound <- bound_sup(X, plurality, tol = 1e-9)
+bound
 ```
 
 Rescaling by the upper bound turns `X` into a bona fide e-variable for the `plurality` null, which is what `e_variable()` does with a certificate:
 
 ```{r evariable}
-E <- e_variable(cert)
+E <- e_variable(bound)
 print(E)
 print(E(outcomes))
 ```
 
 ## Learn more
 
-`vignette("ripr")` walks through the same example in more depth: why validity survives a deliberately bad fit, how a bound from `certify()` differs from `search_sup()`, and what happens when no certification method exists for a family/geometry pair.
+`vignette("ripr")` walks through the same example in more depth: why validity survives a deliberately bad fit, how a bound from `bound_sup()` differs from `estimate_sup()`, and what happens when no certification method exists for a family/geometry pair.
 `vignette("regions")` covers the region interface and set algebra (`|`, `&`, `-`, `==` and `disjoin()`) used to build nulls out of convex pieces.
 
 ## References

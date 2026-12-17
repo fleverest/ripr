@@ -22,7 +22,7 @@ The \code{\link[=polytope_region]{polytope_region()}} whose vertices are affinel
 is a simplex of dimension \code{nrow(vertices) - 1}.
 }
 \details{
-The Bernstein enclosure in \code{\link[=certify]{certify()}} needs every vertex inside the
+The Bernstein enclosure in \code{\link[=bound_sup]{bound_sup()}} needs every vertex inside the
 standard simplex (the tetrahedron below fails this), but \code{\link[=null_model]{null_model()}}
 clips a multinomial null to the simplex first, so such a part certifies as
 its intersection with the simplex.

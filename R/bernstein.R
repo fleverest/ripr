@@ -181,7 +181,11 @@ box_best <- function(box, lat) {
 # How the rows of `v` leave the standard simplex, as a clause for an error
 # message, or `NULL` if they don't. The one membership test for vertex
 # matrices; negativity is reported before the sum.
-simplex_departure <- function(v, neg_tol = 1e-12, sum_tol = 1e-9) {
+simplex_departure <- function(
+  v,
+  neg_tol = tol_simplex_neg,
+  sum_tol = tol_simplex_sum
+) {
   if (any(v < -neg_tol)) {
     return(paste0("the smallest coordinate is ", format(min(v))))
   }

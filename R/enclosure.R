@@ -246,7 +246,7 @@ stop_reason <- function(n_active, gap, tol, it, max_iter) {
 branch_and_bound <- function(
   enc,
   box,
-  tol = 1e-3,
+  tol,
   max_iter = 500L,
   shared_incumbent = -Inf
 ) {

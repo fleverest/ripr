@@ -516,7 +516,10 @@ test_that("bounding goes ahead exactly where the enclosure applies", {
   x <- tabulated_rv(fam, rep(1, nrow(enumerate_space(fam@sample_space))))
   can_bound <- function(region) {
     !inherits(
-      try(bound_sup(x, null_model(fam, list(region)), tol = 1e-9), silent = TRUE),
+      try(
+        bound_sup(x, null_model(fam, list(region)), tol = 1e-9),
+        silent = TRUE
+      ),
       "try-error"
     )
   }
@@ -1148,7 +1151,11 @@ test_that("`incumbent_at` refuses a point off the null or of the wrong length", 
     "lies in no part"
   )
   expect_error(
-    bound_sup(x, null, incumbent_at = rbind(c(0.2, 0.5, 0.3), c(0.8, 0.1, 0.1))),
+    bound_sup(
+      x,
+      null,
+      incumbent_at = rbind(c(0.2, 0.5, 0.3), c(0.8, 0.1, 0.1))
+    ),
     "row 2 lies in no part"
   )
   expect_error(bound_sup(x, null, incumbent_at = c(0.5, 0.5)), "length 3")

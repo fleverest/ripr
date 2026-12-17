@@ -24,6 +24,15 @@ unit_interval <- function() {
 log1pexp <- function(x) ifelse(x > 0, x + log1p(exp(-x)), log1p(exp(x)))
 
 
+#' Clamp to `[lo, hi]`, keeping the shape
+#'
+#' An optimiser may step outside a chart's space by rounding; the charts clamp
+#' so that the boundary member is returned, not `NaN`.
+#' @keywords internal
+#' @noRd
+clamp <- function(x, lo = 0, hi = Inf) pmin(pmax(x, lo), hi)
+
+
 #' Check a single positive number
 #' @keywords internal
 #' @noRd
@@ -129,7 +138,7 @@ poisson_family <- function(exposure = 1) {
     },
     charts = list(
       rate = family_chart(
-        to_natural = log,
+        to_natural = function(theta) log(clamp(theta)),
         from_natural = exp,
         jacobian = function(theta) matrix(1 / theta),
         space = half_line()
@@ -176,7 +185,7 @@ negative_binomial_family <- function(size = 1) {
     },
     charts = list(
       probability = family_chart(
-        to_natural = function(theta) log1p(-theta),
+        to_natural = function(theta) log1p(-clamp(theta, 0, 1)),
         from_natural = function(eta) -expm1(eta),
         jacobian = function(theta) matrix(-1 / (1 - theta)),
         space = unit_interval()
@@ -224,7 +233,8 @@ binomial_family <- function(n_trials, chart = c("probability", "log_odds")) {
     charts = list(
       probability = family_chart(
         to_natural = function(theta) {
-          cbind(log(theta[, 1L]), log1p(-theta[, 1L]))
+          p <- clamp(theta[, 1L], 0, 1)
+          cbind(log(p), log1p(-p))
         },
         from_natural = function(eta) {
           matrix(exp(eta[, 1L] - row_logsumexp(eta)))

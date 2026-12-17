@@ -318,7 +318,7 @@ test_that("a mixture refuses a measure that lives outside the parameters", {
 
   # A Gaussian prior is over all of R^3, which is not inside the simplex.
   expect_error(
-    fam(gaussian_dist(mean = rep(0, 3), cov = diag(3))),
+    fam(gaussian_dist(mean = rep(0, 3), cov = diag(nrow = 3))),
     "outside the family's parameter space"
   )
 })

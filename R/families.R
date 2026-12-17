@@ -54,7 +54,7 @@ NULL
 #' fam <- product_family(binomial_family(5L), binomial_family(8L))
 #' null <- null_model(
 #'   fam,
-#'   h_region(a = rbind(c(1, -1), -diag(2), diag(2)), b = c(0, 0, 0, 1, 1))
+#'   h_region(a = rbind(c(1, -1), -diag(nrow = 2), diag(nrow = 2)), b = c(0, 0, 0, 1, 1))
 #' )
 #' fit <- ripr(fam(c(0.6, 0.3)), null)
 #' fit@kl

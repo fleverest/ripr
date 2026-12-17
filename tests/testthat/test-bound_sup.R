@@ -11,7 +11,7 @@
 # The plurality null H_0 = union_j {theta : theta_1 <= theta_j}, as simplices.
 plurality_parts <- function(k) {
   lapply(2:k, function(j) {
-    vertices <- diag(k)
+    vertices <- diag(nrow = k)
     vertices[1L, ] <- replace(numeric(k), c(1L, j), 0.5)
     simplex_region(vertices = vertices)
   })
@@ -524,7 +524,7 @@ test_that("bounding goes ahead exactly where the enclosure applies", {
     )
   }
   # Full parameter space
-  expect_true(can_bound(simplex_region(vertices = diag(3))))
+  expect_true(can_bound(simplex_region(vertices = diag(nrow = 3))))
   # Pairwise plurality
   expect_true(can_bound(
     simplex_region(vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1)))
@@ -532,9 +532,9 @@ test_that("bounding goes ahead exactly where the enclosure applies", {
   # A `polytope_region` whose hull is a simplex is bounded too: `bound_sup()`
   # sends it `cells()`, and the fan hands back `simplex_region`s whatever the
   # part was declared as.
-  expect_true(can_bound(polytope_region(vertices = diag(3))))
+  expect_true(can_bound(polytope_region(vertices = diag(nrow = 3))))
   expect_true(all(vapply(
-    cells(polytope_region(vertices = diag(3))),
+    cells(polytope_region(vertices = diag(nrow = 3))),
     \(cell) is_simplex(cell),
     logical(1)
   )))
@@ -1061,7 +1061,7 @@ test_that("the incumbent carries from the point cells to the Bernstein runs", {
   # facet's seed enclosure, while the facet's own supremum is interior.
   values <- stats::runif(nrow(outcomes), 0, 10) + 100 * (outcomes[, 1L] == 8L)
   x <- tabulated_rv(family, values)
-  facet <- diag(3L)
+  facet <- diag(nrow = 3L)
   facet[1L, ] <- c(0.5, 0.5, 0)
   point <- point_region(theta = c(0.9, 0.05, 0.05))
 

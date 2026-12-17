@@ -172,7 +172,7 @@ test_that("a region can serve as a sample space", {
   # Nothing yet relies on this; it is what lets `real_region` be retired.
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   swapped <- parametric_family(
-    sample_space = simplex_region(vertices = diag(3)),
+    sample_space = simplex_region(vertices = diag(nrow = 3)),
     parameter_space = fam@parameter_space
   )
   expect_true(S7::S7_inherits(swapped@sample_space, region))

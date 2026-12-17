@@ -17,7 +17,7 @@ What was originally constructed, unchanged; a convex region is its own only
 part. Use \code{\link[=cells]{cells()}} instead when feeding an optimiser or for visualisation.
 }
 \examples{
-s <- simplex_region(vertices = diag(3))
+s <- simplex_region(vertices = diag(nrow = 3))
 parts(s)
 parts(union_region(s, halfspace_region(normal = c(1, -1, 0))))
 }

@@ -7,7 +7,7 @@ NULL
 #' @noRd
 as_covariance <- function(sigma, d, what = "sigma") {
   if (is.null(sigma)) {
-    sigma <- diag(d)
+    sigma <- diag(nrow = d)
   }
   sigma <- as.matrix(sigma)
   if (nrow(sigma) != d || ncol(sigma) != d) {
@@ -109,7 +109,7 @@ method(score, gaussian_location_family) <- function(family, theta, x) {
 #' @return A `gaussian_dist`.
 #' @examples
 #' fam <- gaussian_location_family(d = 2L)
-#' prior <- gaussian_dist(mean = c(0, 0), cov = diag(2))
+#' prior <- gaussian_dist(mean = c(0, 0), cov = diag(nrow = 2))
 #' log_density(fam(prior), c(0.5, 0.5))
 #' @export
 gaussian_dist <- new_class(

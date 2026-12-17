@@ -183,7 +183,7 @@ test_that("the univariate children are the two halves of the worked example", {
 
   # Through `bisect()`, which fixes which half comes back first: vertex 1 is
   # t = 0, so replacing it leaves the RIGHT half, t in [1/2, 1].
-  kids <- bisect(list(V = diag(2L), coef = coef), 1L, 2L, lat)
+  kids <- bisect(list(V = diag(nrow = 2L), coef = coef), 1L, 2L, lat)
   expect_equal(kids[[1L]]$V, matrix(c(0.5, 0.5, 0, 1), nrow = 2L, byrow = TRUE))
   expect_equal(
     kids[[1L]]$coef,
@@ -378,7 +378,7 @@ test_that("the Bernstein form reproduces linear functions exactly", {
 
   # And it survives subdivision: a child of a linear function is that same
   # linear function, read in the child's coordinates.
-  kids <- bisect(list(V = diag(3L), coef = coef), 1L, 2L, lat)
+  kids <- bisect(list(V = diag(nrow = 3L), coef = coef), 1L, 2L, lat)
   for (kid in kids) {
     for (mu in list(c(0.5, 0.25, 0.25), rep(1 / 3, 3), c(0, 1, 0))) {
       expect_equal(
@@ -432,7 +432,7 @@ test_that("a child's coefficients describe the same polynomial", {
   for (K in 3:4) {
     lat <- bernstein_lattice(4L, K)
     coef <- stats::rnorm(lat$n_coef)
-    box <- list(V = diag(K), coef = coef)
+    box <- list(V = diag(nrow = K), coef = coef)
     lambda <- rand_lambda(K)
     kids <- subdivide(box, lat, lambda)
     expect_length(kids, K)
@@ -452,7 +452,7 @@ test_that("subdivide() drops the degenerate children", {
   # lambda_i = 0 puts the new point in the face opposite vertex i, so V^[i]
   # would be flat and its expansion meaningless.
   lat <- bernstein_lattice(3L, 4L)
-  box <- list(V = diag(4L), coef = stats::rnorm(lat$n_coef))
+  box <- list(V = diag(nrow = 4L), coef = stats::rnorm(lat$n_coef))
   lambda <- c(0.5, 0.5, 0, 0)
   kids <- subdivide(box, lat, lambda)
   expect_length(kids, 2L)
@@ -462,7 +462,7 @@ test_that("the two halves of a bisection cover the parent", {
   set.seed(14)
   lat <- bernstein_lattice(4L, 3L)
   coef <- stats::rnorm(lat$n_coef)
-  kids <- bisect(list(V = diag(3L), coef = coef), 2L, 3L, lat)
+  kids <- bisect(list(V = diag(nrow = 3L), coef = coef), 2L, 3L, lat)
   # Every point of the parent is in one half or the other, so the two child
   # ranges must between them cover the parent's range.
   parent_max <- max(vapply(
@@ -482,7 +482,7 @@ test_that("box_bound() encloses the polynomial from above", {
   set.seed(15)
   lat <- bernstein_lattice(6L, 3L)
   coef <- stats::rnorm(lat$n_coef)
-  box <- list(V = diag(3L), coef = coef)
+  box <- list(V = diag(nrow = 3L), coef = coef)
   vals <- vapply(
     seq_len(2000L),
     function(i) bern_eval(coef, lat, rand_lambda(3L)),
@@ -496,7 +496,7 @@ test_that("vertex values are exact, so box_best() is attained", {
   set.seed(16)
   lat <- bernstein_lattice(5L, 4L)
   coef <- stats::rnorm(lat$n_coef)
-  V <- diag(4L)
+  V <- diag(nrow = 4L)
   V[1L, ] <- c(0.5, 0.5, 0, 0)
   box <- list(V = V, coef = reparametrise_to(coef, lat, V))
 
@@ -510,15 +510,15 @@ test_that("vertex values are exact, so box_best() is attained", {
 test_that("best_of() picks the best box", {
   lat <- bernstein_lattice(2L, 3L)
   enc <- bernstein_enclosure(lattice = lat)
-  a <- list(V = diag(3L), coef = rep(1, lat$n_coef))
-  b <- list(V = diag(3L), coef = rep(2, lat$n_coef))
+  a <- list(V = diag(nrow = 3L), coef = rep(1, lat$n_coef))
+  b <- list(V = diag(nrow = 3L), coef = rep(2, lat$n_coef))
   expect_equal(best_of(enc, list(a, b))$value, 2)
   expect_equal(best_of(enc, list(b, a))$value, 2)
 })
 
 test_that("longest_edge() returns the longest edge", {
   lat <- bernstein_lattice(2L, 3L)
-  V <- diag(3L)
+  V <- diag(nrow = 3L)
   V[1L, ] <- c(0.5, 0.5, 0) # shortens edges 1-2 and 1-3, leaving 2-3 longest
   expect_identical(longest_edge(V, lat$edges), c(2L, 3L))
 })
@@ -529,14 +529,14 @@ test_that("reparametrise_to() onto the standard simplex is the identity", {
   set.seed(17)
   lat <- bernstein_lattice(4L, 3L)
   coef <- stats::rnorm(lat$n_coef)
-  expect_identical(reparametrise_to(coef, lat, diag(3L)), coef)
+  expect_identical(reparametrise_to(coef, lat, diag(nrow = 3L)), coef)
 })
 
 test_that("reparametrise_to() preserves the polynomial", {
   set.seed(18)
   lat <- bernstein_lattice(4L, 4L)
   coef <- stats::rnorm(lat$n_coef)
-  V <- diag(4L)
+  V <- diag(nrow = 4L)
   V[1L, ] <- c(0.5, 0.5, 0, 0)
   out <- reparametrise_to(coef, lat, V)
   for (rep in 1:5) {
@@ -553,9 +553,9 @@ test_that("reparametrise_to() agrees with subdivide() on a single replacement", 
   lat <- bernstein_lattice(4L, 3L)
   coef <- stats::rnorm(lat$n_coef)
   lambda <- c(0.25, 0.5, 0.25)
-  V <- diag(3L)
+  V <- diag(nrow = 3L)
   V[2L, ] <- lambda
-  kid <- subdivide(list(V = diag(3L), coef = coef), lat, lambda)[[2L]]
+  kid <- subdivide(list(V = diag(nrow = 3L), coef = coef), lat, lambda)[[2L]]
   expect_equal(reparametrise_to(coef, lat, V), kid$coef)
 })
 
@@ -677,7 +677,7 @@ test_that("a padded lower-dimensional simplex still encloses", {
 })
 
 test_that("simplex_departure() names the first way out of the simplex", {
-  expect_null(simplex_departure(diag(3L)))
+  expect_null(simplex_departure(diag(nrow = 3L)))
   expect_null(simplex_departure(rbind(c(0.5, 0.5, 0), c(0, 0, 1))))
   expect_match(
     simplex_departure(rbind(c(-0.5, 1.5, 0), c(0, 0, 1))),
@@ -694,7 +694,7 @@ test_that("simplex_departure() names the first way out of the simplex", {
 # --- Branch and bound ---------------------------------------------------------
 
 # A fixed, reproducible seed box on the standard simplex.
-seed_box <- function(lat, coef) list(V = diag(lat$K), coef = coef)
+seed_box <- function(lat, coef) list(V = diag(nrow = lat$K), coef = coef)
 
 # The branch-and-bound driver over a bare Bernstein enclosure on `lat`.
 bernstein_bb <- function(box, lat, ...) {
@@ -832,7 +832,7 @@ test_that("branch and bound returns the bound it has always returned", {
   lat <- bernstein_lattice(10L, 3L)
   coef <- abs(stats::rnorm(lat$n_coef, sd = 2))^2
   res <- bernstein_bb(
-    list(V = diag(3L), coef = coef),
+    list(V = diag(nrow = 3L), coef = coef),
     lat,
     tol = 1e-9,
     max_iter = 1000L

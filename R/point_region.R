@@ -22,7 +22,7 @@ point_region <- function(theta) {
   d <- length(theta)
   polyhedron_region(
     .hv = hv_fill(
-      h = list(a = diag(d), b = theta, eq = rep(TRUE, d)),
+      h = list(a = diag(nrow = d), b = theta, eq = rep(TRUE, d)),
       v = make_generators(matrix(theta, nrow = 1L), NULL, NULL)
     )
   )

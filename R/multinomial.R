@@ -38,7 +38,7 @@ multinomial_family <- new_class(
           to_natural = log,
           from_natural = function(eta) exp(eta - row_logsumexp(eta)),
           jacobian = function(theta) diag(1 / theta, nrow = length(theta)),
-          space = simplex_region(vertices = diag(k))
+          space = simplex_region(vertices = diag(nrow = k))
         ),
         log_odds = family_chart(
           to_natural = function(theta) {
@@ -50,7 +50,7 @@ multinomial_family <- new_class(
           jacobian = function(theta) {
             p <- exp(c(theta, 0) - max(theta, 0))
             p <- p / sum(p)
-            diag(k)[, -k, drop = FALSE] -
+            diag(nrow = k)[, -k, drop = FALSE] -
               matrix(p[-k], nrow = k, ncol = k - 1L, byrow = TRUE)
           },
           space = real_region(max(k - 1L, 1L))

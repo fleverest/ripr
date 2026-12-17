@@ -136,7 +136,7 @@ dirichlet_dist <- new_class(
     sample_space = new_property(
       space,
       getter = function(self) {
-        simplex_region(vertices = diag(length(self@alpha)))
+        simplex_region(vertices = diag(nrow = length(self@alpha)))
       }
     )
   )

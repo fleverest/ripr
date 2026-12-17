@@ -33,7 +33,7 @@ halfspace_region <- function(normal, offset = 0) {
   anchor <- offset * normal / nrm^2
   # An orthonormal basis of the bounding hyperplane, one direction per row.
   basis <- if (d >= 2L) {
-    t(qr.Q(qr(cbind(unit, diag(d))))[, 2:d, drop = FALSE])
+    t(qr.Q(qr(cbind(unit, diag(nrow = d))))[, 2:d, drop = FALSE])
   }
   polyhedron_region(
     .hv = hv_fill(

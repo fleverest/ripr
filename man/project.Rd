@@ -19,6 +19,6 @@ The closest point of the space to \code{theta}. Idempotent up to tolerance, and
 its output always satisfies \code{\link[=contains]{contains()}}.
 }
 \examples{
-s <- simplex_region(vertices = diag(3))
+s <- simplex_region(vertices = diag(nrow = 3))
 project(s, c(2, -1, 0))
 }

@@ -64,7 +64,10 @@ test_that("two binomials under `p_1 <= p_2` project onto the pooled member", {
   fam <- product_family(binomial_family(10L), binomial_family(15L))
   null <- null_model(
     fam,
-    h_region(a = rbind(c(1, -1), -diag(2), diag(2)), b = c(0, 0, 0, 1, 1))
+    h_region(
+      a = rbind(c(1, -1), -diag(nrow = 2), diag(nrow = 2)),
+      b = c(0, 0, 0, 1, 1)
+    )
   )
   expect_no_warning(fit <- ripr(fam(c(0.6, 0.3)), null))
   pooled <- (10 * 0.6 + 15 * 0.3) / 25
@@ -77,7 +80,7 @@ test_that("a product of gammas fits by Gauss-Laguerre, stably in the nodes", {
   null <- null_model(
     fam,
     h_region(
-      a = rbind(c(1, -1), -diag(2), diag(2)),
+      a = rbind(c(1, -1), -diag(nrow = 2), diag(nrow = 2)),
       b = c(0, -1.2, -1.2, 4, 4)
     )
   )

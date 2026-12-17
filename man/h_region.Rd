@@ -23,7 +23,7 @@ generators are derived exactly.
 }
 \examples{
 # The unit square in R^2:
-h_region(a = rbind(diag(2), -diag(2)), b = c(1, 1, 0, 0))
+h_region(a = rbind(diag(nrow = 2), -diag(nrow = 2)), b = c(1, 1, 0, 0))
 
 # The halfspace `{theta_1 <= theta_2}`:
 h_region(a = matrix(c(1, -1), nrow = 1), b = 0)

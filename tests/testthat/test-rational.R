@@ -105,7 +105,7 @@ test_that("simplex_region keeps exact rational vertices exact", {
 
 
 test_that("exact vertices lie exactly in the simplex, rounded ones do not", {
-  space <- simplex_region(vertices = diag(3))
+  space <- simplex_region(vertices = diag(nrow = 3))
   v <- rbind(c(1, 0, 0), c(1, 1, 0) / 2, c(1, 1, 1) / 3)
   expect_false(region_subset(simplex_region(vertices = v), space))
   expect_true(region_subset(simplex_region(vertices = rationalise(v)), space))

@@ -12,7 +12,7 @@ truncated <- function(alpha, region, ...) {
 }
 
 plurality_part <- function(j, k = 3L) {
-  vertices <- diag(k)
+  vertices <- diag(nrow = k)
   vertices[1L, ] <- replace(numeric(k), c(1L, j), 0.5)
   simplex_region(vertices = vertices)
 }
@@ -254,7 +254,7 @@ test_that("subdividing the simplex leaves the law unchanged", {
   for (alpha in list(c(1, 1, 1), c(4, 3, 2))) {
     closed <- log_density(family(dirichlet(alpha = alpha)), outcomes)
     for (depth in 0:2) {
-      cells <- subdivide_cells(diag(3), depth)
+      cells <- subdivide_cells(diag(nrow = 3), depth)
       expect_equal(length(cells), 4^depth)
       got <- log_density(family(truncated_to(alpha, cells)), outcomes)
       expect_equal(got, closed, tolerance = 1e-12)

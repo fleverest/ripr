@@ -7,7 +7,7 @@
 front_door_problem <- function(n = 8L, q = c(0.4, 0.35, 0.25)) {
   fam <- multinomial_family(n_trials = n, k = 3L)
   parts <- lapply(2:3, function(j) {
-    vertices <- diag(3)
+    vertices <- diag(nrow = 3)
     vertices[1L, ] <- replace(numeric(3), c(1L, j), 0.5)
     simplex_region(vertices = vertices)
   })

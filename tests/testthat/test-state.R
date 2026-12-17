@@ -129,7 +129,7 @@ test_that("KL is zero when the mixture is the alternative", {
   theta <- c(0.5, 0.3, 0.2)
   st <- ripr_init(
     mixture(fam, dirac(theta)),
-    null_model(fam, list(simplex_region(vertices = diag(3))))
+    null_model(fam, list(simplex_region(vertices = diag(nrow = 3))))
   )
   expect_equal(atoms(st@mixing)[1L, ], theta)
   expect_equal(st@trace$kl, 0, tolerance = rounding_tol(1))

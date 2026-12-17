@@ -173,7 +173,7 @@ polyhedron_region <- new_class(
 #' @return A [polyhedron_region()].
 #' @examples
 #' # The unit square in R^2:
-#' h_region(a = rbind(diag(2), -diag(2)), b = c(1, 1, 0, 0))
+#' h_region(a = rbind(diag(nrow = 2), -diag(nrow = 2)), b = c(1, 1, 0, 0))
 #'
 #' # The halfspace `{theta_1 <= theta_2}`:
 #' h_region(a = matrix(c(1, -1), nrow = 1), b = 0)
@@ -329,9 +329,12 @@ generator_weights <- function(g, theta, tol = tol_on_region) {
   i_r <- n - n_r + seq_len(n_r)
   mtm <- crossprod(m)
   x <- quadprog::solve.QP(
-    Dmat = mtm + diag(tol_ridge * max(1, diag(mtm)), n),
+    Dmat = mtm + diag(tol_ridge * max(1, diag(mtm)), nrow = n),
     dvec = as.numeric(crossprod(m, theta)),
-    Amat = cbind(as.numeric(seq_len(n) %in% i_v), diag(n)[, c(i_v, i_r)]),
+    Amat = cbind(
+      as.numeric(seq_len(n) %in% i_v),
+      diag(nrow = n)[, c(i_v, i_r)]
+    ),
     bvec = c(1, rep(0, n_v + n_r)),
     meq = 1L
   )$solution

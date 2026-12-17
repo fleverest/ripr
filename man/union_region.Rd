@@ -40,7 +40,7 @@ union_region(
 )
 
 # Nesting is flattened, so these agree:
-s <- simplex_region(vertices = diag(3))
+s <- simplex_region(vertices = diag(nrow = 3))
 h <- halfspace_region(normal = c(1, -1, 0))
 length(parts(union_region(s, h)))
 length(parts(union_region(list(s, h))))

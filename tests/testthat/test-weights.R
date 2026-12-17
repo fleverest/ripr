@@ -12,7 +12,7 @@ weights_fixture <- function(
 ) {
   fam <- multinomial_family(n_trials = n, k = 3L)
   parts <- lapply(2:3, function(j) {
-    vertices <- diag(3)
+    vertices <- diag(nrow = 3)
     vertices[1L, ] <- replace(numeric(3), c(1L, j), 0.5)
     simplex_region(vertices = vertices)
   })
@@ -164,13 +164,13 @@ test_that("the SLSQP solve keeps an atom of negligible weight", {
   # the KL infinite.
   eps <- 1e-14
   engine <- quadrature(
-    nodes = diag(2),
+    nodes = diag(nrow = 2),
     log_w = log(c(1 - eps, eps)),
     log_q = log(c(1 - eps, eps)),
     family = multinomial_family(n_trials = 1L, k = 2L),
     deterministic = TRUE
   )
-  ld_all <- log(diag(2))
+  ld_all <- log(diag(nrow = 2))
   for (start in list(c(1 - eps, eps), c(0.5, 0.5))) {
     fit <- slsqp_weights(ld_all, start, engine, tol = 1e-10, max_iter = 500L)
     w <- fit$weights

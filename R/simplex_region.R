@@ -17,7 +17,7 @@ NULL
 #' @return A [polyhedron_region()] for which [is_simplex()] holds.
 #' @examples
 #' # The 2-simplex in R^3, e.g. the entire multinomial parameter space:
-#' simplex_region(vertices = diag(3))
+#' simplex_region(vertices = diag(nrow = 3))
 #'
 #' # The plurality region `{theta : theta_1 <= theta_2}` within it:
 #' simplex_region(vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1)))

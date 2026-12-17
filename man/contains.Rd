@@ -32,7 +32,7 @@ A count vector belongs when its entries are non-negative whole
 numbers summing to \code{n_trials}; \code{tol} is unused.
 }
 \examples{
-s <- simplex_region(vertices = diag(3))
+s <- simplex_region(vertices = diag(nrow = 3))
 contains(s, c(1 / 3, 1 / 3, 1 / 3))
 contains(s, c(2, -1, 0))
 

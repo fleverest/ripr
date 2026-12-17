@@ -19,7 +19,7 @@ space <- new_class("space", abstract = TRUE)
 #' @return An integer.
 #' @examples
 #' space_dim(count_space(n_trials = 4L, k = 3L))
-#' space_dim(simplex_region(vertices = diag(3)))
+#' space_dim(simplex_region(vertices = diag(nrow = 3)))
 #' @export
 space_dim <- new_generic("space_dim", "space", function(space) {
   S7::S7_dispatch()
@@ -34,7 +34,7 @@ space_dim <- new_generic("space_dim", "space", function(space) {
 #' @param tol Tolerance.
 #' @return `TRUE` or `FALSE`.
 #' @examples
-#' s <- simplex_region(vertices = diag(3))
+#' s <- simplex_region(vertices = diag(nrow = 3))
 #' contains(s, c(1 / 3, 1 / 3, 1 / 3))
 #' contains(s, c(2, -1, 0))
 #'

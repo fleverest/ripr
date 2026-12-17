@@ -36,5 +36,5 @@ A bounded polyhedron's cells are its triangulation; an
 unbounded one, or a \code{\link[=simplex_region]{simplex_region()}}, is its own only cell.
 }
 \examples{
-cells(simplex_region(vertices = diag(3)))
+cells(simplex_region(vertices = diag(nrow = 3)))
 }

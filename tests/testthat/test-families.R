@@ -219,7 +219,7 @@ test_that("a fit in log-odds is the fit in probabilities", {
   p <- c(0.5, 0.3, 0.2)
   # The null `p_1 <= p_2`, in each chart.
   in_p <- h_region(
-    a = rbind(c(1, -1, 0), -diag(3), c(1, 1, 1)),
+    a = rbind(c(1, -1, 0), -diag(nrow = 3), c(1, 1, 1)),
     b = c(0, 0, 0, 0, 1),
     eq = c(FALSE, FALSE, FALSE, FALSE, TRUE)
   )

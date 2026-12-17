@@ -34,7 +34,7 @@ plot_null <- function(
   bg = c("#2c6f9b", "white"),
   alpha = 0.55
 ) {
-  corners <- tri_xy(diag(3))
+  corners <- tri_xy(diag(nrow = 3))
   op <- par(mar = c(0.5, 0.5, if (is.null(main)) 0.5 else 2, 0.5))
   on.exit(par(op), add = TRUE)
   plot.new()
@@ -96,7 +96,7 @@ A null hypothesis, or `null_model` in `ripr` comprises a `parametric_family` and
 The `union_region` is a finite union of convex regions and is generally *not* convex.
 
 ```{r hierarchy}
-s <- simplex_region(vertices = diag(3))
+s <- simplex_region(vertices = diag(nrow = 3))
 S7::S7_inherits(s, space)
 S7::S7_inherits(s, region)
 S7::S7_inherits(s, polyhedron_region)
@@ -147,7 +147,7 @@ The plurality null from `vignette("ripr")` was constructed from two overlapping 
 ```{r plurality-setup}
 K <- 3L
 plurality_part <- function(j) {
-  vertices <- diag(K)
+  vertices <- diag(nrow = K)
   vertices[1L, ] <- replace(numeric(K), c(1L, j), 0.5)
   simplex_region(vertices = vertices)
 }
@@ -166,7 +166,7 @@ The closed complement of the plurality null within the full simplex is the regio
 It is not quite the alternative because it includes the boundary where `theta_1 = theta_2` or `theta_1 = theta_3`.
 
 ```{r difference}
-leader <- simplex_region(vertices = diag(K)) - plurality
+leader <- simplex_region(vertices = diag(nrow = K)) - plurality
 leader
 ```
 
@@ -220,7 +220,7 @@ medial_of <- function(triangle) {
   )
 }
 
-full <- simplex_region(vertices = diag(3))
+full <- simplex_region(vertices = diag(nrow = 3))
 medial <- medial_of(full)
 corners <- parts(full - medial)
 length(corners)

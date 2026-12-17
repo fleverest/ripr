@@ -330,7 +330,7 @@ test_that("a region of the wrong dimension is refused at construction", {
   expect_error(
     null_model(
       fam,
-      list(simplex_region(vertices = diag(3)), real_region(2L))
+      list(simplex_region(vertices = diag(nrow = 3)), real_region(2L))
     ),
     "same ambient dimension"
   )
@@ -361,7 +361,7 @@ test_that("the real region's search coordinates are the identity", {
   expect_equal(ch$n_par, 3L)
   theta <- c(0.4, -2, 7)
   expect_equal(ch$to_theta(ch$from_theta(theta)), theta)
-  expect_equal(ch$jacobian(theta), diag(3))
+  expect_equal(ch$jacobian(theta), diag(nrow = 3))
   expect_equal(dim(ch$seed(5L)), c(5L, 3L))
   u <- rbind(c(1, 2, 3), c(-1, 0, 1))
   expect_equal(ch$to_theta_batch(u), u)

@@ -26,6 +26,6 @@ covariance by its size above eight dimensions.
 }
 \examples{
 fam <- gaussian_location_family(d = 2L)
-prior <- gaussian_dist(mean = c(0, 0), cov = diag(2))
+prior <- gaussian_dist(mean = c(0, 0), cov = diag(nrow = 2))
 log_density(fam(prior), c(0.5, 0.5))
 }

@@ -160,10 +160,8 @@ test_that("a weight solve that stops short warns, once per call", {
 
 
 test_that("the SLSQP solve keeps an atom of negligible weight", {
-  # Two outcomes, each carried by one atom alone, and an alternative that puts
-  # 1e-14 on the second. The optimal weights are the alternative's own, and
-  # zeroing the small one leaves the mixture without density where the
-  # alternative has some: an infinite divergence, and no bound downstream.
+  # Each outcome is carried by one atom, so zeroing the 1e-14 weight makes
+  # the KL infinite.
   eps <- 1e-14
   engine <- quadrature(
     nodes = diag(2),

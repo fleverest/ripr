@@ -150,11 +150,8 @@ test_that("as_row_matrix treats a bare vector as a single point", {
 
 
 test_that("the bounding files hold no numeric tolerance of their own", {
-  # A tolerance on the bounding path is an assumption of the bound, so each is
-  # a named `tol_` constant in R/numerics.R with a sentence on what it assumes.
-  # A tolerance is recognised here as a number in exponent notation or a use
-  # of `.Machine`. The one literal allowed is the documented default of a
-  # user-facing `tol` argument, on a line of its own.
+  # Flags exponent-notation numbers and `.Machine`, except the default of a
+  # user-facing `tol` argument.
   root <- testthat::test_path("..", "..")
   skip_if(!dir.exists(file.path(root, "R")), "not running from the source tree")
 
@@ -174,7 +171,6 @@ test_that("the bounding files hold no numeric tolerance of their own", {
   }))
   expect_identical(offenders, NULL)
 
-  # And the named ones are what the path uses.
   expect_identical(formals(simplex_departure)$neg_tol, quote(tol_simplex_neg))
   expect_identical(formals(simplex_departure)$sum_tol, quote(tol_simplex_sum))
 })

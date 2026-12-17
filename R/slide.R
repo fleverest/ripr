@@ -101,8 +101,7 @@ slide_sweep <- function(state, ld, dg) {
   unchanged$capped <- capped <- identical(fit$convergence, 5L)
 
   # SLSQP meets its constraints only to tolerance: snap weights back onto the
-  # simplex and atoms into their parts. A weight below zero by rounding is
-  # clamped to zero; a small positive one is kept, as in `slsqp_weights()`.
+  # simplex and atoms into their parts. Small positive weights are kept.
   w_new <- normalise_weights(pmax(fit$par[seq_len(n)], 0))
   theta <- theta_of(fit$par)
   for (c_i in seq_len(n)) {

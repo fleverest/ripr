@@ -362,9 +362,7 @@ log_operand <- function(e) {
 
 
 #' How an operator acts in log space; `NULL` for `-`, whose result may be
-#' negative. The operators are taken from base by name: a method on an
-#' operator leaves a generic of that name in this namespace, which is not
-#' necessarily a function.
+#' negative. `base::` because S7 operator methods shadow `+` and `-` here.
 #' @keywords internal
 #' @noRd
 log_combiner <- function(symbol) {
@@ -395,10 +393,8 @@ value_operand <- function(e) {
 }
 
 
-#' Build the derived variable for a binary operator. Where both operands have
-#' a log form the result is formed through it, as `exp(log_f(x))`, so a
-#' likelihood ratio whose two densities both underflow is still its true value
-#' and not `0 / 0`. Otherwise the operator acts on the values directly.
+#' Build the derived variable for a binary operator. With a log form the value
+#' is `exp(log_f(x))`, so a ratio of underflowed densities is not `0 / 0`.
 #' @keywords internal
 #' @noRd
 combine_rv <- function(e1, e2, symbol) {

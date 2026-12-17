@@ -13,22 +13,12 @@
 # The exception is the log-density matrix `compile_loglik(family, x)(theta_mat)`,
 # which is `(M, C)`: its columns are indexed by the rows of `theta_mat`.
 
-# ---- Decision tolerances -----------------------------------------------------
-#
-# Every tolerance that decides something on the bounding path is named here,
-# with what is assumed when it is used. The bounding files hold no numeric
-# tolerance of their own (a test checks this), so what a bound takes for
-# granted can be read in one place. Tolerances of the fit live in
-# `ripr_control()`: the fit is allowed to be numerical, the bound is not.
+# ---- Decision tolerances on the bounding path --------------------------------
 
-# A vertex of a cell is taken to lie on the standard simplex when none of its
-# coordinates is below minus this. Assumes a coordinate that small and negative
-# is a rounded zero, so the Bernstein coefficients are those of the cell meant.
+# A vertex is on the simplex if no coordinate is below minus this ...
 tol_simplex_neg <- 1e-12
 
-# ... and when its coordinates sum to one to within this. Assumes a sum that
-# close to one is a rounded one. Looser than `tol_simplex_neg` because a sum
-# accumulates the rounding of every coordinate.
+# ... and its coordinates sum to one within this.
 tol_simplex_sum <- 1e-9
 
 

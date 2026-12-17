@@ -672,11 +672,7 @@ test_that("a point null is bounded by evaluation, exactly", {
   x <- tabulated_rv(family, values)
   theta <- c(0.5, 0.3, 0.2)
 
-  # Under a multinomial the point is bounded as a one-vertex simplex. Its
-  # Bernstein coefficients all equal the value, but only up to rounding: on
-  # some platforms (macOS on arm64) the largest and the vertex's differ in the
-  # last bit. So the tolerance asked for is rounding, not zero, which would
-  # send that last bit to be split until the budget runs out.
+  # Not `tol = 0`: on macOS arm64 the two ends differ in the last bit.
   rounding <- 1e-13
   res <- bound_sup(
     x,
@@ -909,8 +905,7 @@ test_that("estimate_sup() reads a ratio at nodes where both densities underflow"
   expect_equal(found@log_sup_lb, truth)
   expect_equal(found@sup_lb, exp(truth))
 
-  # Both densities have underflowed at nodes this far out. The ratio is formed
-  # through its log form, so its values there are still the true ones.
+  # Both densities underflow at nodes this far out; the ratio does not.
   nodes <- ripr_init(family(far), null, engine = engine)@engine@nodes
   q <- exp(log_density(family(m_q), nodes))
   p <- exp(log_density(family(m_p), nodes))
@@ -918,8 +913,7 @@ test_that("estimate_sup() reads a ratio at nodes where both densities underflow"
   expect_equal(x(nodes), exp(x@log_f(nodes)))
   expect_true(all(is.finite(x(nodes))))
 
-  # Divided by value, with no log form, every node comes back `0 / 0` and
-  # there is nothing left to report.
+  # Divided by value, every node is `0 / 0`.
   direct <- random_variable(
     function(y) {
       exp(log_density(family(m_q), y)) / exp(log_density(family(m_p), y))

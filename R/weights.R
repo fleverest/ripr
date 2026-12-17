@@ -156,10 +156,8 @@ slsqp_weights <- function(ld_all, w, engine, tol, max_iter) {
     heqjac = function(x) matrix(1, nrow = 1L, ncol = length(x)),
     control = list(xtol_rel = tol, maxeval = max_iter)
   )
-  # SLSQP meets its bounds to rounding, so a weight at zero can come back just
-  # below it. Only those are clamped: a small positive weight is kept, however
-  # small, because its atom can still carry the mixture where no other atom
-  # has density, and the bound on the null expectation depends on it there.
+  # SLSQP meets its bounds to rounding. Small positive weights are kept: the
+  # bound can depend on their atoms.
   x <- pmax(fit$par, 0)
   list(
     weights = normalise_weights(x),

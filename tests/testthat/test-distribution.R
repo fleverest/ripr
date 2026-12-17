@@ -189,9 +189,8 @@ test_that("the callable closure captures nothing", {
 })
 
 test_that("a family survives a serialisation round trip and stays callable", {
-  # Compared by what the copy is and does, not as whole objects: a comparison
-  # of everything reachable walks S7's class metadata into its namespace, and
-  # fails for reasons that have nothing to do with the family.
+  # Not `expect_identical()` on the whole object: that walks into S7's
+  # namespace, which fails on R-devel.
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   back <- unserialize(serialize(fam, NULL))
   expect_true(S7_inherits(back, multinomial_family))

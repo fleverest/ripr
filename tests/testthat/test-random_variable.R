@@ -391,8 +391,7 @@ test_that("format() gives the expression, and does not error", {
 
 
 test_that("a ratio is formed through its log form where both densities underflow", {
-  # At 60 trials all in the second category, both pmfs are below the smallest
-  # double: (1e-6)^60 over (1e-7)^60. The ratio is 1e60, not 0 / 0.
+  # (1e-6)^60 over (1e-7)^60: both underflow, the ratio is 1e60.
   fam <- multinomial_family(n_trials = 60L, k = 3L)
   top <- fam(c(0.5, 1e-6, 0.5 - 1e-6))
   bottom <- fam(c(0.5, 1e-7, 0.5 - 1e-7))
@@ -403,7 +402,6 @@ test_that("a ratio is formed through its log form where both densities underflow
   X <- likelihood(top) / likelihood(bottom)
   expect_equal(X(x), c(1e60, exp(X@log_f(x)[2L])), tolerance = 1e-10)
 
-  # So a null whose worst case sits at that corner can be bounded.
   null <- null_model(
     fam,
     simplex_region(vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1)))

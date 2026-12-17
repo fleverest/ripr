@@ -13,13 +13,35 @@
 # The exception is the log-density matrix `compile_loglik(family, x)(theta_mat)`,
 # which is `(M, C)`: its columns are indexed by the rows of `theta_mat`.
 
-# ---- Decision tolerances on the bounding path --------------------------------
+# ---- Internal tolerances -----------------------------------------------------
+# User-facing ones are arguments, or live in `ripr_control()`.
 
-# A vertex is on the simplex if no coordinate is below minus this ...
+# Bounding: a vertex is on the simplex if no coordinate is below minus this ...
 tol_simplex_neg <- 1e-12
-
 # ... and its coordinates sum to one within this.
 tol_simplex_sum <- 1e-9
+
+# Geometry: a generator or cell this close to a region counts as on it.
+tol_on_region <- 1e-9
+# Generator weights below this are dropped before the exact re-solve.
+tol_generator_weight <- 1e-7
+# Weights count as summing to one within this.
+tol_weight_sum <- 1e-8
+# A concentration counts as an integer within this.
+tol_integer <- 1e-9
+
+# Solvers: relative ridge on a singular quadratic term.
+tol_ridge <- 1e-12
+# Relative rise in KL that counts as rounding, after a weight solve ...
+tol_kl_rounding <- 1e-14
+# ... and after a merge in the sliding step.
+tol_kl_rounding_merge <- 1e-12
+# Armijo sufficient-decrease constant (N&W eq. 3.4).
+armijo_c1 <- 1e-4
+# Relative size below which a bound multiplier counts as non-negative.
+tol_multiplier <- 1e-15
+# Tolerance of the exact line search on the step size.
+tol_line_search <- 1e-12
 
 
 #' Replace NaN entries with zero

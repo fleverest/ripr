@@ -26,7 +26,7 @@ correct_state <- function(state, ld) {
     # The solve is convex, so a KL that "rises" by rounding is not worse; a
     # strict comparison would reject exact solves and keep stale weights.
     kl <- kl_at(engine, log_p)
-    if (kl_at(engine, solved_log_p) <= kl + 1e-14 * max(1, abs(kl))) {
+    if (kl_at(engine, solved_log_p) <= kl + tol_kl_rounding * max(1, abs(kl))) {
       w <- solved$weights
       log_p <- solved_log_p
       kkt <- solved$kkt
@@ -214,7 +214,7 @@ sqp_weights <- function(ld_all, w, engine, tol, max_iter) {
     gr = function(w) 1 - as.vector(crossprod(a, q / as.vector(a %*% w))),
     hess = function(w) {
       h <- crossprod(a * (sqrt(q) / as.vector(a %*% w)))
-      diag(h) <- diag(h) + 1e-12 * max(diag(h))
+      diag(h) <- diag(h) + tol_ridge * max(diag(h))
       h
     },
     tol = tol,

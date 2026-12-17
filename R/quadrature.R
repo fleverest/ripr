@@ -219,7 +219,12 @@ mc_engine <- function(n) {
 #' non-negative. Every spec must satisfy it.
 #' @keywords internal
 #' @noRd
-resolve_engine <- function(spec, alternative, family, tol = 1e-8) {
+resolve_engine <- function(
+  spec,
+  alternative,
+  family,
+  tol = tol_weight_sum
+) {
   if (!S7_inherits(spec, engine_spec)) {
     stop(
       "`spec` must be an engine spec, e.g. `exact_engine()` or `mc_engine(n)`.",

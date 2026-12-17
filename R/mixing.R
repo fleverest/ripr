@@ -62,7 +62,7 @@ finite_dist <- new_class(
     if (any(self@weights < 0)) {
       return("`weights` must be non-negative")
     }
-    if (abs(sum(self@weights) - 1) > 1e-8) {
+    if (abs(sum(self@weights) - 1) > tol_weight_sum) {
       return("`weights` must sum to 1")
     }
     NULL

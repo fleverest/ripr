@@ -285,7 +285,7 @@ method(contains, polyhedron_region) <- function(space, theta, tol = 1e-8) {
 #' @return `list(a, z, c, theta_hat)`.
 #' @keywords internal
 #' @noRd
-generator_weights <- function(g, theta, tol = 1e-9) {
+generator_weights <- function(g, theta, tol = tol_on_region) {
   n_v <- nrow(g$v)
   n_r <- nrow(g$r)
   exact <- exact_weights(g, theta, seq_len(n_v), seq_len(n_r), tol)
@@ -302,7 +302,7 @@ generator_weights <- function(g, theta, tol = 1e-9) {
   i_r <- n - n_r + seq_len(n_r)
   mtm <- crossprod(m)
   x <- quadprog::solve.QP(
-    Dmat = mtm + diag(1e-12 * max(1, diag(mtm)), n),
+    Dmat = mtm + diag(tol_ridge * max(1, diag(mtm)), n),
     dvec = as.numeric(crossprod(m, theta)),
     Amat = cbind(as.numeric(seq_len(n) %in% i_v), diag(n)[, c(i_v, i_r)]),
     bvec = c(1, rep(0, n_v + n_r)),
@@ -311,8 +311,8 @@ generator_weights <- function(g, theta, tol = 1e-9) {
 
   # The solver leaves weights of order its tolerance on generators that should
   # be exactly zero; dropping them and re-solving on the rest is exact.
-  keep_v <- which(x[i_v] > 1e-7)
-  keep_r <- which(x[i_r] > 1e-7)
+  keep_v <- which(x[i_v] > tol_generator_weight)
+  keep_r <- which(x[i_r] > tol_generator_weight)
   polished <- exact_weights(g, theta, keep_v, keep_r, tol)
   if (!is.null(polished)) {
     return(polished)

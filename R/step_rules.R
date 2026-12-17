@@ -197,7 +197,11 @@ line_search <- function(path, engine) {
     return(0)
   }
   kl <- \(gamma) kl_at(engine, path$log_p_at(gamma))
-  found <- stats::optimize(kl, interval = c(0, gamma_max), tol = 1e-12)
+  found <- stats::optimize(
+    kl,
+    interval = c(0, gamma_max),
+    tol = tol_line_search
+  )
   best <- if (kl(gamma_max) <= found$objective) gamma_max else found$minimum
   if (kl(best) < kl(0)) best else 0
 }

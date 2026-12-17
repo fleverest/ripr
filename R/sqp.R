@@ -63,7 +63,7 @@ sqp_nonneg <- function(x, fn, gr, hess, tol = 1e-12, max_iter = 500L) {
 
     # Backtracking line search (N&W §3.1, Alg. 3.1) along the feasible segment
     # from x to the QP minimiser.
-    rounding <- 1e-14 * max(1, abs(f))
+    rounding <- tol_kl_rounding * max(1, abs(f))
     t <- 1
     accepted <- FALSE
     step_size <- max(abs(step))
@@ -74,7 +74,7 @@ sqp_nonneg <- function(x, fn, gr, hess, tol = 1e-12, max_iter = 500L) {
       f_new <- fn(x_new)
       # Armijo sufficient decrease (N&W eq. 3.4), or a full step whose
       # decrease is below rounding (the end game).
-      sufficient <- f_new <= f + 1e-4 * t * descent
+      sufficient <- f_new <= f + armijo_c1 * t * descent
       negligible <- t == 1 && -descent < rounding && f_new <= f + rounding
       if (is.finite(f_new) && (sufficient || negligible)) {
         accepted <- TRUE
@@ -139,7 +139,7 @@ qp_nonneg <- function(h, c, z, max_iter = 10L * length(c) + 50L) {
       break
     }
     j <- bound[which.min(grad[bound])]
-    if (grad[j] >= -1e-15 * max(1, abs(c))) {
+    if (grad[j] >= -tol_multiplier * max(1, abs(c))) {
       break
     }
     free <- c(free, j)

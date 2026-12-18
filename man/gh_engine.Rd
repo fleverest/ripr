@@ -36,5 +36,5 @@ Q <- fam(finite_dist(atoms = rbind(c(1, 0), c(0, -1)), weights = c(0.7, 0.3)))
 ripr_init(Q, null, engine = gh_engine(n_nodes = 10L))
 }
 \references{
-\insertRef{GolubWelsch1969}{ripr}
+\insertRef{Gautschi2004}{ripr}
 }

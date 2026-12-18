@@ -51,9 +51,5 @@ null <- null_model(fam, polytope_region(vertices = matrix(c(0, 1))))
 ripr_init(fam(2), null, engine = gl_engine(n_nodes = 40L))
 }
 \references{
-\insertRef{AbramowitzStegun1964}{ripr}
-
-\insertRef{ConcusEtAl1963}{ripr}
-
-\insertRef{GolubWelsch1969}{ripr}
+\insertRef{Gautschi2004}{ripr}
 }

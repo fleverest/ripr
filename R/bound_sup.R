@@ -140,9 +140,10 @@ stop_no_engine <- function(family) {
 #' against the family member at \eqn{\theta}{theta}. [bound_sup()] takes its
 #' values at points from here.
 #'
-#' A ratio of a finite mixture of members to a single member has a closed
-#' form through the log-partition function, and is returned exactly without
-#' integrating. Otherwise, with `engine = NULL` the family's default is used: [exact_engine()] where
+#' A ratio of a finite mixture of members to a single member is a formula in
+#' the log-partition function, which each family supplies in closed form, so
+#' it is computed without numerical integration. Otherwise, with
+#' `engine = NULL` the family's default is used: [exact_engine()] where
 #' the sample space is finite, [truncated_engine()] for unbounded counts,
 #' [gl_engine()] for gamma families and [gh_engine()] for the Gaussian. Only
 #' the first is exact. The others are numerical integrals with no error bound

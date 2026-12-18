@@ -293,11 +293,14 @@ method(
 #' The grid has `n_nodes^d` points per component, so it suits only a few
 #' dimensions. Its error is bias, not variance: raise `n_nodes` and compare.
 #'
+#' Gautschi (2004) gives Gauss rules and their error in section 1.4.2 (from
+#' page 22) and the Hermite weight in section 1.5.1 (from page 27).
+#'
 #' @param n_nodes Univariate nodes per dimension.
 #' @param max_nodes Refuse grids larger than this.
 #' @return An engine spec, to pass as the `engine` argument of [ripr_init()].
 #' @references
-#'   \insertRef{GolubWelsch1969}{ripr}
+#'   \insertRef{Gautschi2004}{ripr}
 #' @examples
 #' fam <- gaussian_location_family(d = 2L)
 #' null <- null_model(fam, halfspace_region(normal = c(1, -1)))
@@ -505,11 +508,10 @@ gamma_shapes <- function(family) {
 #' Laguerre polynomial \eqn{L_n^{(a-1)}}{L_n^(a-1)}. The error is a multiple
 #' of the derivative \eqn{f^{(2n)}}{f^(2n)} at some point, so the rule is
 #' exact when \eqn{f}{f} is a polynomial of degree up to `2 * n_nodes - 1`.
-#' For \eqn{a = 1}{a = 1} the formula, weights and error term are equation
-#' 25.4.45 on page 890 of Abramowitz and Stegun (1964); for general
-#' \eqn{a}{a} they are the unnumbered formula and equations (1) to (3) on
-#' pages 245 and 246 of Concus et al. (1963), whose \eqn{\beta}{beta} is
-#' \eqn{a - 1}{a - 1}.
+#' Gautschi (2004) gives Gauss rules and their error in section 1.4.2 (from
+#' page 22) and the generalised Laguerre weight, with his
+#' \eqn{\alpha}{alpha} equal to \eqn{a - 1}{a - 1}, in section 1.5.1 (from
+#' page 27).
 #'
 #' Each mixture component gets its own rule, weighted by the component, and a
 #' product family gets the tensor product over its factors.
@@ -520,16 +522,12 @@ gamma_shapes <- function(family) {
 #'
 #' The nodes and weights come from `statmod::gauss.quad.prob()`, which finds
 #' them as the eigenvalues and eigenvectors of the Jacobi matrix of the
-#' recurrence (Golub and Welsch, 1969).
+#' recurrence (Gautschi, 2004, section 3.1.1, from page 152).
 #' @param n_nodes Univariate nodes per dimension.
 #' @param max_nodes Refuse grids larger than this.
 #' @return An engine spec, to pass as the `engine` argument of [ripr_init()].
 #' @references
-#'   \insertRef{AbramowitzStegun1964}{ripr}
-#'
-#'   \insertRef{ConcusEtAl1963}{ripr}
-#'
-#'   \insertRef{GolubWelsch1969}{ripr}
+#'   \insertRef{Gautschi2004}{ripr}
 #' @examples
 #' # Five exponential observations of rate 2, against the null `rate <= 1`.
 #' fam <- gamma_family(shape = 5)

@@ -25,6 +25,9 @@ each component.
 \details{
 The grid has \code{n_nodes^d} points per component, so it suits only a few
 dimensions. Its error is bias, not variance: raise \code{n_nodes} and compare.
+
+Gautschi (2004) gives Gauss rules and their error in section 1.4.2 (from
+page 22) and the Hermite weight in section 1.5.1 (from page 27).
 }
 \examples{
 fam <- gaussian_location_family(d = 2L)

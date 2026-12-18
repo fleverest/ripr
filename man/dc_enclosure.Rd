@@ -14,23 +14,33 @@ leave unset.}
 A \code{dc_enclosure}, an \link{enclosure} reported as method \code{"dc"}.
 }
 \description{
-For a variable \code{X} that is never negative, \verb{log E_theta[X]} is a difference
-of convex functions of natural coordinates \eqn{\theta}{theta}: \verb{log E_theta[X]} plus the log-partition function is convex, being the log of a
-Laplace transform, and so is the log-partition function. Branch and bound
-for such d.c. functions over simplices keeps the first part at the
-vertices and replaces the second by a tangent plane (Horst and Tuy, 1996,
-Section X.2). With the tangent point at any member \eqn{\xi}{xi}, and
-vertices \eqn{v_1, \dots, v_m}{v_1, ..., v_m}, that is
+For a nonnegative random variable \code{X}, \verb{log E_theta[X]} is a difference of
+two convex functions of the natural coordinates \eqn{\theta}{theta}:
+\deqn{\log E_\theta[X] = A_X(\theta) - A(\theta),}{log E_theta[X] = A_X(theta) - A(theta),}
+where \eqn{A}{A} is the family's log-partition function and
+\eqn{A_X}{A_X} is the tilted one, the log-partition function of the family
+with its base measure multiplied by \code{X}.
+}
+\details{
+Branch and bound for functions of this form (difference of convex, or
+d.c.) over simplices replaces the convex part \eqn{A_X}{A_X} by the plane
+through its values at the vertices, which lies above it, and the concave
+part \eqn{-A}{-A} by its tangent plane at a point \eqn{\xi}{xi}, which
+also lies above it (Horst and Tuy, 1996, Section X.2). The sum of the two
+planes is largest at a vertex, so with vertices
+\eqn{v_1, \dots, v_m}{v_1, ..., v_m},
 \deqn{\sup_{\theta \in \mathrm{conv}(v_1, \dots, v_m)} \log E_\theta[X]
   \le \max_k \left\{ \log E_{v_k}[X] +
   \mathrm{KL}(P_\xi \,\|\, P_{v_k}) \right\}.}{sup over the simplex of log E_theta[X] <= max_k { log E_(v_k)[X] + KL(P_xi || P_(v_k)) }.}
-The bound holds for every \eqn{\xi}{xi}, so the search for a good one
-affects its tightness and never its validity. The best
-\eqn{\xi}{xi} equalises the terms; it is sought by Frank--Wolfe steps on the
-weights \eqn{\lambda}{lambda} of \eqn{\xi = \sum_k \lambda_k v_k}{xi = sum_k lambda_k v_k}, whose duality gap is the largest
-term less their \eqn{\lambda}{lambda}-weighted mean.
-}
-\details{
+The tangent plane bounds the concave part everywhere, whatever
+\eqn{\xi}{xi}: the choice affects the tightness of the bound and never its
+validity. The best \eqn{\xi}{xi} makes the largest term as small as
+possible; it is sought by Frank--Wolfe steps on the weights
+\eqn{\lambda}{lambda} of
+\eqn{\xi = \sum_k \lambda_k v_k}{xi = sum_k lambda_k v_k}, whose duality
+gap is the largest term less the \eqn{\lambda}{lambda}-weighted mean of
+the terms.
+
 \code{\link[=bound_sup]{bound_sup()}} uses it for a \link{likelihood_ratio} under an
 \link{exponential_family} in a natural chart (see \code{\link[=family_chart]{family_chart()}}), over the
 bounded cells of the null. The values at vertices come from

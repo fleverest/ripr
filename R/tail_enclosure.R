@@ -332,17 +332,10 @@ gaussian_divergence <- function(family, terms, U_eta) {
       cbind(0, 0, diag(nrow = p), 0),
       c(0, 1, rep(-1, p), 0)
     )
-    lp <- rcdd::lpcdd(
-      rcdd::d2q(h),
-      rcdd::d2q(c(rep(0, p), 1)),
-      minimize = FALSE
-    )
+    lp <- lp_maximise(h, c(rep(0, p), 1))
     # A rate of rounding's size is a tie, not a divergence.
-    if (
-      identical(lp$solution.type, "Optimal") &&
-        rcdd::q2d(lp$optimal.value) > tol_ray_rise * max(abs(slopes))
-    ) {
-      return(rcdd::q2d(lp$primal.solution)[seq_len(p)])
+    if (!is.null(lp) && lp$value > tol_ray_rise * max(abs(slopes))) {
+      return(lp$at[seq_len(p)])
     }
   }
   NULL

@@ -296,3 +296,68 @@ test_that("the slide's merge never costs KL", {
   expect_identical(n_atoms(wide@mixing), n_atoms(st@mixing))
   expect_lte(exact_kl(wide), exact_kl(st) + 1e-12)
 })
+
+
+# --- What a snapshot records of the slides ------------------------------------
+
+test_that("an sfw snapshot records each slide, row for row", {
+  set.seed(1)
+  fam <- gaussian_location_family(d = 2L)
+  null <- null_model(
+    fam,
+    polytope_region(vertices = rbind(c(0, 0), c(-3, 0), c(0, -3)))
+  )
+  Q <- fam(finite_dist(
+    rbind(c(1, 1), c(1.5, -1), c(-1, 1.5)),
+    weights = c(0.4, 0.3, 0.3)
+  ))
+  st <- ripr_init(
+    Q,
+    null,
+    engine = gh_engine(12L),
+    control = ripr_control(snapshot = "all")
+  ) |>
+    sfw_step(times = 3L)
+  taken <- st@snapshots
+  expect_null(taken[[1L]]$slides)
+  # The first sfw step slides before it inserts, the rest only after.
+  expect_identical(lengths(lapply(taken[-1L], `[[`, "slides")), c(2L, 1L, 1L))
+
+  region <- null@region
+  moved <- 0
+  for (snapshot in taken[-1L]) {
+    for (slide in snapshot$slides) {
+      expect_identical(dim(slide$from), dim(slide$to))
+      expect_length(slide$weights_from, nrow(slide$from))
+      expect_length(slide$weights_to, nrow(slide$to))
+      expect_length(slide$part, nrow(slide$from))
+      expect_equal(sum(slide$weights_to), 1)
+      expect_true(all(apply(slide$to, 1L, \(theta) contains(region, theta))))
+      moved <- max(moved, abs(slide$from - slide$to))
+    }
+    # Nothing merged here, so the last slide ends at the snapshot's atoms.
+    last <- snapshot$slides[[length(snapshot$slides)]]
+    expect_equal(last$to, snapshot$mixing@atoms)
+  }
+  # The atoms did move, and the oracle's atom is marked where one was added.
+  expect_gt(moved, 0.1)
+  added <- taken[[2L]]$slides[[2L]]
+  expect_identical(added$new, nrow(added$from))
+  expect_equal(added$from[added$new, ], st@trace$oracle_theta[[2L]])
+})
+
+test_that("only sfw snapshots carry slides", {
+  set.seed(1)
+  fam <- multinomial_family(n_trials = 4L, k = 3L)
+  null <- null_model(
+    fam,
+    simplex_region(vertices = rbind(c(0.5, 0.5, 0), c(0, 1, 0), c(0, 0, 1)))
+  )
+  st <- ripr_init(
+    fam(c(0.4, 0.35, 0.25)),
+    null,
+    control = ripr_control(snapshot = "all")
+  ) |>
+    fw_step(times = 2L)
+  expect_true(all(vapply(st@snapshots, \(s) is.null(s$slides), logical(1))))
+})

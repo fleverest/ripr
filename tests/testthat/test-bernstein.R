@@ -698,7 +698,7 @@ seed_box <- function(lat, coef) list(V = diag(nrow = lat$K), coef = coef)
 
 # The branch-and-bound driver over a bare Bernstein enclosure on `lat`.
 bernstein_bb <- function(box, lat, ...) {
-  branch_and_bound(bernstein_enclosure(lattice = lat), box, ...)
+  branch_and_bound(bernstein_enclosure(lattice = lat), list(box), ...)
 }
 
 test_that("branch and bound brackets the true supremum", {
@@ -818,8 +818,7 @@ test_that("a run that prunes all nodes converges rather than running out", {
   fates <- vapply(res$history, function(b) b$fate, character(1L))
   expect_false(any(fates == "active"))
   expect_true(any(fates == "pruned"))
-  expect_true(res$converged)
-  expect_false(res$budget_hit)
+  expect_identical(res$status, "converged")
   expect_lt(res$iterations, 500L)
 })
 

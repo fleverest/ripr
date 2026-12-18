@@ -15,8 +15,8 @@ ripr_bound(
   bounds = integer(0),
   incumbents = integer(0),
   iterations = integer(0),
-  converged = logical(0),
-  budget_hit = logical(0)
+  status = character(0),
+  notes = character(0)
 )
 }
 \arguments{
@@ -36,11 +36,19 @@ distinct cell geometry.}
 
 \item{iterations}{Per-part iterations spent, in total over each part's cells.}
 
-\item{converged}{Per-part: did the search end with no cell left that could
-raise \code{sup_ub} by more than \code{tol}, rather than on the budget?}
+\item{status}{Per-part, how the search ended:
+\itemize{
+\item \code{"converged"}: no cell is left that could raise \code{sup_ub} by more than
+\code{tol}.
+\item \code{"budget"}: a cell stopped at \code{max_splits} with its gap still open. The
+bound is valid, but likely loose.
+\item \code{"stalled"}: the method could not refine a cell further. The bound is
+valid, possibly infinite.
+\item \code{"diverges"}: the expectation is unbounded over the part.
+}}
 
-\item{budget_hit}{Per-part: did any cell stop at \code{max_splits} with its gap
-still open? The bound is still valid, but likely loose.}
+\item{notes}{Per-part, the method's reason for \code{"stalled"} or
+\code{"diverges"}; empty otherwise.}
 }
 \value{
 A \code{ripr_bound}.

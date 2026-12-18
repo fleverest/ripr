@@ -4,7 +4,7 @@
 \alias{enclosure}
 \alias{bounding_method}
 \alias{prepare_enclosure}
-\alias{enclosure_root}
+\alias{enclosure_roots}
 \alias{enclosure_upper}
 \alias{enclosure_best}
 \alias{enclosure_split}
@@ -17,7 +17,7 @@ bounding_method(family, cell, x)
 
 prepare_enclosure(enclosure, x, family, control)
 
-enclosure_root(enclosure, cell)
+enclosure_roots(enclosure, cell)
 
 enclosure_upper(enclosure, box)
 
@@ -42,7 +42,7 @@ prepared for the rest.}
 \item{control}{A list of options, e.g. \code{max_coefficients} for the enclosure
 method.}
 
-\item{box}{A box, as returned by \code{enclosure_root()} or \code{enclosure_split()}.}
+\item{box}{A box, as returned by \code{enclosure_roots()} or \code{enclosure_split()}.}
 
 \item{edge}{The two vertex rows of \code{box$V} whose edge is bisected.}
 }
@@ -77,9 +77,9 @@ whatever the method needs once per \code{\link[=bound_sup]{bound_sup()}} call, s
 that uses it (e.g. the Bernstein lattice for multinomial random variables,
 along with \code{x} evaluated on the entire sample space). Returns the prepared
 enclosure. The default returns it unchanged.}
-\item{\code{enclosure_root(enclosure, cell)}}{The first box for a cell: a list
-whose \code{V} is the vertex matrix, one vertex per row, plus anything else the
-method keeps per box.}
+\item{\code{enclosure_roots(enclosure, cell)}}{The first boxes for a cell, as
+a list, together covering it. A box is a list whose \code{V} is the vertex
+matrix, one vertex per row, plus anything else the method keeps per box.}
 \item{\code{enclosure_upper(enclosure, box)}}{An upper bound on
 \eqn{E_\theta[X]}{E_theta[X]} over the box.}
 \item{\code{enclosure_best(enclosure, box)}}{\code{list(value, theta)}: a value of
@@ -90,6 +90,17 @@ covering \code{box} resulting from cutting the edge between vertex rows
 \item{\code{enclosure_edge(enclosure, box)}}{Optional: selects the edge to
 bisect. The default is to select the longest (in Euclidean distance)
 edge.}
+}
+
+A method may mark a box it returns as final, and the driver will not split
+it:
+\itemize{
+\item \code{box$final}, a sentence, says why the method cannot refine the box. Its
+upper bound still counts, so the part ends \code{"stalled"} if that bound is
+what keeps the gap open.
+\item \code{box$diverges}, a direction in the parameter space, says the expectation
+is unbounded along it. Set it only from an exact test. The part's bound
+is then infinite and its status \code{"diverges"}.
 }
 
 An effective enclosure should shrink with the size of the box. For instance,

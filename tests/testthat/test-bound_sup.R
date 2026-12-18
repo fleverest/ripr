@@ -256,22 +256,20 @@ test_that("the rigorous bound is a bound on the expectation itself", {
 
 # --- Return shape -------------------------------------------------------------
 
-test_that("converged and budget_hit distinguish the two ways of stopping", {
+test_that("status distinguishes the two ways a Bernstein search stops", {
   set.seed(111)
   null <- plurality_null(n = 8L, k = 3L)
   values <- stats::runif(nrow(enumerate_space(null@family@sample_space)), 0, 10)
   x <- tabulated_rv(null@family, values)
 
   full <- bound_sup(x, null, tol = 1e-12, max_splits = 5000L)
-  expect_true(all(full@converged))
-  expect_false(any(full@budget_hit))
+  expect_identical(unique(full@status), "converged")
 
   starved <- bound_sup(x, null, tol = 1e-12, max_splits = 2L)
-  expect_true(any(starved@budget_hit))
-  # Mutually exclusive per part: a search stops one way or the other.
-  expect_false(any(starved@converged & starved@budget_hit))
+  expect_true(any(starved@status == "budget"))
+  expect_true(all(starved@status %in% c("converged", "budget")))
   # Every part that ran out of budget used all of it.
-  expect_true(all(starved@iterations[starved@budget_hit] == 2L))
+  expect_true(all(starved@iterations[starved@status == "budget"] == 2L))
 
   # The starved bound is still valid, just looser -- which is the whole reason
   # the distinction is worth reporting rather than erroring on.
@@ -670,36 +668,22 @@ test_that("a point null is bounded by evaluation, exactly", {
   x <- tabulated_rv(family, values)
   theta <- c(0.5, 0.3, 0.2)
 
-  # Not `tol = 0`: on macOS arm64 the two ends differ in the last bit.
-  rounding <- 1e-13
-  res <- bound_sup(
-    x,
-    null_model(family, point_region(theta = theta)),
-    tol = rounding
-  )
+  res <- bound_sup(x, null_model(family, point_region(theta = theta)), tol = 0)
   direct <- sum(
     exp(as.vector(compile_loglik(family, outcomes)(matrix(theta, nrow = 1L)))) *
       values
   )
 
-  # A point is a one-vertex simplex: the Bernstein coefficients are just the
-  # value at that point, so the root's bound is attained and nothing is split.
+  expect_identical(res@method, "point")
   expect_identical(res@iterations, 0L)
-  expect_true(all(res@converged))
-  expect_false(any(res@budget_hit))
-
-  # The attained value is the evaluation itself, up to the order de Casteljau
-  # adds in.
+  expect_identical(res@status, "converged")
   expect_equal(res@sup_lb, direct, tolerance = 1e-12)
-  # A point's bound is its value
-  expect_equal(res@sup_ub, res@sup_lb, tolerance = rounding)
-  expect_gte(res@sup_ub, res@sup_lb)
+  # Both ends are the one number.
+  expect_identical(res@sup_ub, res@sup_lb)
 })
 
 
-test_that("the point method takes any family whose sample space is enumerable", {
-  # Nothing here is multinomial-specific, so the point method takes any family
-  # and gates on the sample space instead.
+test_that("the point method takes any family", {
   binomial <- multinomial_family(n_trials = 10L, k = 2L)
   x <- tabulated_rv(
     binomial,
@@ -710,20 +694,19 @@ test_that("the point method takes any family whose sample space is enumerable", 
   expect_equal(res@sup_lb, 1)
   expect_gte(res@sup_ub, 1)
 
-  # A continuous sample space has an integral rather than a sum, and quadrature
-  # returns an estimate, which a bound may not rest on.
+  # A continuous sample space is integrated by the family's default rule.
   gaussian <- gaussian_location_family(d = 2L)
   y <- random_variable(
     function(z) rep(1, nrow(as.matrix(z))),
     sample_space = gaussian@sample_space
   )
-  msg <- tryCatch(
-    bound_sup(y, null_model(gaussian, point_region(theta = c(0, 0)))),
-    error = conditionMessage
+  at_origin <- null_model(gaussian, point_region(theta = c(0, 0)))
+  expect_equal(bound_sup(y, at_origin)@sup_ub, 1)
+  # A bound may not rest on random draws.
+  expect_error(
+    bound_sup(y, at_origin, engine = mc_engine(10L)),
+    "estimate_sup"
   )
-  expect_match(msg, "Evaluation at a point")
-  expect_match(msg, "an integral over a `real_region`")
-  expect_false(grepl("No bounding method is implemented", msg))
 })
 
 
@@ -759,8 +742,7 @@ test_that("a point outside the parameter space is refused, not evaluated", {
 
 
 test_that("a null containing a point and a simplex is bounded", {
-  # The cells differ in shape, not in method: the point is a one-vertex
-  # simplex, so both go to the Bernstein enclosure.
+  # The point goes to the point method and the simplex to Bernstein.
   set.seed(10)
   family <- multinomial_family(n_trials = 6L, k = 3L)
   outcomes <- enumerate_space(family@sample_space)
@@ -774,7 +756,7 @@ test_that("a null containing a point and a simplex is bounded", {
   )
 
   res <- bound_sup(x, null, tol = 1e-9)
-  expect_identical(res@method, "bernstein")
+  expect_identical(res@method, c("point", "bernstein"))
   expect_length(res@bounds, 2L)
   expect_identical(res@iterations[[1L]], 0L)
   expect_gt(res@iterations[[2L]], 0L)
@@ -962,7 +944,7 @@ test_that("a polytope null is bounded through its triangulation", {
   res <- bound_sup(x, null, tol = 1e-9)
   expect_length(res@bounds, 1L)
   expect_identical(res@method, "bernstein")
-  expect_true(all(res@converged))
+  expect_true(all(res@status == "converged"))
 
   # One part, two cells, and the bound is reduced back onto the part.
   expect_length(null@cells, 2L)
@@ -1081,10 +1063,10 @@ test_that("the incumbent carries from the point cells to the Bernstein runs", {
     null_model(family, list(simplex_region(vertices = facet), point)),
     tol = 1e-9
   )
-  expect_identical(res@method, "bernstein")
+  expect_identical(res@method, c("bernstein", "point"))
   expect_gt(res@incumbents[[2L]], res@bounds[[1L]])
   expect_identical(res@iterations[[1L]], 0L)
-  expect_true(all(res@converged))
+  expect_true(all(res@status == "converged"))
   # The pruned facet's bound is looser for it, but still a bound.
   expect_gte(res@bounds[[1L]], alone@sup_ub)
   expect_equal(res@sup_ub, res@incumbents[[2L]])
@@ -1211,7 +1193,7 @@ test_that("a bound says in print when a search ran out of nodes", {
     stats::runif(nrow(enumerate_space(null@family@sample_space)), 0, 10)
   )
   starved <- bound_sup(x, null, tol = 0, max_splits = 1L)
-  expect_true(any(starved@budget_hit))
+  expect_true(any(starved@status == "budget"))
   expect_match(
     paste(capture.output(print(starved)), collapse = "\n"),
     "node budget reached",
@@ -1258,11 +1240,11 @@ test_that("e_variable() refuses a searched lower bound", {
 })
 
 
-test_that("a one-category null is refused with a reason, not an assertion", {
+test_that("a one-category null is a point, bounded by its value", {
   fam <- multinomial_family(n_trials = 3L, k = 1L)
   x <- random_variable(function(x) rep(2, nrow(x)), fam@sample_space)
   null <- null_model(fam, simplex_region(vertices = matrix(1)))
-  expect_error(bound_sup(x, null), "single coordinate")
+  expect_identical(bound_sup(x, null)@sup_ub, 2)
 })
 
 
@@ -1350,4 +1332,164 @@ test_that("a bounded region that is not a simplex is reported as a bug", {
   why <- bernstein_obstruction(stray)
   expect_match(why$remedy, "should have triangulated")
   expect_match(why$remedy, "github.com/fleverest/ripr/issues", fixed = TRUE)
+})
+
+
+# --- Vertex values and point nulls for every family ---------------------------
+
+# One ratio of two members per family, at a null point.
+point_cases <- function() {
+  list(
+    list(fam = gamma_family(3), theta = 1, mu = 2, nu = 1.5),
+    list(fam = poisson_family(10), theta = 0.8, mu = 1.5, nu = 1),
+    list(fam = negative_binomial_family(3), theta = 0.5, mu = 0.3, nu = 0.45),
+    list(fam = binomial_family(10L), theta = 0.4, mu = 0.6, nu = 0.5),
+    list(
+      fam = gaussian_location_family(d = 2L),
+      theta = c(0, 0),
+      mu = c(1, 0),
+      nu = c(0.2, 0.1)
+    ),
+    list(
+      fam = multinomial_family(6L, 3L),
+      theta = c(0.3, 0.3, 0.4),
+      mu = c(0.5, 0.3, 0.2),
+      nu = c(0.4, 0.4, 0.2)
+    ),
+    list(
+      fam = product_family(gamma_family(2), gamma_family(3)),
+      theta = c(1, 1),
+      mu = c(2, 1),
+      nu = c(1.5, 1.2)
+    ),
+    list(
+      fam = product_family(poisson_family(2), binomial_family(4L)),
+      theta = c(1, 0.5),
+      mu = c(1.5, 0.3),
+      nu = c(1.2, 0.4)
+    )
+  )
+}
+
+test_that("a point null of any family is bounded by its closed-form value", {
+  for (case in point_cases()) {
+    fam <- case$fam
+    x <- likelihood(fam(case$mu)) / likelihood(fam(case$nu))
+    res <- bound_sup(x, null_model(fam, point_region(theta = case$theta)))
+    closed <- exp(log_ratio_expectation(fam, case$theta, case$mu, case$nu))
+    expect_equal(res@sup_ub, closed, tolerance = 1e-10, info = fam@name)
+    expect_identical(res@sup_ub, res@sup_lb)
+    expect_identical(res@status, "converged")
+    expect_identical(res@method, "point")
+  }
+})
+
+test_that("expectation_at() takes one parameter or a matrix of them", {
+  fam <- poisson_family(exposure = 10)
+  x <- likelihood(fam(1.5)) / likelihood(fam(1))
+  theta <- c(0.5, 0.8, 1)
+  expect_equal(
+    expectation_at(fam, x, theta),
+    as.numeric(exp(log_ratio_expectation(
+      fam,
+      matrix(theta),
+      mu = 1.5,
+      nu = 1
+    ))),
+    tolerance = 1e-12
+  )
+  two <- gaussian_location_family(d = 2L)
+  y <- likelihood(two(c(1, 0))) / likelihood(two(c(0, 0)))
+  expect_length(expectation_at(two, y, c(0, 0)), 1L)
+  expect_length(expectation_at(two, y, rbind(c(0, 0), c(1, 1))), 2L)
+  expect_error(expectation_at(fam, function(x) x, 1), "random_variable")
+})
+
+test_that("a vertex value with a mixture below is the integral itself", {
+  fam <- gamma_family(shape = 3)
+  W <- fam(finite_dist(atoms = matrix(c(1, 1.6)), weights = c(0.4, 0.6)))
+  x <- likelihood(fam(2)) / likelihood(W)
+  direct <- integrate(
+    function(t) {
+      t <- matrix(t)
+      exp(log_density(fam(1.2), t) + log_density(fam(2), t) - log_density(W, t))
+    },
+    0,
+    Inf,
+    rel.tol = 1e-12
+  )$value
+  expect_equal(expectation_at(fam, x, 1.2), direct, tolerance = 1e-9)
+
+  counts <- negative_binomial_family(size = 2)
+  V <- counts(finite_dist(atoms = matrix(c(0.5, 0.7)), weights = c(0.5, 0.5)))
+  y <- likelihood(counts(0.3)) / likelihood(V)
+  at <- matrix(0:5000)
+  by_sum <- sum(exp(
+    log_density(counts(0.6), at) +
+      log_density(counts(0.3), at) -
+      log_density(V, at)
+  ))
+  expect_equal(expectation_at(counts, y, 0.6), by_sum, tolerance = 1e-12)
+})
+
+test_that("a sum over counts is cut off by the integrand, not the null's mass", {
+  # The ratio grows like 1.5^x, so the terms peak far beyond the null's mass.
+  fam <- poisson_family(exposure = 10)
+  x <- likelihood(fam(1.5)) / likelihood(fam(1))
+  closed <- exp(log_ratio_expectation(fam, theta = 0.8, mu = 1.5, nu = 1))
+  expect_equal(expectation_at(fam, x, 0.8), closed, tolerance = 1e-14)
+  # The engine's own nodes, chosen for the null's mass alone, fall short.
+  by_mass <- resolve_engine(truncated_engine(), fam(0.8), fam)
+  short <- expect_q(by_mass, x(by_mass@nodes))
+  expect_gt(abs(short - closed) / closed, 1e-10)
+})
+
+test_that("an infinite expectation at a point is reported, not integrated", {
+  # Rates: `E_theta[p_mu / p_nu]` needs `theta + mu - nu > 0`. Gauss-Laguerre
+  # would return a large finite number.
+  fam <- gamma_family(shape = 3)
+  x <- likelihood(fam(2)) / likelihood(fam(3.5))
+  res <- bound_sup(x, null_model(fam, point_region(theta = 1)))
+  expect_identical(res@sup_ub, Inf)
+  expect_identical(res@status, "stalled")
+  expect_match(res@notes, "is infinite")
+  expect_output(
+    print(res),
+    "part 1 stalled: the expectation at \\(1\\) is infinite"
+  )
+  expect_error(e_variable(res), "no rescaling")
+
+  # One denominator atom with a heavy enough tail is enough.
+  W <- fam(finite_dist(atoms = matrix(c(3.5, 1.5)), weights = c(0.5, 0.5)))
+  ok <- bound_sup(
+    likelihood(fam(2)) / likelihood(W),
+    null_model(fam, point_region(theta = 1))
+  )
+  expect_identical(ok@status, "converged")
+  expect_true(is.finite(ok@sup_ub))
+
+  # With several natural coordinates the test is sufficient, not exact.
+  two <- product_family(fam, fam)
+  y <- likelihood(two(c(2, 2))) / likelihood(two(c(3.5, 1)))
+  far <- bound_sup(y, null_model(two, point_region(theta = c(1, 1))))
+  expect_identical(far@status, "stalled")
+  expect_match(far@notes, "may be infinite")
+})
+
+test_that("a family with no default rule needs an engine named", {
+  mixed <- product_family(gamma_family(2), poisson_family(1))
+  x <- likelihood(mixed(c(1, 1))) / likelihood(mixed(c(1, 2)))
+  null <- null_model(mixed, point_region(theta = c(1, 1)))
+  expect_error(bound_sup(x, null), "Pass one as `engine`")
+  expect_error(bound_sup(x, null, engine = "exact"), "engine spec")
+})
+
+test_that("`incumbent_at` seeds a search for any family", {
+  fam <- binomial_family(n_trials = 8L)
+  x <- likelihood(fam(0.7)) / likelihood(fam(0.5))
+  null <- null_model(fam, point_region(theta = 0.5))
+  expect_identical(
+    bound_sup(x, null, incumbent_at = 0.5)@sup_lb,
+    bound_sup(x, null)@sup_lb
+  )
 })

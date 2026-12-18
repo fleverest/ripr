@@ -127,7 +127,11 @@ engine_spec <- new_class(
   "engine_spec",
   properties = list(
     label = class_character,
-    resolve = class_function
+    resolve = class_function,
+    deterministic = S7::new_property(class_logical, default = TRUE),
+    # Optional `function(alternative, family, log_x)`: the rule for one
+    # integrand, where the nodes should depend on it.
+    resolve_for = S7::new_property(NULL | class_function, default = NULL)
   ),
   validator = function(self) {
     if (length(self@label) != 1L || is.na(self@label)) {
@@ -208,7 +212,11 @@ mc_engine <- function(n) {
       deterministic = FALSE
     )
   }
-  engine_spec(label = sprintf("mc_engine(%d)", n), resolve = resolve)
+  engine_spec(
+    label = sprintf("mc_engine(%d)", n),
+    resolve = resolve,
+    deterministic = FALSE
+  )
 }
 
 
@@ -398,16 +406,21 @@ truncated_engine <- function(tail = 1e-12, max_nodes = 1e6) {
       call. = FALSE
     )
   }
-  resolve <- function(alternative, family) {
+  # With `log_x`, the cut-off must also leave out a negligible share of
+  # `E[X]`: `X` can grow in the tail faster than the mass there falls.
+  resolve_for <- function(alternative, family, log_x = NULL) {
     space <- family@sample_space
     m <- 16
+    previous <- -Inf
     repeat {
       nodes <- enumerate_upto(space, m)
       if (nrow(nodes) > max_nodes) {
         stop(
           "leaving out at most ",
           format(tail),
-          " of the alternative needs more than `max_nodes` (",
+          " of the alternative",
+          if (!is.null(log_x)) " and a negligible share of the expectation",
+          " needs more than `max_nodes` (",
           max_nodes,
           ") outcomes. Raise `tail` or use `mc_engine()`.",
           call. = FALSE
@@ -418,12 +431,28 @@ truncated_engine <- function(tail = 1e-12, max_nodes = 1e6) {
       by_mass <- order(log_q)
       below <- cumsum(exp(log_q[by_mass]))
       omitted <- 1 - below[[length(below)]]
-      if (omitted <= tail / 2 || is_finite_space(space)) {
+      settled <- TRUE
+      if (!is.null(log_x)) {
+        has_mass <- is.finite(log_q)
+        total <- matrixStats::logSumExp(
+          log_q[has_mass] + log_x(nodes[has_mass, , drop = FALSE])
+        )
+        # Doubling the cut-off no longer moves the sum, or the sum is
+        # infinite, or it is zero.
+        settled <- !is.finite(total) ||
+          total - previous <= 2 * .Machine$double.eps
+        previous <- total
+      }
+      if (is_finite_space(space) || (omitted <= tail / 2 && settled)) {
         break
       }
       m <- 2 * m
     }
-    live <- by_mass[below > tail / 2 & is.finite(log_q[by_mass])]
+    live <- if (is.null(log_x)) {
+      by_mass[below > tail / 2 & is.finite(log_q[by_mass])]
+    } else {
+      which(is.finite(log_q))
+    }
     live <- sort(live)
     quadrature(
       nodes = nodes[live, , drop = FALSE],
@@ -435,7 +464,8 @@ truncated_engine <- function(tail = 1e-12, max_nodes = 1e6) {
   }
   engine_spec(
     label = sprintf("truncated_engine(%s)", format(tail)),
-    resolve = resolve
+    resolve = function(alternative, family) resolve_for(alternative, family),
+    resolve_for = resolve_for
   )
 }
 
@@ -563,4 +593,38 @@ gl_engine <- function(n_nodes, max_nodes = 1e6) {
     )
   }
   engine_spec(label = sprintf("gl_engine(%d)", n_nodes), resolve = resolve)
+}
+
+
+# --- Defaults -----------------------------------------------------------------
+
+#' Can the space be listed, at least up to a cut-off?
+#' @keywords internal
+#' @noRd
+is_countable_space <- function(space) {
+  is_finite_space(space) ||
+    S7_inherits(space, integer_space) ||
+    (S7_inherits(space, product_space) &&
+      all(vapply(space@factors, is_countable_space, logical(1))))
+}
+
+
+#' The deterministic engine a family's expectations are taken with by default
+#'
+#' Exact where the sample space is finite, a truncated sum for unbounded
+#' counts, Gauss-Laguerre for gamma families and Gauss-Hermite for the
+#' Gaussian. `NULL` where there is no default, as for a product mixing these.
+#' @keywords internal
+#' @noRd
+default_engine <- function(family) {
+  space <- family@sample_space
+  if (is_finite_space(space)) {
+    exact_engine()
+  } else if (is_countable_space(space)) {
+    truncated_engine()
+  } else if (!is.null(gamma_shapes(family))) {
+    gl_engine(vertex_gl_nodes)
+  } else if (S7_inherits(family, gaussian_location_family)) {
+    gh_engine(vertex_gh_nodes)
+  }
 }

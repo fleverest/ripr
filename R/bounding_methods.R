@@ -280,7 +280,10 @@ method(enclosure_roots, point_enclosure) <- function(enclosure, cell) {
     ))
   }
   # TODO(brackets): a numerical integral taken as exact. With a bracket on it,
-  # `ub` is its upper end and `value` its lower.
+  # `ub` is its upper end and `value` its lower. For a ratio of mixtures,
+  # tilting by one denominator atom leaves an integrand in (0, 1], so a
+  # region left out costs at most its mass under the tilted member: for
+  # counts, the partial sum plus a `ppois()` or `pnbinom()` tail.
   value <- expectation_at(family, enclosure@x, theta, engine = enclosure@engine)
   if (!is.finite(value)) {
     return(unbounded(

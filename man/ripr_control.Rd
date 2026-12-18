@@ -79,7 +79,8 @@ Also used after each \code{\link[=sfw_step]{sfw_step()}} slide.}
 weights once per step call (e.g. \code{\link[=fw_step]{fw_step()}}), so \code{fw_step(times = 10)}
 yields one snapshot; \code{"all"} records once per iteration, yielding ten.
 The trace is always recorded; snapshots copy the whole mixture, so their
-memory cost grows with support size.}
+memory cost grows with support size. An \code{\link[=sfw_step]{sfw_step()}} snapshot also
+records how each atom slid; see \code{snapshots} in \link{ripr_state}.}
 }
 \value{
 A list of control settings for \code{\link[=ripr_init]{ripr_init()}}.

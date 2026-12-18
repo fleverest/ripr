@@ -22,7 +22,13 @@ NULL
 #' @param trace_rows List of trace rows, one per step, each a named list;
 #'   read them through `trace`.
 #' @param snapshots List of recorded mixtures, each `list(step, phase, mixing,
-#'   part)`: the trace row and verb it was taken at, and the mixture then.
+#'   part)`: the trace row and verb it was taken at, and the mixture then. An
+#'   [sfw_step()] snapshot also has `slides`, one per descent in the step, in
+#'   order: `from` and `to` are the atoms before and after, row for row,
+#'   with `weights_from`, `weights_to` and each atom's `part`; `new` is the
+#'   row of `from` holding the atom the oracle just added, if any. `to` is
+#'   before atoms that slid together are merged, so it can have more rows
+#'   than the snapshot's `mixing`.
 #' @param oracle The linear oracle's verdict on the *current* mixture, or
 #'   `NULL` when nothing has measured it: `list(value, theta, part, elapsed)`,
 #'   with \eqn{\sup g = 1 + \mathrm{gap}}{sup g = 1 + gap}, its argmax, part,
@@ -413,14 +419,17 @@ last_gap <- function(state) {
 #' The verb decides when, via `wants_snapshot()`.
 #' @keywords internal
 #' @noRd
-snapshot_state <- function(state, phase) {
+snapshot_state <- function(state, phase, detail = NULL) {
   state@snapshots <- c(
     state@snapshots,
-    list(list(
-      step = last_row(state)$step,
-      phase = phase,
-      mixing = state@mixing,
-      part = state@part
+    list(c(
+      list(
+        step = last_row(state)$step,
+        phase = phase,
+        mixing = state@mixing,
+        part = state@part
+      ),
+      detail
     ))
   )
   state

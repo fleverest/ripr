@@ -4,7 +4,7 @@
 \alias{family_chart}
 \title{A chart of an exponential family}
 \usage{
-family_chart(to_natural, from_natural, jacobian, space)
+family_chart(to_natural, from_natural, jacobian, space, natural = FALSE)
 }
 \arguments{
 \item{to_natural}{\verb{function(theta)}: \verb{(C, d)} chart coordinates to \verb{(C, p)}
@@ -16,9 +16,13 @@ natural parameters.}
 at one point.}
 
 \item{space}{The \link{polyhedron_region} of valid coordinates.}
+
+\item{natural}{Are the coordinates natural: is the log density, up to a
+term in \code{x} alone, a linear function of \code{theta} less a function of
+\code{theta}? \code{\link[=bound_sup]{bound_sup()}} bounds over polytopes in natural charts only.}
 }
 \value{
-A list of the four.
+A list of the five.
 }
 \description{
 Coordinates for a family's parameter, with their map onto the natural

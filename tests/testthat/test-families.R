@@ -28,6 +28,18 @@ family_cases <- function() {
       x = matrix(0:9),
       log_d = function(x) dbinom(x, size = 9, prob = 0.3, log = TRUE)
     ),
+    poisson_log_rate = list(
+      fam = poisson_family(exposure = 4, chart = "log_rate"),
+      theta = log(0.8),
+      x = matrix(0:12),
+      log_d = function(x) dpois(x, lambda = 3.2, log = TRUE)
+    ),
+    negative_binomial_log_failure = list(
+      fam = negative_binomial_family(size = 3, chart = "log_failure"),
+      theta = log(0.6),
+      x = matrix(0:12),
+      log_d = function(x) dnbinom(x, size = 3, prob = 0.4, log = TRUE)
+    ),
     binomial_log_odds = list(
       fam = binomial_family(n_trials = 9L, chart = "log_odds"),
       theta = qlogis(0.3),
@@ -229,10 +241,13 @@ test_that("a fit in log-odds is the fit in probabilities", {
   expect_equal(b@kl, a@kl, tolerance = 1e-8)
 })
 
-test_that("the multinomial is bounded in probabilities only", {
+test_that("the multinomial in log-odds goes to the d.c. enclosure", {
   odds <- multinomial_family(n_trials = 4L, k = 3L, chart = "log_odds")
-  cell <- h_region(a = matrix(c(1, -1), nrow = 1L), b = 0)
-  expect_match(bounding_method(odds, cell), "`log_odds` chart")
+  x <- likelihood(odds(c(0.5, 0))) / likelihood(odds(c(0, 0)))
+  unbounded <- h_region(a = matrix(c(1, -1), nrow = 1L), b = 0)
+  expect_match(bounding_method(odds, unbounded, x), "the region is unbounded")
+  cell <- simplex_region(vertices = rbind(c(0, 0), c(1, 0), c(0, 1)))
+  expect_true(S7::S7_inherits(bounding_method(odds, cell, x), dc_enclosure))
 })
 
 # --- Fits against closed forms ------------------------------------------------

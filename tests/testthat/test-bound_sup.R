@@ -399,7 +399,7 @@ test_that("bound_sup() refuses a family and geometry it has no method for", {
     function(x) rep(1, nrow(as.matrix(x))),
     sample_space = family@sample_space
   )
-  expect_error(bound_sup(x, null), "No bounding method is implemented")
+  expect_error(bound_sup(x, null), "the region is unbounded")
   expect_error(bound_sup(x, null), "gaussian_location_family")
   expect_error(bound_sup(x, null), "halfspace_region")
 })
@@ -487,12 +487,10 @@ test_that("the Bernstein obstruction names the failing condition", {
   expect_match(why$remedy, "State the null over a bounded region")
 })
 
-test_that("a region obstruction is not blamed if the family is not implemented", {
+test_that("one method's obstruction does not speak for another family", {
   # The Bernstein obstruction describes a region, so it must only speak for a
-  # family the enclosure actually claims. A `gaussian_location_family` over a flat
-  # `simplex_region` fails because nothing bounds Gaussian expectations at all.
-  # A full-dimensional region would fail identically, so raising an error
-  # mentioning the region's shape does not give adequate advice.
+  # family that enclosure claims. A Gaussian over a flat simplex fails for the
+  # d.c. enclosure's own reason: this variable is not a likelihood ratio.
   fam <- gaussian_location_family(d = 2L)
   flat <- simplex_region(vertices = rbind(c(1, 0), c(0, 1)))
   x <- random_variable(
@@ -503,7 +501,7 @@ test_that("a region obstruction is not blamed if the family is not implemented",
     bound_sup(x, null_model(fam, list(flat))),
     error = conditionMessage
   )
-  expect_match(msg, "No bounding method is implemented")
+  expect_match(msg, "never negative")
   expect_match(msg, "gaussian_location_family")
   expect_false(grepl("Bernstein", msg))
   expect_false(grepl("standard simplex", msg))
@@ -586,7 +584,7 @@ test_that("the refusal is not repeated once per part", {
   )
   msg <- tryCatch(bound_sup(x, null), error = conditionMessage)
   expect_identical(
-    lengths(regmatches(msg, gregexpr("No bounding method", msg))),
+    lengths(regmatches(msg, gregexpr("the region is unbounded", msg))),
     1L
   )
 })
@@ -723,7 +721,7 @@ test_that("the wildcard does not make every refusal its business", {
     bound_sup(y, null_model(gaussian, halfspace_region(normal = c(1, -1)))),
     error = conditionMessage
   )
-  expect_match(msg, "No bounding method is implemented")
+  expect_match(msg, "the region is unbounded")
   expect_false(grepl("standard simplex", msg))
   expect_false(grepl("Exact evaluation", msg))
 })
@@ -1468,9 +1466,11 @@ test_that("an infinite expectation at a point is reported, not integrated", {
   expect_identical(ok@status, "converged")
   expect_true(is.finite(ok@sup_ub))
 
-  # With several natural coordinates the test is sufficient, not exact.
+  # With several natural coordinates and a mixture below, the test is
+  # sufficient, not exact: neither atom alone makes this ratio integrable.
   two <- product_family(fam, fam)
-  y <- likelihood(two(c(2, 2))) / likelihood(two(c(3.5, 1)))
+  V <- two(finite_dist(rbind(c(3.5, 1), c(1, 3.5)), weights = c(0.5, 0.5)))
+  y <- likelihood(two(c(2, 2))) / likelihood(V)
   far <- bound_sup(y, null_model(two, point_region(theta = c(1, 1))))
   expect_identical(far@status, "stalled")
   expect_match(far@notes, "may be infinite")
@@ -1478,8 +1478,12 @@ test_that("an infinite expectation at a point is reported, not integrated", {
 
 test_that("a family with no default rule needs an engine named", {
   mixed <- product_family(gamma_family(2), poisson_family(1))
-  x <- likelihood(mixed(c(1, 1))) / likelihood(mixed(c(1, 2)))
   null <- null_model(mixed, point_region(theta = c(1, 1)))
+  # One member below is closed form and needs no engine; a mixture does.
+  x <- likelihood(mixed(c(1, 1))) / likelihood(mixed(c(1, 2)))
+  expect_identical(bound_sup(x, null)@status, "converged")
+  W <- mixed(finite_dist(rbind(c(1, 2), c(1, 0.5)), weights = c(0.5, 0.5)))
+  x <- likelihood(mixed(c(1, 1))) / likelihood(W)
   expect_error(bound_sup(x, null), "Pass one as `engine`")
   expect_error(bound_sup(x, null, engine = "exact"), "engine spec")
 })

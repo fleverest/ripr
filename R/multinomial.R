@@ -53,7 +53,8 @@ multinomial_family <- new_class(
             diag(nrow = k)[, -k, drop = FALSE] -
               matrix(p[-k], nrow = k, ncol = k - 1L, byrow = TRUE)
           },
-          space = real_region(max(k - 1L, 1L))
+          space = real_region(max(k - 1L, 1L)),
+          natural = TRUE
         )
       ),
       chart = rlang::arg_match(chart)

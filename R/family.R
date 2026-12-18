@@ -329,18 +329,36 @@ exponential_family <- new_class(
 #' @param jacobian `function(theta)`: the `(p, d)` derivative of `to_natural`
 #'   at one point.
 #' @param space The [polyhedron_region] of valid coordinates.
-#' @return A list of the four.
+#' @param natural Are the coordinates natural: is the log density, up to a
+#'   term in `x` alone, a linear function of `theta` less a function of
+#'   `theta`? [bound_sup()] bounds over polytopes in natural charts only.
+#' @return A list of the five.
 #' @examples
 #' fam <- gaussian_location_family(d = 2L)
 #' fam@charts$mean$jacobian(c(0, 0))
 #' @export
-family_chart <- function(to_natural, from_natural, jacobian, space) {
+family_chart <- function(
+  to_natural,
+  from_natural,
+  jacobian,
+  space,
+  natural = FALSE
+) {
   list(
     to_natural = to_natural,
     from_natural = from_natural,
     jacobian = jacobian,
-    space = space
+    space = space,
+    natural = natural
   )
+}
+
+
+#' The family's charts whose coordinates are natural, by name
+#' @keywords internal
+#' @noRd
+natural_charts <- function(family) {
+  names(Filter(function(chart) isTRUE(chart$natural), family@charts))
 }
 
 

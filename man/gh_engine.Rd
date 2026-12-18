@@ -25,6 +25,9 @@ each component.
 \details{
 The grid has \code{n_nodes^d} points per component, so it suits only a few
 dimensions. Its error is bias, not variance: raise \code{n_nodes} and compare.
+
+Gautschi (2004) gives Gauss rules and their error in section 1.4.2 (from
+page 22) and the Hermite weight in section 1.5.1 (from page 27).
 }
 \examples{
 fam <- gaussian_location_family(d = 2L)
@@ -36,5 +39,5 @@ Q <- fam(finite_dist(atoms = rbind(c(1, 0), c(0, -1)), weights = c(0.7, 0.3)))
 ripr_init(Q, null, engine = gh_engine(n_nodes = 10L))
 }
 \references{
-\insertRef{GolubWelsch1969}{ripr}
+\insertRef{Gautschi2004}{ripr}
 }

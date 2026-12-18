@@ -66,7 +66,8 @@ gaussian_location_family <- new_class(
           to_natural = function(theta) theta %*% sigma_inv,
           from_natural = function(eta) eta %*% sigma,
           jacobian = function(theta) sigma_inv,
-          space = real_region(d)
+          space = real_region(d),
+          natural = TRUE
         )
       )
     ))
@@ -235,63 +236,36 @@ method(
 }
 
 
-# The Gaussian difference-of-convex (DC) enclosure
+# The Gaussian closed form for `E_theta[X]`
 #
-# The DC branch and bound (see `dc_enclosure.R`) tiles the null with simplices
-# and bounds g(theta) = E_theta[X] over each one. It does so using two things
-# the family supplies: (1) a bound on the curvature of log g, and (2) bounds on
-# g at the locations theta in the null.
+# Write P_theta = N(theta, Sigma), Q = sum_i pi_i N(mu_i, S_i), P = N(nu, C)
+# and X = q / p. The logs of q_i, p_theta and p are quadratics, so
+# q_i p_theta / p is a constant times a Gaussian density and its integral is
+# that constant:
 #
-# The points theta at which we need g are these vertices: they are the
-# corners of the initial triangulation, plus the midpoints added during a split.
-# A vertex's value is bounded once and shared by every cell that meets there.
-# This section supplies those values for the Gaussian family, through
-# `log_expectation_bounds()`.
-#
-# Write P_theta = N(theta, Sigma) for the null distributions,
-# Q = sum_i pi_i N(mu_i, S_i) and P = N(nu, C), and X = q / p. Bounding g at a
-# vertex is easy when P is a single Gaussian: for each i, the logs of q_i(z),
-# p_theta(z) and p(z) are quadratics in z, so q_i(z) p_theta(z) / p(z) is the
-# exponential of a quadratic. Completing the square makes it a constant times a
-# Gaussian density, and the integral is that constant. No quadrature
-# approximation is required for such an integral, and the lower and upper bounds
-# therefore coincide (up to rounding):
-#
-#   g(theta) = sum_i pi_i |Sigma|^-1/2 |S_i|^-1/2 |C|^1/2 |Gamma_i|^-1/2
-#              exp(gamma_i' Gamma_i^-1 gamma_i / 2 - k_i / 2),
+#   E_theta[X] = sum_i pi_i |Sigma|^-1/2 |S_i|^-1/2 |C|^1/2 |Gamma_i|^-1/2
+#                exp(gamma_i' Gamma_i^-1 gamma_i / 2 - k_i / 2),
 #   Gamma_i = Sigma^-1 + S_i^-1 - C^-1,
 #   gamma_i = Sigma^-1 theta + S_i^-1 mu_i - C^-1 nu,
 #   k_i = theta' Sigma^-1 theta + mu_i' S_i^-1 mu_i - nu' C^-1 nu.
 #
-# Completing the square needs Gamma_i positive definite. When it is not, p
-# has lighter tails than q_i p_theta in some direction, and the integral
-# does not exist, so g(theta) is infinite. With no P (i.e. X is a likelihood
-# X = q), we drop the C term and replace |C|^1/2 by (2 pi)^(-d/2) for the
-# reference measure instead.
-#
-# A P with several atoms has no closed form at the vertices, because 1 / p
-# is then not the exponential of a quadratic.
+# The covariances need not be the family's. Where Gamma_i is not positive
+# definite the integral does not exist and the value is infinite. With no P
+# (X = q), the C term drops and |C|^1/2 becomes (2 pi)^(-d/2). A P with
+# several atoms has no closed form.
 
 method(
-  log_expectation_bounds,
+  closed_form_log_expectation,
   list(gaussian_location_family, likelihood_ratio)
 ) <-
   function(family, x) {
     ratio <- gaussian_ratio(x, family)
     if (is.null(ratio)) {
-      return(paste0(
-        "`X = Q / P` (or `Q`) does not have `Q` a Gaussian or finite Gaussian ",
-        "mixture and `P` a single Gaussian, so its expectation has no closed ",
-        "form at the vertices. A `P` with several atoms needs bounds on each ",
-        "vertex's expectation, which are not implemented"
-      ))
+      return(NULL)
     }
     sigma_inv <- family@params$sigma_inv
     terms <- gaussian_terms(sigma_inv, log_det(family@params$sigma), ratio)
-    function(theta) {
-      v <- gaussian_log_g(sigma_inv, terms, theta)
-      cbind(v, v, deparse.level = 0)
-    }
+    function(theta) gaussian_log_g(sigma_inv, terms, as_row_matrix(theta))
   }
 
 

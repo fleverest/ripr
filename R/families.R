@@ -18,7 +18,10 @@ NULL
 #' | `product_family()` | the factors', stacked | the factors' |
 #'
 #' Every family can be fitted. [bound_sup()] covers point nulls of every
-#' family, and polytope nulls of the multinomial in its `probabilities` chart.
+#' family, and bounded polytope nulls of every family in a natural chart
+#' (see [dc_enclosure()]) and of the multinomial in its `probabilities` chart.
+#' The natural charts are `mean`, `rate` for the gamma, `log_rate`,
+#' `log_failure` and `log_odds`, and a product's when all its factors' are.
 #'
 #' @param n_trials The number of trials per observation.
 #' @param k The number of categories.
@@ -140,7 +143,8 @@ gamma_family <- function(shape = 1) {
         to_natural = function(theta) -theta,
         from_natural = function(eta) -eta,
         jacobian = function(theta) matrix(-1),
-        space = half_line()
+        space = half_line(),
+        natural = TRUE
       )
     )
   )
@@ -148,10 +152,10 @@ gamma_family <- function(shape = 1) {
 
 
 #' @describeIn families A count with mean `exposure` times the rate
-#'   \eqn{\theta}{theta}; chart `rate`. The sum of `n` Poisson observations
-#'   has exposure `n`.
+#'   \eqn{\theta}{theta}; charts `rate` and `log_rate`. The sum of `n`
+#'   Poisson observations has exposure `n`.
 #' @export
-poisson_family <- function(exposure = 1) {
+poisson_family <- function(exposure = 1, chart = c("rate", "log_rate")) {
   exposure <- check_positive(exposure, "exposure")
   exponential_family(
     name = "poisson",
@@ -171,18 +175,30 @@ poisson_family <- function(exposure = 1) {
         from_natural = exp,
         jacobian = function(theta) matrix(1 / theta),
         space = half_line()
+      ),
+      log_rate = family_chart(
+        to_natural = identity,
+        from_natural = identity,
+        jacobian = function(theta) matrix(1),
+        space = real_region(1L),
+        natural = TRUE
       )
-    )
+    ),
+    chart = rlang::arg_match(chart)
   )
 }
 
 
 #' @describeIn families The number of failures before the `size`-th success,
-#'   in trials that succeed with probability \eqn{\theta}{theta}; chart
-#'   `probability`. `size = 1` is the geometric, and the sum of `n` geometric
+#'   in trials that succeed with probability \eqn{\theta}{theta}; charts
+#'   `probability` and `log_failure`, the log of the probability that a trial
+#'   fails. `size = 1` is the geometric, and the sum of `n` geometric
 #'   observations has size `n`.
 #' @export
-negative_binomial_family <- function(size = 1) {
+negative_binomial_family <- function(
+  size = 1,
+  chart = c("probability", "log_failure")
+) {
   size <- check_positive(size, "size")
   exponential_family(
     name = "negative_binomial",
@@ -207,8 +223,16 @@ negative_binomial_family <- function(size = 1) {
         from_natural = function(eta) -expm1(eta),
         jacobian = function(theta) matrix(-1 / (1 - theta)),
         space = unit_interval()
+      ),
+      log_failure = family_chart(
+        to_natural = identity,
+        from_natural = identity,
+        jacobian = function(theta) matrix(1),
+        space = halfspace_region(normal = 1),
+        natural = TRUE
       )
-    )
+    ),
+    chart = rlang::arg_match(chart)
   )
 }
 
@@ -254,7 +278,8 @@ binomial_family <- function(n_trials, chart = c("probability", "log_odds")) {
           p <- stats::plogis(theta)
           matrix(c(1 - p, -p))
         },
-        space = real_region(1L)
+        space = real_region(1L),
+        natural = TRUE
       )
     ),
     chart = rlang::arg_match(chart)

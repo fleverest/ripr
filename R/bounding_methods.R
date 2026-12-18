@@ -1,4 +1,5 @@
 #' @include enclosure.R multinomial.R polyhedron_region.R family.R region.R
+#' @include dc_enclosure.R
 NULL
 
 # Our bounding methods: exact evaluation for a point null on any family
@@ -57,7 +58,63 @@ is_point_of <- function(family, cell) {
     contains(family@parameter_space, as.numeric(cell@vertices))
 }
 
-# Bernstein for multinomial
+# The d.c. enclosure for exponential families
+method(
+  bounding_method,
+  list(exponential_family, polyhedron_region)
+) <- function(family, cell, x) {
+  dc_or_refusal(family, cell, x)
+}
+
+
+#' The d.c. enclosure where it applies, else why not
+#' @keywords internal
+#' @noRd
+dc_or_refusal <- function(family, cell, x) {
+  if (is_point_of(family, cell)) {
+    return(point_enclosure())
+  }
+  why <- if (!is_bounded(cell)) {
+    list(
+      because = "the region is unbounded",
+      remedy = "Bounds over unbounded regions are not implemented yet."
+    )
+  } else if (!S7_inherits(x, likelihood_ratio)) {
+    list(
+      because = paste0(
+        "it needs a variable that is never negative, and a `",
+        class_name(x),
+        "` cannot be checked"
+      ),
+      remedy = "It bounds likelihoods and likelihood ratios."
+    )
+  } else if (!isTRUE(family@charts[[family@chart]]$natural)) {
+    natural <- natural_charts(family)
+    list(
+      because = paste0(
+        "the family's `",
+        family@chart,
+        "` chart is not natural"
+      ),
+      remedy = if (length(natural)) {
+        paste0(
+          "State the null in the `",
+          natural[[1L]],
+          "` chart: see `in_chart()`."
+        )
+      } else {
+        "Each factor of a product must be in a natural chart."
+      }
+    )
+  }
+  if (is.null(why)) {
+    return(dc_enclosure())
+  }
+  refusal_message("The d.c. enclosure", why, family, cell)
+}
+
+
+# Bernstein for the multinomial in probabilities, d.c. in any other chart
 method(
   bounding_method,
   list(multinomial_family, polyhedron_region)
@@ -66,17 +123,10 @@ method(
   cell,
   x
 ) {
-  if (is_point_of(family, cell)) {
-    return(point_enclosure())
+  if (is_point_of(family, cell) || family@chart != "probabilities") {
+    return(dc_or_refusal(family, cell, x))
   }
-  why <- if (family@chart != "probabilities") {
-    list(
-      because = paste0("the family is in its `", family@chart, "` chart"),
-      remedy = "Bound in the `probabilities` chart."
-    )
-  } else {
-    bernstein_obstruction(cell)
-  }
+  why <- bernstein_obstruction(cell)
   if (is.null(why)) {
     return(bernstein_enclosure())
   }
@@ -180,15 +230,9 @@ bernstein_obstruction <- function(space) {
 point_enclosure <- new_class(
   "point_enclosure",
   parent = enclosure,
-  properties = list(x = class_any, family = class_any, engine = class_any),
-  constructor = function(x = NULL, family = NULL, engine = NULL) {
-    new_object(
-      S7_object(),
-      label = "point",
-      x = x,
-      family = family,
-      engine = engine
-    )
+  properties = list(log_value = class_any),
+  constructor = function(log_value = NULL) {
+    new_object(S7_object(), label = "point", log_value = log_value)
   }
 )
 
@@ -198,11 +242,9 @@ method(prepare_enclosure, point_enclosure) <- function(
   family,
   control
 ) {
-  if (is.null(control$engine)) {
-    stop_no_engine(family)
-  }
-  point_enclosure(x = x, family = family, engine = control$engine)
+  point_enclosure(log_value = vertex_evaluator(family, x, control$engine))
 }
+
 
 #' Is `E_theta[X]` finite, for a ratio of finite mixtures of the family?
 #'
@@ -214,11 +256,6 @@ method(prepare_enclosure, point_enclosure) <- function(
 #' @keywords internal
 #' @noRd
 ratio_integrable <- function(family, x, theta) {
-  mixing_of <- function(dist) {
-    if (S7_inherits(dist, mixture) && S7_inherits(dist@mixing, finite_dist)) {
-      dist@mixing
-    }
-  }
   if (
     !S7_inherits(family, exponential_family) ||
       !S7_inherits(x, likelihood_ratio) ||
@@ -226,8 +263,8 @@ ratio_integrable <- function(family, x, theta) {
   ) {
     return(NA)
   }
-  top <- mixing_of(x@numerator)
-  bottom <- mixing_of(x@denominator)
+  top <- members_of(x@numerator, family)
+  bottom <- members_of(x@denominator, family)
   if (is.null(top) || is.null(bottom)) {
     return(NA)
   }
@@ -254,42 +291,17 @@ ratio_integrable <- function(family, x, theta) {
 
 method(enclosure_roots, point_enclosure) <- function(enclosure, cell) {
   theta <- as.numeric(cell@vertices)
-  family <- enclosure@family
-  at <- paste0("(", toString(signif(theta, 4L)), ")")
-  unbounded <- function(why) {
-    list(list(
+  at <- enclosure@log_value(theta)
+  if (nzchar(at$why)) {
+    return(list(list(
       V = cell@vertices,
       theta = theta,
       value = -Inf,
       ub = Inf,
-      final = why
-    ))
+      final = at$why
+    )))
   }
-  # A Gauss rule returns a finite number for an infinite integral.
-  if (isFALSE(ratio_integrable(family, enclosure@x, theta))) {
-    return(unbounded(
-      if (space_dim(family@natural_domain) == 1L) {
-        paste0("the expectation at ", at, " is infinite")
-      } else {
-        paste0(
-          "no denominator atom makes the ratio integrable at ",
-          at,
-          ", so its expectation may be infinite"
-        )
-      }
-    ))
-  }
-  # TODO(brackets): a numerical integral taken as exact. With a bracket on it,
-  # `ub` is its upper end and `value` its lower. For a ratio of mixtures,
-  # tilting by one denominator atom leaves an integrand in (0, 1], so a
-  # region left out costs at most its mass under the tilted member: for
-  # counts, the partial sum plus a `ppois()` or `pnbinom()` tail.
-  value <- expectation_at(family, enclosure@x, theta, engine = enclosure@engine)
-  if (!is.finite(value)) {
-    return(unbounded(
-      paste0("the expectation at ", at, " came out as ", format(value))
-    ))
-  }
+  value <- exp(at$value)
   list(list(V = cell@vertices, theta = theta, value = value, ub = value))
 }
 

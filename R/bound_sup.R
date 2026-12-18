@@ -663,6 +663,16 @@ estimate_sup <- function(
 #' @keywords internal
 #' @noRd
 node_table <- function(result, cell, part) {
+  # Proportional to the simplex's volume, with one constant per cell: the
+  # determinant of barycentric vertices, else the Gram determinant of the
+  # edges, which also serves a simplex flatter than its space.
+  node_volume <- function(V) {
+    if (nrow(V) == ncol(V)) {
+      return(abs(det(V)))
+    }
+    edges <- V[-1L, , drop = FALSE] - V[rep(1L, nrow(V) - 1L), , drop = FALSE]
+    sqrt(max(det(tcrossprod(edges)), 0))
+  }
   nodes <- result$history
   if (!length(nodes)) {
     return(NULL)
@@ -678,7 +688,7 @@ node_table <- function(result, cell, part) {
     retired = field("retired", NA_integer_),
     fate = field("fate", NA_character_),
     upper = field("ub", NA_real_),
-    volume = vapply(nodes, function(b) abs(det(b$V)), numeric(1L)),
+    volume = vapply(nodes, function(b) node_volume(b$V), numeric(1L)),
     vertices = I(lapply(nodes, function(b) b$V)),
     row.names = NULL
   )

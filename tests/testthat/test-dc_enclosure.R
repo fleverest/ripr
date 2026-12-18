@@ -332,3 +332,36 @@ test_that("the natural charts are flagged, and a product's follows its factors",
     "product"
   )
 })
+
+
+# --- The trace ----------------------------------------------------------------
+
+test_that("bound_sup_trace() records d.c. nodes, and they tile at every step", {
+  fam <- gaussian_location_family(d = 2L)
+  W <- fam(finite_dist(rbind(c(1.5, 0), c(-1.5, 0)), weights = c(0.5, 0.5)))
+  x <- likelihood(fam(c(0, 0))) / likelihood(W)
+  V <- rbind(c(-1, -1), c(1, -1), c(-0.6, 1.5))
+  nodes <- bound_sup_trace(
+    x,
+    null_model(fam, simplex_region(vertices = V)),
+    tol = 1e-3
+  )
+  splits <- sum(nodes$fate == "split")
+  expect_gt(splits, 0L)
+  expect_identical(nrow(nodes), 1L + 2L * splits)
+  root <- nodes$volume[nodes$born == 0L]
+  for (t in c(0L, seq_len(splits))) {
+    drawn <- nodes[
+      nodes$born <= t & !(nodes$fate == "split" & nodes$retired <= t),
+    ]
+    expect_equal(sum(drawn$volume), root)
+  }
+
+  # In one dimension the volume is the interval's length.
+  line <- gamma_family(shape = 2)
+  on_line <- bound_sup_trace(
+    likelihood(line(1)) / likelihood(line(2)),
+    null_model(line, polytope_region(vertices = matrix(c(1.5, 2.5))))
+  )
+  expect_equal(on_line$volume[on_line$born == 0L], 1)
+})

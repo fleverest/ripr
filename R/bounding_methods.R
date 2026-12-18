@@ -36,27 +36,25 @@ method(bounding_method, list(parametric_family, region)) <- function(
 }
 
 
-# Default to evaluation at a point null for enumerable families
+# A point is bounded by its vertex value, whatever the family.
 method(bounding_method, list(parametric_family, polyhedron_region)) <- function(
   family,
   cell,
   x
 ) {
-  if (!is_point(cell)) {
-    return(no_method_message(family, cell))
-  }
-  if (!is_finite_space(family@sample_space)) {
-    return(refusal_message(
-      "Evaluation at a point",
-      point_unenumerable(family),
-      family,
-      cell
-    ))
-  }
-  if (contains(family@parameter_space, as.numeric(cell@vertices))) {
+  if (is_point_of(family, cell)) {
     return(point_enclosure())
   }
   no_method_message(family, cell)
+}
+
+
+#' Is the cell a single point of the family's parameter space?
+#' @keywords internal
+#' @noRd
+is_point_of <- function(family, cell) {
+  is_point(cell) &&
+    contains(family@parameter_space, as.numeric(cell@vertices))
 }
 
 # Bernstein for multinomial
@@ -68,6 +66,9 @@ method(
   cell,
   x
 ) {
+  if (is_point_of(family, cell)) {
+    return(point_enclosure())
+  }
   why <- if (family@chart != "probabilities") {
     list(
       because = paste0("the family is in its `", family@chart, "` chart"),
@@ -100,25 +101,6 @@ refusal_message <- function(subject, why, family, cell) {
     why$because,
     ".\n",
     why$remedy
-  )
-}
-
-
-#' Why evaluation at a point cannot bound under this family
-#' @keywords internal
-#'@noRd
-point_unenumerable <- function(family) {
-  list(
-    because = paste0(
-      "its expectation is an integral over a `",
-      class_name(family@sample_space),
-      "` rather than a sum over an enumerable one"
-    ),
-    remedy = paste0(
-      "The expectation has to be computed exactly (i.e. not via quadrature or ",
-      "Monte Carlo estimates) for bounding. `estimate_sup()` can still ",
-      "approximate a least upper bound."
-    )
   )
 }
 
@@ -192,21 +174,20 @@ bernstein_obstruction <- function(space) {
 
 # --- Evaluation at a point ---------------------------------------------------
 
-#' Exact evaluation at a point
-#'
 #' The supremum over `{theta_0}` is `E_theta0[X]`
 #' @keywords internal
 #' @noRd
 point_enclosure <- new_class(
   "point_enclosure",
   parent = enclosure,
-  properties = list(values = class_numeric, loglik = class_any),
-  constructor = function(values = numeric(), loglik = NULL) {
+  properties = list(x = class_any, family = class_any, engine = class_any),
+  constructor = function(x = NULL, family = NULL, engine = NULL) {
     new_object(
       S7_object(),
       label = "point",
-      values = values,
-      loglik = loglik
+      x = x,
+      family = family,
+      engine = engine
     )
   }
 )
@@ -217,38 +198,110 @@ method(prepare_enclosure, point_enclosure) <- function(
   family,
   control
 ) {
-  point_enclosure(
-    values = evaluate_on_space(x, family),
-    loglik = compile_loglik(family, enumerate_space(family@sample_space))
-  )
+  if (is.null(control$engine)) {
+    stop_no_engine(family)
+  }
+  point_enclosure(x = x, family = family, engine = control$engine)
 }
 
-#' `E_theta[X]` exactly, from a prepared point enclosure
+#' Is `E_theta[X]` finite, for a ratio of finite mixtures of the family?
+#'
+#' `p_W >= w_j p_j` for each denominator atom, so a numerator atom is
+#' integrable when its ratio to some one denominator atom is, which
+#' `log_ratio_expectation()` decides exactly. `TRUE` when every numerator atom
+#' is; `FALSE` when one is not, which is certain divergence only where the
+#' natural parameter has one coordinate; `NA` for any other `x`.
 #' @keywords internal
 #' @noRd
-point_value <- function(enc, theta) {
-  log_p <- as.vector(enc@loglik(matrix(theta, nrow = 1L)))
-  # `exp(-Inf) * x` is a clean 0 for finite `x`.
-  sum(exp(log_p) * enc@values)
+ratio_integrable <- function(family, x, theta) {
+  mixing_of <- function(dist) {
+    if (S7_inherits(dist, mixture) && S7_inherits(dist@mixing, finite_dist)) {
+      dist@mixing
+    }
+  }
+  if (
+    !S7_inherits(family, exponential_family) ||
+      !S7_inherits(x, likelihood_ratio) ||
+      is.null(x@denominator)
+  ) {
+    return(NA)
+  }
+  top <- mixing_of(x@numerator)
+  bottom <- mixing_of(x@denominator)
+  if (is.null(top) || is.null(bottom)) {
+    return(NA)
+  }
+  if (is_whole_space(family@natural_domain)) {
+    return(TRUE)
+  }
+  one_atom <- function(i, j) {
+    is.finite(log_ratio_expectation(
+      family,
+      theta,
+      mu = top@atoms[i, ],
+      nu = bottom@atoms[j, ]
+    ))
+  }
+  all(vapply(
+    which(top@weights > 0),
+    function(i) {
+      any(vapply(seq_len(nrow(bottom@atoms)), one_atom, logical(1L), i = i))
+    },
+    logical(1L)
+  ))
 }
 
-method(enclosure_root, point_enclosure) <- function(enclosure, cell) {
-  list(
-    V = cell@vertices,
-    theta = as.numeric(cell@vertices),
-    value = point_value(enclosure, as.numeric(cell@vertices))
-  )
+
+method(enclosure_roots, point_enclosure) <- function(enclosure, cell) {
+  theta <- as.numeric(cell@vertices)
+  family <- enclosure@family
+  at <- paste0("(", toString(signif(theta, 4L)), ")")
+  unbounded <- function(why) {
+    list(list(
+      V = cell@vertices,
+      theta = theta,
+      value = -Inf,
+      ub = Inf,
+      final = why
+    ))
+  }
+  # A Gauss rule returns a finite number for an infinite integral.
+  if (isFALSE(ratio_integrable(family, enclosure@x, theta))) {
+    return(unbounded(
+      if (space_dim(family@natural_domain) == 1L) {
+        paste0("the expectation at ", at, " is infinite")
+      } else {
+        paste0(
+          "no denominator atom makes the ratio integrable at ",
+          at,
+          ", so its expectation may be infinite"
+        )
+      }
+    ))
+  }
+  # TODO(brackets): a numerical integral taken as exact. With a bracket on it,
+  # `ub` is its upper end and `value` its lower. For a ratio of mixtures,
+  # tilting by one denominator atom leaves an integrand in (0, 1], so a
+  # region left out costs at most its mass under the tilted member: for
+  # counts, the partial sum plus a `ppois()` or `pnbinom()` tail.
+  value <- expectation_at(family, enclosure@x, theta, engine = enclosure@engine)
+  if (!is.finite(value)) {
+    return(unbounded(
+      paste0("the expectation at ", at, " came out as ", format(value))
+    ))
+  }
+  list(list(V = cell@vertices, theta = theta, value = value, ub = value))
 }
 
 method(enclosure_upper, point_enclosure) <- function(enclosure, box) {
-  box$value
+  box$ub
 }
 
 method(enclosure_best, point_enclosure) <- function(enclosure, box) {
   list(value = box$value, theta = box$theta)
 }
 
-# Never reached (hopefully)
+# Never reached: one box, final or already converged.
 method(enclosure_split, point_enclosure) <- function(enclosure, box, edge) {
   stop("a point cannot be split.", call. = FALSE)
 }
@@ -297,10 +350,10 @@ method(prepare_enclosure, bernstein_enclosure) <- function(
   )
 }
 
-method(enclosure_root, bernstein_enclosure) <- function(enclosure, cell) {
+method(enclosure_roots, bernstein_enclosure) <- function(enclosure, cell) {
   lat <- enclosure@lattice
   V <- pad_vertices(cell@vertices, lat$K)
-  list(V = V, coef = reparametrise_to(enclosure@values, lat, V))
+  list(list(V = V, coef = reparametrise_to(enclosure@values, lat, V)))
 }
 
 # Convex hull property (PBP 10.2, 10.3 Remark 2).

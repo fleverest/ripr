@@ -10,7 +10,7 @@ NULL
 #' The value(s) that `bound_sup()`'s `incumbent_at` seeds the search with
 #' @keywords internal
 #' @noRd
-seed_incumbents <- function(x, null, at) {
+seed_incumbents <- function(x, null, at, engine) {
   regions <- parts(null@region)
   at <- seed_matrix(at, null)
   if (is.null(at)) {
@@ -32,8 +32,7 @@ seed_incumbents <- function(x, null, at) {
       call. = FALSE
     )
   }
-  enc <- prepare_enclosure(point_enclosure(), x, null@family, list())
-  values <- vapply(points, \(theta) point_value(enc, theta), numeric(1L))
+  values <- expectation_at(null@family, x, at, engine = engine)
   if (any(!is.finite(values))) {
     stop(
       "`incumbent_at` row ",
@@ -78,23 +77,8 @@ seed_matrix <- function(at, null) {
 #' @keywords internal
 #' @noRd
 expectation_objective <- function(family, x, spec) {
-  log_scale <- has_log_form(x)
   terms <- memoise_last(function(theta) {
-    engine <- resolve_engine(spec, family(theta), family)
-    nodes <- engine@nodes
-    if (log_scale) {
-      log_terms <- engine@log_w + x@log_f(nodes)
-      value <- matrixStats::logSumExp(log_terms)
-      weight <- if (is.finite(value)) {
-        exp(log_terms - value)
-      } else {
-        numeric(length(log_terms))
-      }
-    } else {
-      weight <- exp(engine@log_w) * x(nodes)
-      value <- sum(weight)
-    }
-    list(value = value, weight = weight, nodes = nodes)
+    expectation_terms(family, x, spec, theta)
   })
 
   objective(
@@ -103,6 +87,99 @@ expectation_objective <- function(family, x, spec) {
       at <- terms(theta)
       as.vector(crossprod(score(family, theta, at$nodes), at$weight))
     }
+  )
+}
+
+
+#' `E_theta[X]` under the rule `spec` resolves to at `P_theta`: its value (a
+#' log when `x` has a log form), and each node with its share of it
+#' @keywords internal
+#' @noRd
+expectation_terms <- function(family, x, spec, theta) {
+  engine <- if (!S7_inherits(spec, engine_spec) || is.null(spec@resolve_for)) {
+    resolve_engine(spec, family(theta), family)
+  } else {
+    log_x <- if (has_log_form(x)) x@log_f else function(at) log(abs(x(at)))
+    spec@resolve_for(family(theta), family, log_x)
+  }
+  nodes <- engine@nodes
+  if (has_log_form(x)) {
+    log_terms <- engine@log_w + x@log_f(nodes)
+    value <- matrixStats::logSumExp(log_terms)
+    weight <- if (is.finite(value)) {
+      exp(log_terms - value)
+    } else {
+      numeric(length(log_terms))
+    }
+  } else {
+    weight <- exp(engine@log_w) * x(nodes)
+    value <- sum(weight)
+  }
+  list(value = value, weight = weight, nodes = nodes)
+}
+
+
+#' "No default engine" as a stop, for a family that needs one named
+#' @keywords internal
+#' @noRd
+stop_no_engine <- function(family) {
+  stop(
+    "no deterministic way to integrate over a `",
+    class_name(family@sample_space),
+    "` is the default for a `",
+    class_name(family),
+    "`. Pass one as `engine`.",
+    call. = FALSE
+  )
+}
+
+
+#' The expectation of a random variable at given parameters
+#'
+#' \eqn{E_\theta[X]}{E_theta[X]} for each row of `theta`, integrating `x`
+#' against the family member at \eqn{\theta}{theta}. [bound_sup()] takes its
+#' values at points from here.
+#'
+#' With `engine = NULL` the family's default is used: [exact_engine()] where
+#' the sample space is finite, [truncated_engine()] for unbounded counts,
+#' [gl_engine()] for gamma families and [gh_engine()] for the Gaussian. Only
+#' the first is exact. The others are numerical integrals with no error bound
+#' attached, and [bound_sup()] treats them as exact.
+#' @param family A [parametric_family].
+#' @param x A [random_variable] on the family's sample space.
+#' @param theta A parameter vector, or a matrix of them, one per row.
+#' @param engine An engine spec, or `NULL` for the family's default.
+#' @return A numeric vector, one value per row of `theta`.
+#' @seealso [bound_sup()], [estimate_sup()]
+#' @examples
+#' fam <- poisson_family(exposure = 10)
+#' x <- likelihood(fam(1.5)) / likelihood(fam(1))
+#' theta <- matrix(c(0.8, 1))
+#' expectation_at(fam, x, theta)
+#' # In closed form, for a ratio of two members.
+#' exp(log_ratio_expectation(fam, theta, mu = 1.5, nu = 1))
+#' @export
+expectation_at <- function(family, x, theta, engine = NULL) {
+  if (!S7_inherits(x, random_variable)) {
+    stop("`x` must be a `random_variable`.", call. = FALSE)
+  }
+  if (is.null(engine)) {
+    engine <- default_engine(family)
+    if (is.null(engine)) {
+      stop_no_engine(family)
+    }
+  }
+  if (is.null(dim(theta))) {
+    theta <- matrix(theta, ncol = space_dim(family@parameter_space))
+  }
+  log_scale <- has_log_form(x)
+  vapply(
+    seq_len(nrow(theta)),
+    function(i) {
+      value <- expectation_terms(family, x, engine, theta[i, ])$value
+      if (log_scale) exp(value) else value
+    },
+    numeric(1L)
   )
 }
 
@@ -130,10 +207,16 @@ expectation_objective <- function(family, x, spec) {
 #'   distinct cell geometry.
 #' @param bounds,incumbents Per-part upper bounds and attained values.
 #' @param iterations Per-part iterations spent, in total over each part's cells.
-#' @param converged Per-part: did the search end with no cell left that could
-#'   raise `sup_ub` by more than `tol`, rather than on the budget?
-#' @param budget_hit Per-part: did any cell stop at `max_splits` with its gap
-#'   still open? The bound is still valid, but likely loose.
+#' @param status Per-part, how the search ended:
+#'   * `"converged"`: no cell is left that could raise `sup_ub` by more than
+#'     `tol`.
+#'   * `"budget"`: a cell stopped at `max_splits` with its gap still open. The
+#'     bound is valid, but likely loose.
+#'   * `"stalled"`: the method could not refine a cell further. The bound is
+#'     valid, possibly infinite.
+#'   * `"diverges"`: the expectation is unbounded over the part.
+#' @param notes Per-part, the method's reason for `"stalled"` or
+#'   `"diverges"`; empty otherwise.
 #' @return A `ripr_bound`.
 #' @seealso [bound_sup()], [e_variable()], and [ripr_estimate] for what the
 #'   searched lower bound [estimate_sup()] returns.
@@ -159,8 +242,8 @@ ripr_bound <- new_class(
     bounds = class_numeric,
     incumbents = class_numeric,
     iterations = class_integer,
-    converged = class_logical,
-    budget_hit = class_logical
+    status = class_character,
+    notes = class_character
   ),
   validator = function(self) {
     if (length(self@sup_ub) != 1L || length(self@sup_lb) != 1L) {
@@ -170,8 +253,8 @@ ripr_bound <- new_class(
     per_part <- list(
       self@incumbents,
       self@iterations,
-      self@converged,
-      self@budget_hit
+      self@status,
+      self@notes
     )
     if (any(lengths(per_part) != n)) {
       return("the per-part properties must all have one entry per part")
@@ -212,19 +295,23 @@ method(print, ripr_bound) <- function(x, ...) {
       bound = signif(x@bounds, 7L),
       attained = signif(x@incumbents, 7L),
       iterations = x@iterations,
-      converged = x@converged,
+      status = x@status,
       row.names = paste0("  part ", seq_len(n))
     )
     print(table)
   }
-  if (any(x@budget_hit)) {
+  budget <- x@status == "budget"
+  if (any(budget)) {
     cat(
       "  node budget reached in ",
-      ngettext(sum(x@budget_hit), "part ", "parts "),
-      toString(which(x@budget_hit)),
+      ngettext(sum(budget), "part ", "parts "),
+      toString(which(budget)),
       ": the bound holds but is likely loose\n",
       sep = ""
     )
+  }
+  for (p in which(nzchar(x@notes))) {
+    cat("  part ", p, " ", x@status[[p]], ": ", x@notes[[p]], "\n", sep = "")
   }
   cat("  e_variable(): ", e_variable_label(x), "\n", sep = "")
   invisible(x)
@@ -250,6 +337,9 @@ method(format, ripr_bound) <- function(x, ...) {
 #' @keywords internal
 #' @noRd
 e_variable_label <- function(bound) {
+  if (!is.finite(bound@sup_ub)) {
+    return("none, the bound is not finite")
+  }
   if (bound@sup_ub <= 1) {
     "X unchanged, already an e-variable"
   } else {
@@ -627,7 +717,8 @@ bound_sup_trace <- function(
   tol = 1e-6,
   max_splits = 20000L,
   max_coefficients = 1024^2,
-  incumbent_at = NULL
+  incumbent_at = NULL,
+  engine = NULL
 ) {
   run <- bound_sup_run(
     x,
@@ -636,6 +727,7 @@ bound_sup_trace <- function(
     max_splits = max_splits,
     max_coefficients = max_coefficients,
     incumbent_at = incumbent_at,
+    engine = engine,
     record = TRUE
   )
   nodes <- run$record
@@ -705,12 +797,15 @@ bound_sup_trace <- function(
 #' @param max_splits Cap on branch-and-bound subdivisions *per cell*; a
 #'   triangulated part gets `max_splits` in each of its cells.
 #' @param max_coefficients Refuse above this many Bernstein coefficients.
+#' @param engine How expectations at single points are integrated: an engine
+#'   spec, or `NULL` for the family's default (see [expectation_at()]).
+#'   Monte Carlo is refused.
 #' @param incumbent_at (Optional) Points in the null at which to evaluate
 #'   \eqn{E_\theta[X]} before the search, to seed it with the largest value:
 #'   a parameter vector, or a matrix of them with one per row. Each point must
 #'   lie in the null (checked via [contains()]). See "Speeding things up" above.
-#' @return A [ripr_bound]. Where `budget_hit` is set, the bound is valid
-#'   but likely loose.
+#' @return A [ripr_bound]. Its `status` says how each part's search ended;
+#'   where it is `"budget"`, the bound is valid but likely loose.
 #' @seealso [e_variable()], [estimate_sup()], [bound_sup_trace()]
 #' @references
 #' \insertAllCited{}
@@ -748,7 +843,8 @@ bound_sup <- function(
   tol = 1e-6,
   max_splits = 20000L,
   max_coefficients = 1024^2,
-  incumbent_at = NULL
+  incumbent_at = NULL,
+  engine = NULL
 ) {
   if (S7_inherits(x, ripr_fit)) {
     if (!is.null(null)) {
@@ -769,8 +865,18 @@ bound_sup <- function(
     tol = tol,
     max_splits = max_splits,
     max_coefficients = max_coefficients,
-    incumbent_at = incumbent_at
+    incumbent_at = incumbent_at,
+    engine = engine
   )$bound
+}
+
+
+#' The worst of several statuses: a part is as bad as its worst cell
+#' @keywords internal
+#' @noRd
+worst_status <- function(status) {
+  order <- c("converged", "budget", "stalled", "diverges")
+  order[[max(match(status, order))]]
 }
 
 
@@ -785,6 +891,7 @@ bound_sup_run <- function(
   max_splits,
   max_coefficients,
   incumbent_at = NULL,
+  engine = NULL,
   record = FALSE
 ) {
   if (!S7_inherits(x, random_variable)) {
@@ -795,6 +902,19 @@ bound_sup_run <- function(
   rlang::check_number_whole(max_coefficients, min = 1, max = 2147483647)
 
   family <- null@family
+  if (is.null(engine)) {
+    engine <- default_engine(family)
+  } else if (!S7_inherits(engine, engine_spec)) {
+    stop("`engine` must be an engine spec or `NULL`.", call. = FALSE)
+  } else if (!engine@deterministic) {
+    stop(
+      "Cannot bound with `",
+      engine@label,
+      "`: a bound cannot rest on random draws. Use `estimate_sup()` to ",
+      "estimate the supremum instead.",
+      call. = FALSE
+    )
+  }
   cells <- null@cells
   cell_part <- null@cell_part
   chosen <- lapply(cells, function(cell) bounding_method(family, cell, x))
@@ -811,7 +931,7 @@ bound_sup_run <- function(
 
   # Prepare each method; Bernstein lattice and `x` on the sample space built
   # are shared between duplicate enclosure methods
-  control <- list(max_coefficients = max_coefficients)
+  control <- list(max_coefficients = max_coefficients, engine = engine)
   first <- which(!duplicated(labels))
   prepared <- lapply(
     chosen[first], # These are the unique `bounding_method`s
@@ -824,12 +944,12 @@ bound_sup_run <- function(
 
   # The attained values at the roots and seeds bound the search from below
   roots <- lapply(seq_along(cells), function(i) {
-    enclosure_root(encs[[i]], cells[[i]])
+    enclosure_roots(encs[[i]], cells[[i]])
   })
-  seeded <- seed_incumbents(x, null, incumbent_at)
+  seeded <- seed_incumbents(x, null, incumbent_at, engine)
   root_values <- vapply(
     seq_along(cells),
-    function(i) enclosure_best(encs[[i]], roots[[i]])$value,
+    function(i) best_of(encs[[i]], roots[[i]])$value,
     numeric(1L)
   )
   incumbent <- max(root_values, seeded)
@@ -848,7 +968,7 @@ bound_sup_run <- function(
   }
 
   # Reduce cells to declared parts: max bound and incumbent, total iterations,
-  # converged if all cells did, budget_hit if any did.
+  # the worst status and every note.
   by_part <- split(
     seq_along(cells),
     factor(cell_part, seq_len(n_parts(null@region)))
@@ -869,8 +989,12 @@ bound_sup_run <- function(
       bounds = bounds,
       incumbents = incumbents,
       iterations = reduce("iterations", sum, integer(1L)),
-      converged = reduce("converged", all, logical(1L)),
-      budget_hit = reduce("budget_hit", any, logical(1L))
+      status = reduce("status", worst_status, character(1L)),
+      notes = reduce(
+        "note",
+        function(n) paste(unique(n[nzchar(n)]), collapse = "; "),
+        character(1L)
+      )
     )
   )
   if (record) {

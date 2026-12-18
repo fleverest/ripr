@@ -17,8 +17,8 @@ lipschitz_enclosure <- S7::new_class(
 
 g_at_vertices <- function(enc, box) apply(box$V, 1L, enc@g)
 
-S7::method(enclosure_root, lipschitz_enclosure) <- function(enclosure, cell) {
-  list(V = cell@vertices)
+S7::method(enclosure_roots, lipschitz_enclosure) <- function(enclosure, cell) {
+  list(list(V = cell@vertices))
 }
 
 # Every point of a simplex is within its diameter of a vertex.
@@ -55,10 +55,10 @@ test_that("bnb brackets the supremum with the new method", {
     g = function(theta) -sum((theta - centre)^2),
     L = 2 * sqrt(2)
   )
-  root <- enclosure_root(enc, simplex_region(vertices = diag(nrow = 3)))
-  res <- branch_and_bound(enc, root, tol = 1e-2, max_iter = 20000L)
+  roots <- enclosure_roots(enc, simplex_region(vertices = diag(nrow = 3)))
+  res <- branch_and_bound(enc, roots, tol = 1e-2, max_iter = 20000L)
 
-  expect_true(res$converged)
+  expect_identical(res$status, "converged")
   expect_gte(res$bound, 0)
   expect_lte(res$bound - res$incumbent, 1e-2)
   expect_lte(res$incumbent, 0)
@@ -93,8 +93,8 @@ test_that("bounding_method() errors if the pair is not implemented", {
   )
 })
 
-test_that("bounding_method() selects bernstein for multinomial", {
-  # Points included: a point is a one-vertex simplex, bounded exactly.
+test_that("bounding_method() selects bernstein for multinomial simplices", {
+  # A point goes to the point method, as for every family.
   fam <- multinomial_family(n_trials = 4L, k = 3L)
   x <- likelihood(fam(c(0.5, 0.3, 0.2)))
   expect_true(S7::S7_inherits(
@@ -103,7 +103,7 @@ test_that("bounding_method() selects bernstein for multinomial", {
   ))
   expect_true(S7::S7_inherits(
     bounding_method(fam, point_region(theta = c(0.5, 0.3, 0.2)), x),
-    bernstein_enclosure
+    point_enclosure
   ))
 })
 
@@ -130,10 +130,95 @@ test_that("a point enclosure bounds a point by its exact value", {
   outcomes <- enumerate_space(fam@sample_space)
   x <- likelihood(fam(c(0.5, 0.3, 0.2))) / likelihood(fam(c(0.2, 0.5, 0.3)))
   theta <- c(0.4, 0.35, 0.25)
-  enc <- prepare_enclosure(point_enclosure(), x, fam, list())
-  root <- enclosure_root(enc, point_region(theta = theta))
+  enc <- prepare_enclosure(
+    point_enclosure(),
+    x,
+    fam,
+    list(engine = exact_engine())
+  )
+  root <- enclosure_roots(enc, point_region(theta = theta))[[1L]]
   direct <- sum(exp(log_density(fam(theta), outcomes)) * x(outcomes))
   expect_equal(enclosure_upper(enc, root), direct)
   expect_equal(enclosure_best(enc, root)$value, direct)
   expect_error(enclosure_split(enc, root, c(1L, 1L)), "cannot be split")
+})
+
+
+# --- Several roots, and boxes the method declares final -----------------------
+
+# The Lipschitz toy again, on the two halves of the simplex, with a say over
+# which boxes are final.
+halves_enclosure <- S7::new_class(
+  "halves_enclosure",
+  parent = lipschitz_enclosure,
+  properties = list(mark = S7::class_function),
+  constructor = function(g, L, mark = identity) {
+    S7::new_object(lipschitz_enclosure(g = g, L = L), mark = mark)
+  }
+)
+
+S7::method(enclosure_roots, halves_enclosure) <- function(enclosure, cell) {
+  V <- cell@vertices
+  mid <- (V[1L, ] + V[2L, ]) / 2
+  lapply(
+    list(rbind(V[1L, ], mid, V[3L, ]), rbind(mid, V[2L, ], V[3L, ])),
+    function(v) enclosure@mark(list(V = v))
+  )
+}
+
+halves_run <- function(mark = identity, ...) {
+  centre <- c(0.2, 0.3, 0.5)
+  enc <- halves_enclosure(
+    g = function(theta) -sum((theta - centre)^2),
+    L = 2 * sqrt(2),
+    mark = mark
+  )
+  roots <- enclosure_roots(enc, simplex_region(vertices = diag(nrow = 3)))
+  branch_and_bound(enc, roots, tol = 0.25, ...)
+}
+
+test_that("a search over several roots covers all of them", {
+  res <- halves_run(max_iter = 20000L)
+  expect_identical(res$status, "converged")
+  expect_gte(res$bound, 0)
+  expect_lte(res$bound - res$incumbent, 0.25)
+  expect_identical(sum(is.na(vapply(res$history, `[[`, 1L, "parent"))), 2L)
+})
+
+test_that("a final box is never split, and stalls the search if it must be", {
+  final <- function(box) c(box, list(final = "cannot refine this box"))
+  res <- halves_run(mark = final, max_iter = 20000L)
+  expect_identical(res$status, "stalled")
+  expect_identical(res$note, "cannot refine this box")
+  expect_identical(res$iterations, 0L)
+  # The bound is still the roots' bound.
+  expect_gte(res$bound, 0)
+})
+
+test_that("the search stalls only when a final box holds the gap open", {
+  reason <- function(bound, open_bound, it = 0L) {
+    stop_reason(2L, bound, open_bound, incumbent = 1, tol = 0.1, it, 10L)
+  }
+  # Within `tol` whatever is final.
+  expect_identical(reason(bound = 1.05, open_bound = 1), "converged")
+  # Only the final boxes are above the incumbent.
+  expect_identical(reason(bound = 5, open_bound = 1.05), "stalled")
+  expect_identical(reason(bound = Inf, open_bound = -Inf), "stalled")
+  # An open box is still above it: go on, until the budget.
+  expect_null(reason(bound = 5, open_bound = 2))
+  expect_identical(reason(bound = 5, open_bound = 2, it = 10L), "budget")
+})
+
+test_that("a diverging box ends the search with an infinite bound", {
+  diverging <- function(box) c(box, list(diverges = c(1, 0, -1)))
+  res <- halves_run(mark = diverging, max_iter = 20000L)
+  expect_identical(res$status, "diverges")
+  expect_identical(res$bound, Inf)
+  expect_match(res$note, "unbounded along \\(1, 0, -1\\)")
+})
+
+test_that("a search that runs out of splits says so", {
+  res <- halves_run(max_iter = 3L)
+  expect_identical(res$status, "budget")
+  expect_identical(res$iterations, 3L)
 })

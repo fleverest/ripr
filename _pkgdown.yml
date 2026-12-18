@@ -147,6 +147,7 @@ reference:
     random variable, to correct a fitted ratio into a genuine e-variable.
   contents:
   - bound_sup
+  - expectation_at
   - ripr_bound
   - e_variable
   - growth_rate

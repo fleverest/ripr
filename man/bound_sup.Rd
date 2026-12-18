@@ -10,7 +10,8 @@ bound_sup(
   tol = 1e-06,
   max_splits = 20000L,
   max_coefficients = 1024^2,
-  incumbent_at = NULL
+  incumbent_at = NULL,
+  engine = NULL
 )
 }
 \arguments{
@@ -31,10 +32,14 @@ triangulated part gets \code{max_splits} in each of its cells.}
 \eqn{E_\theta[X]} before the search, to seed it with the largest value:
 a parameter vector, or a matrix of them with one per row. Each point must
 lie in the null (checked via \code{\link[=contains]{contains()}}). See "Speeding things up" above.}
+
+\item{engine}{How expectations at single points are integrated: an engine
+spec, or \code{NULL} for the family's default (see \code{\link[=expectation_at]{expectation_at()}}).
+Monte Carlo is refused.}
 }
 \value{
-A \link{ripr_bound}. Where \code{budget_hit} is set, the bound is valid
-but likely loose.
+A \link{ripr_bound}. Its \code{status} says how each part's search ended;
+where it is \code{"budget"}, the bound is valid but likely loose.
 }
 \description{
 A global upper bound on

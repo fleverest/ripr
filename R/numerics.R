@@ -51,6 +51,10 @@ tol_generator_weight <- 1e-7
 # Armijo sufficient-decrease constant (N&W eq. 3.4), the textbook value.
 armijo_c1 <- 1e-4
 
+# Nodes per dimension of the default Gauss rules behind a vertex value.
+vertex_gh_nodes <- 20L
+vertex_gl_nodes <- 60L
+
 
 #' Replace NaN entries with zero
 #'

@@ -114,9 +114,9 @@ bound
 #>   under null_model: multinomial_family over 2 parts
 #>   sup E[X] <= 1  (bounded via bernstein)
 #>   sup E[X] >= 1  (interval width: 9.46e-10)
-#>          bound attained iterations converged
-#>   part 1     1        1         26      TRUE
-#>   part 2     1        1         28      TRUE
+#>          bound attained iterations    status
+#>   part 1     1        1         26 converged
+#>   part 2     1        1         28 converged
 #>   e_variable(): X / 1
 ```
 

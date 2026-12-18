@@ -741,7 +741,7 @@ test_that("a polytope null is fitted and bounded end to end", {
 
   X <- likelihood(Q) / likelihood(fit@P_star)
   bound <- bound_sup(X, null, tol = 1e-9)
-  expect_true(all(bound@converged))
+  expect_true(all(bound@status == "converged"))
   expect_gte(bound@sup_ub, bound@sup_lb)
 
   # The same identity the simplex nulls satisfy: the rigorous bound lands at

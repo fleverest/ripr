@@ -35,9 +35,9 @@
 #'   that uses it (e.g. the Bernstein lattice for multinomial random variables,
 #'   along with `x` evaluated on the entire sample space). Returns the prepared
 #'   enclosure. The default returns it unchanged.}
-#'   \item{`enclosure_root(enclosure, cell)`}{The first box for a cell: a list
-#'   whose `V` is the vertex matrix, one vertex per row, plus anything else the
-#'   method keeps per box.}
+#'   \item{`enclosure_roots(enclosure, cell)`}{The first boxes for a cell, as
+#'   a list, together covering it. A box is a list whose `V` is the vertex
+#'   matrix, one vertex per row, plus anything else the method keeps per box.}
 #'   \item{`enclosure_upper(enclosure, box)`}{An upper bound on
 #'   \eqn{E_\theta[X]}{E_theta[X]} over the box.}
 #'   \item{`enclosure_best(enclosure, box)`}{`list(value, theta)`: a value of
@@ -49,6 +49,16 @@
 #'   bisect. The default is to select the longest (in Euclidean distance)
 #'   edge.}
 #' }
+#'
+#' A method may mark a box it returns as final, and the driver will not split
+#' it:
+#'
+#' * `box$final`, a sentence, says why the method cannot refine the box. Its
+#'   upper bound still counts, so the part ends `"stalled"` if that bound is
+#'   what keeps the gap open.
+#' * `box$diverges`, a direction in the parameter space, says the expectation
+#'   is unbounded along it. Set it only from an exact test. The part's bound
+#'   is then infinite and its status `"diverges"`.
 #'
 #' An effective enclosure should shrink with the size of the box. For instance,
 #' Bernstein branch and bound converges at a rate of O(h^2), where h is the box
@@ -101,15 +111,15 @@ method(prepare_enclosure, enclosure) <- function(
 
 #' @rdname enclosure
 #' @export
-enclosure_root <- new_generic(
-  "enclosure_root",
+enclosure_roots <- new_generic(
+  "enclosure_roots",
   "enclosure",
   function(enclosure, cell) S7::S7_dispatch()
 )
 
 
 #' @rdname enclosure
-#' @param box A box, as returned by `enclosure_root()` or `enclosure_split()`.
+#' @param box A box, as returned by `enclosure_roots()` or `enclosure_split()`.
 #' @export
 enclosure_upper <- new_generic(
   "enclosure_upper",
@@ -196,6 +206,14 @@ node_stub <- function(box, retired, fate) {
 }
 
 
+#' May the driver split this box?
+#' @keywords internal
+#' @noRd
+is_open <- function(box) is.null(box$final) && is.null(box$diverges)
+
+is_diverging <- function(box) !is.null(box$diverges)
+
+
 #' @keywords internal
 #' @noRd
 node_ubs <- function(nodes) vapply(nodes, function(b) b$ub, numeric(1L))
@@ -216,19 +234,52 @@ best_of <- function(enc, boxes) {
 }
 
 
-#' Why the search should stop, or `NULL`. Only "budget_hit" qualifies the
-#' result.
+#' What the method said about the boxes that ended a search early
 #' @keywords internal
 #' @noRd
-stop_reason <- function(n_active, gap, tol, it, max_iter) {
-  if (n_active == 0L) {
+final_note <- function(reason, active, incumbent, tol) {
+  said <- switch(
+    reason,
+    stalled = lapply(
+      Filter(function(b) !is.null(b$final) && b$ub > incumbent + tol, active),
+      function(b) b$final
+    ),
+    diverges = lapply(
+      Filter(function(b) !is.null(b$diverges), active),
+      function(b) {
+        paste0("unbounded along (", toString(signif(b$diverges, 4L)), ")")
+      }
+    ),
+    list()
+  )
+  paste(unique(unlist(said)), collapse = "; ")
+}
+
+
+#' Why the search stops here, or `NULL` to go on
+#'
+#' `open_bound` is the bound with the final boxes left out, so being within
+#' `tol` of the incumbent when `bound` is not means only they keep the gap
+#' open. Compared, not subtracted: either end may be infinite.
+#' @keywords internal
+#' @noRd
+stop_reason <- function(
+  n_active,
+  bound,
+  open_bound,
+  incumbent,
+  tol,
+  it,
+  max_iter
+) {
+  if (n_active == 0L || bound <= incumbent + tol) {
     return("converged")
   }
-  if (gap <= tol) {
-    return("converged")
+  if (open_bound <= incumbent + tol) {
+    return("stalled")
   }
   if (it >= max_iter) {
-    return("budget_hit")
+    return("budget")
   }
   NULL
 }
@@ -239,23 +290,28 @@ stop_reason <- function(n_active, gap, tol, it, max_iter) {
 #' `bound` is valid (up to rounding) at every iteration. It includes the
 #' largest bound ever pruned, since a pruned node may still hold the supremum.
 #' `shared_incumbent` is a value attained elsewhere (e.g. another cell of the
-#' same null), used only for pruning and stopping. Exactly one of `converged`
-#' and `budget_hit` is `TRUE`.
+#' same null), used only for pruning and stopping. `status` says how the
+#' search ended, and `note` what the method said of a box it could not refine.
 #' @keywords internal
 #' @noRd
 branch_and_bound <- function(
   enc,
-  box,
+  boxes,
   tol,
   max_iter = 500L,
   shared_incumbent = -Inf
 ) {
   max_iter <- as.integer(max_iter)
 
-  active <- list(node(enc, box, id = 1L))
+  active <- lapply(seq_along(boxes), function(i) {
+    node(enc, boxes[[i]], id = i)
+  })
   ubs <- node_ubs(active)
-  next_id <- 2L
-  best <- enclosure_best(enc, box)
+  # Kept beside `ubs`, one entry per active node.
+  splittable <- vapply(active, is_open, logical(1L))
+  diverges <- any(vapply(active, is_diverging, logical(1L)))
+  next_id <- length(boxes) + 1L
+  best <- best_of(enc, boxes)
   incumbent_trace <- numeric(max_iter)
   retired_nodes <- list()
   trace <- numeric(max_iter)
@@ -267,21 +323,29 @@ branch_and_bound <- function(
   repeat {
     incumbent <- max(best$value, shared_incumbent)
     bound <- max(best$value, ubs, pruned_ub)
+    open <- which(splittable)
 
-    reason <- stop_reason(
-      length(active),
-      bound - incumbent,
-      tol,
-      it,
-      max_iter
-    )
+    reason <- if (diverges) {
+      bound <- Inf
+      "diverges"
+    } else {
+      stop_reason(
+        length(active),
+        bound,
+        max(best$value, ubs[open], pruned_ub),
+        incumbent,
+        tol,
+        it,
+        max_iter
+      )
+    }
     if (!is.null(reason)) {
       break
     }
 
     it <- it + 1L
 
-    j <- which.max(ubs)
+    j <- open[[which.max(ubs[open])]]
     parent <- active[[j]]
     kids <- enclosure_split(enc, parent, enclosure_edge(enc, parent))
     kids <- lapply(seq_along(kids), function(i) {
@@ -299,6 +363,8 @@ branch_and_bound <- function(
       node_stub(parent, it, "split")
     active <- c(active[-j], kids)
     ubs <- c(ubs[-j], node_ubs(kids))
+    splittable <- c(splittable[-j], vapply(kids, is_open, logical(1L)))
+    diverges <- any(vapply(kids, is_diverging, logical(1L)))
     kid_best <- best_of(enc, kids)
     if (kid_best$value > best$value) {
       best <- kid_best
@@ -307,7 +373,11 @@ branch_and_bound <- function(
     # Leroy Lemma 3.2 cut-off: drop nodes whose bound can't beat the incumbent
     # (ties too).
     incumbent <- max(best$value, shared_incumbent)
+    # A diverging box is never dropped: it is why the search ends.
     keep <- ubs > incumbent
+    if (diverges) {
+      keep <- keep | vapply(active, is_diverging, logical(1L))
+    }
     if (!all(keep)) {
       pruned_ub <- max(pruned_ub, ubs[!keep])
       for (b in active[!keep]) {
@@ -316,6 +386,7 @@ branch_and_bound <- function(
       }
       active <- active[keep]
       ubs <- ubs[keep]
+      splittable <- splittable[keep]
     }
     trace[it] <- max(best$value, ubs, pruned_ub)
     incumbent_trace[it] <- best$value
@@ -330,8 +401,8 @@ branch_and_bound <- function(
       retired_nodes,
       lapply(active, node_stub, retired = NA_integer_, fate = "active")
     ),
-    converged = identical(reason, "converged"),
-    budget_hit = identical(reason, "budget_hit"),
+    status = reason,
+    note = final_note(reason, active, incumbent, tol),
     trace = trace[seq_len(it)],
     incumbent_trace = incumbent_trace[seq_len(it)]
   )

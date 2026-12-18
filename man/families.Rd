@@ -16,9 +16,9 @@ multinomial_family(n_trials, k, chart = c("probabilities", "log_odds"))
 
 gamma_family(shape = 1)
 
-poisson_family(exposure = 1)
+poisson_family(exposure = 1, chart = c("rate", "log_rate"))
 
-negative_binomial_family(size = 1)
+negative_binomial_family(size = 1, chart = c("probability", "log_failure"))
 
 binomial_family(n_trials, chart = c("probability", "log_odds"))
 
@@ -68,7 +68,10 @@ constants and returns a family whose free parameter is the one under test.
 
 
 Every family can be fitted. \code{\link[=bound_sup]{bound_sup()}} covers point nulls of every
-family, and polytope nulls of the multinomial in its \code{probabilities} chart.
+family, and bounded polytope nulls of every family in a natural chart
+(see \code{\link[=dc_enclosure]{dc_enclosure()}}) and of the multinomial in its \code{probabilities} chart.
+The natural charts are \code{mean}, \code{rate} for the gamma, \code{log_rate},
+\code{log_failure} and \code{log_odds}, and a product's when all its factors' are.
 }
 \section{Functions}{
 \itemize{
@@ -87,12 +90,13 @@ the sum of logs of \code{n} observations from
 \eqn{\mathrm{Beta}(\theta, 1)}{Beta(theta, 1)} (shape \code{n}).
 
 \item \code{poisson_family()}: A count with mean \code{exposure} times the rate
-\eqn{\theta}{theta}; chart \code{rate}. The sum of \code{n} Poisson observations
-has exposure \code{n}.
+\eqn{\theta}{theta}; charts \code{rate} and \code{log_rate}. The sum of \code{n}
+Poisson observations has exposure \code{n}.
 
 \item \code{negative_binomial_family()}: The number of failures before the \code{size}-th success,
-in trials that succeed with probability \eqn{\theta}{theta}; chart
-\code{probability}. \code{size = 1} is the geometric, and the sum of \code{n} geometric
+in trials that succeed with probability \eqn{\theta}{theta}; charts
+\code{probability} and \code{log_failure}, the log of the probability that a trial
+fails. \code{size = 1} is the geometric, and the sum of \code{n} geometric
 observations has size \code{n}.
 
 \item \code{binomial_family()}: The number of successes in \code{n_trials} trials; charts

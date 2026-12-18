@@ -113,7 +113,8 @@ product_family <- function(...) {
             theta_blocks
           ))
         },
-        space = product_region(field("parameter_space"))
+        space = product_region(field("parameter_space")),
+        natural = all(vapply(chart_field("natural"), isTRUE, logical(1)))
       )
     )
   )

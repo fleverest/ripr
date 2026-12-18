@@ -343,7 +343,7 @@ test_that("the ratio of two members has its expectation through A alone", {
   at <- rbind(c(0, 0), c(0.5, 0.5), c(-3, 2))
   expect_equal(
     log_ratio_expectation(gauss, at, mu = c(1, 0), nu = c(0, 0.5)),
-    log_expectation_bounds(gauss, X)(at)[, 1L],
+    closed_form_log_expectation(gauss, X)(at),
     tolerance = 1e-10
   )
 })

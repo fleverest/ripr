@@ -81,15 +81,23 @@ test_that("the default edge is the longest", {
   expect_identical(enclosure_edge(enc, list(V = V)), c(2L, 3L))
 })
 
-test_that("bounding_method() errors if the pair is not implemented", {
+test_that("bounding_method() says why a pair cannot be bounded", {
   fam <- gaussian_location_family(d = 2L)
   cell <- simplex_region(vertices = rbind(c(0, 0), c(1, 0), c(0, 1)))
   x <- random_variable(function(z) rep(1, nrow(z)), fam@sample_space)
   why <- bounding_method(fam, cell, x)
   expect_type(why, "character")
+  expect_match(why, "cannot bound gaussian_location_family expectations")
+  expect_match(why, "never negative")
+  # A family that is not an exponential family has no method beyond points.
+  bare <- parametric_family(
+    sample_space = count_space(n_trials = 4L, k = 3L),
+    parameter_space = simplex_region(vertices = diag(nrow = 3))
+  )
+  y <- random_variable(function(z) rep(1, nrow(z)), bare@sample_space)
   expect_match(
-    why,
-    "No bounding method is implemented for gaussian_location_family"
+    bounding_method(bare, simplex_region(vertices = diag(nrow = 3)), y),
+    "No bounding method is implemented"
   )
 })
 

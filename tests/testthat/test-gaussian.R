@@ -148,8 +148,7 @@ test_that("a Gaussian mixing measure prints its mean and covariance", {
 })
 
 
-# The DC enclosure for the Gaussian family: closed-form vertex values,
-# the bound on a simplex, and bound_sup() on Gaussian nulls.
+# The Gaussian family's closed-form expectations.
 
 correlated_family <- function() {
   gaussian_location_family(d = 2L, sigma = matrix(c(1, 0.3, 0.3, 2), 2L))
@@ -165,7 +164,7 @@ quadrature_log_g <- function(x, family, theta, n = 40L) {
 
 # `log E_theta[X]` in closed form, at each row of `theta`.
 exact_log_g <- function(x, family, theta) {
-  log_expectation_bounds(family, x)(as_row_matrix(theta))[, 1L]
+  closed_form_log_expectation(family, x)(as_row_matrix(theta))
 }
 
 
@@ -205,13 +204,13 @@ test_that("Q heavier-tailed than P gives an infinite expectation", {
 })
 
 
-test_that("a P with several atoms has no closed form, and says so", {
+test_that("a P with several atoms has no closed form", {
   fam <- correlated_family()
   P <- fam(finite_dist(rbind(c(0, 0), c(-1, -1)), c(0.5, 0.5)))
-  why <- log_expectation_bounds(fam, likelihood(fam(c(1, 0))) / likelihood(P))
-  expect_type(why, "character")
-  expect_match(why, "several atoms")
-  # Anything that is not a likelihood ratio falls through to the default.
+  expect_null(
+    closed_form_log_expectation(fam, likelihood(fam(c(1, 0))) / likelihood(P))
+  )
+  # Nor has anything that is not a likelihood ratio.
   y <- random_variable(function(z) rep(1, nrow(z)), fam@sample_space)
-  expect_match(log_expectation_bounds(fam, y), "`random_variable`")
+  expect_null(closed_form_log_expectation(fam, y))
 })

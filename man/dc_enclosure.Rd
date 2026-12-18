@@ -2,44 +2,53 @@
 % Please edit documentation in R/dc_enclosure.R
 \name{dc_enclosure}
 \alias{dc_enclosure}
-\alias{log_expectation_bounds}
-\title{Difference-of-convex bounds on null expectations}
+\title{The d.c. enclosure, for likelihood ratios under an exponential family}
 \usage{
-log_expectation_bounds(family, x)
+dc_enclosure(family = NULL, log_value = NULL)
 }
 \arguments{
-\item{family}{A \link{parametric_family}.}
-
-\item{x}{A \link{random_variable}.}
+\item{family, log_value}{Filled in when \code{\link[=bound_sup]{bound_sup()}} prepares the method;
+leave unset.}
 }
 \value{
-A function, or a string.
+A \code{dc_enclosure}, an \link{enclosure} reported as method \code{"dc"}.
 }
 \description{
-\code{log_expectation_bounds(family, x)} yields bounds on a family's
-\eqn{\log E_\theta[X]}{log E_theta[X]} for given parameters and X. It is a
-function of parameters theta, one per row, returning a two-column matrix of
-lower and upper bounds at each row, with equal columns when the value is
-known exactly.
+For a variable \code{X} that is never negative, \verb{log E_theta[X]} is a difference
+of convex functions of natural coordinates \eqn{\theta}{theta}: \verb{log E_theta[X]} plus the log-partition function is convex, being the log of a
+Laplace transform, and so is the log-partition function. Branch and bound
+for such d.c. functions over simplices keeps the first part at the
+vertices and replaces the second by a tangent plane (Horst and Tuy, 1996,
+Section X.2). With the tangent point at any member \eqn{\xi}{xi}, and
+vertices \eqn{v_1, \dots, v_m}{v_1, ..., v_m}, that is
+\deqn{\sup_{\theta \in \mathrm{conv}(v_1, \dots, v_m)} \log E_\theta[X]
+  \le \max_k \left\{ \log E_{v_k}[X] +
+  \mathrm{KL}(P_\xi \,\|\, P_{v_k}) \right\}.}{sup over the simplex of log E_theta[X] <= max_k { log E_(v_k)[X] + KL(P_xi || P_(v_k)) }.}
+The bound holds for every \eqn{\xi}{xi}, so the search for a good one
+affects its tightness and never its validity. The best
+\eqn{\xi}{xi} equalises the terms; it is sought by Frank--Wolfe steps on the
+weights \eqn{\lambda}{lambda} of \eqn{\xi = \sum_k \lambda_k v_k}{xi = sum_k lambda_k v_k}, whose duality gap is the largest
+term less their \eqn{\lambda}{lambda}-weighted mean.
 }
 \details{
-A new family registers this method for each kind of random variable \code{x} that
-it can handle; for our Gaussian family, this is just \link{likelihood_ratio}s.
-When \code{x} is of that class but not of a form the family can bound (a ratio
-of distributions from another family, say), the method returns instead a
-string explaining why. The default says that nothing is implemented:
-"no way to evaluate or bound the expectation of a \if{html}{\out{<class of x>}} at a point is
-implemented for a \if{html}{\out{<class of family>}}."
-
-The Gaussian family implements it in closed form for likelihood ratios with
-a single-Gaussian denominator.
+\code{\link[=bound_sup]{bound_sup()}} uses it for a \link{likelihood_ratio} under an
+\link{exponential_family} in a natural chart (see \code{\link[=family_chart]{family_chart()}}), over the
+bounded cells of the null. The values at vertices come from
+\code{\link[=expectation_at]{expectation_at()}}.
 }
 \examples{
-fam <- gaussian_location_family(d = 2L)
-x <- likelihood(fam(c(1, 0))) / likelihood(fam(c(0, 0)))
-bounds <- log_expectation_bounds(fam, x)
-bounds(rbind(c(0, 0), c(0.5, 0.5)))
+# Two gamma samples: the fitted ratio, bounded over the null it was fitted to.
+fam <- product_family(gamma_family(3), gamma_family(3))
+null <- null_model(
+  fam,
+  h_region(
+    a = rbind(c(1, -1), -diag(nrow = 2), diag(nrow = 2)),
+    b = c(0, -1.2, -1.2, 4, 4)
+  )
+)
+x <- likelihood(fam(c(2, 1))) / likelihood(fam(c(1.4, 1.4)))
+bound_sup(x, null, tol = 1e-4)
 }
-\seealso{
-\code{\link[=bound_sup]{bound_sup()}}
+\references{
+\insertRef{HorstTuy1996}{ripr}
 }

@@ -55,6 +55,12 @@ armijo_c1 <- 1e-4
 vertex_gh_nodes <- 20L
 vertex_gl_nodes <- 60L
 
+# The d.c. bound's anchor search: stop when its duality gap is this share of
+# the bound's slack over the best vertex, or after this many steps. Any anchor
+# gives a valid bound, so these affect speed only.
+dc_anchor_share <- 0.1
+dc_anchor_steps <- 25L
+
 
 #' Replace NaN entries with zero
 #'

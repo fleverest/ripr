@@ -140,7 +140,9 @@ stop_no_engine <- function(family) {
 #' against the family member at \eqn{\theta}{theta}. [bound_sup()] takes its
 #' values at points from here.
 #'
-#' With `engine = NULL` the family's default is used: [exact_engine()] where
+#' A ratio of a finite mixture of members to a single member has a closed
+#' form through the log-partition function, and is returned exactly without
+#' integrating. Otherwise, with `engine = NULL` the family's default is used: [exact_engine()] where
 #' the sample space is finite, [truncated_engine()] for unbounded counts,
 #' [gl_engine()] for gamma families and [gh_engine()] for the Gaussian. Only
 #' the first is exact. The others are numerical integrals with no error bound
@@ -163,14 +165,18 @@ expectation_at <- function(family, x, theta, engine = NULL) {
   if (!S7_inherits(x, random_variable)) {
     stop("`x` must be a `random_variable`.", call. = FALSE)
   }
+  if (is.null(dim(theta))) {
+    theta <- matrix(theta, ncol = space_dim(family@parameter_space))
+  }
+  closed <- closed_form_log_expectation(family, x)
+  if (!is.null(closed)) {
+    return(as.numeric(exp(closed(theta))))
+  }
   if (is.null(engine)) {
     engine <- default_engine(family)
     if (is.null(engine)) {
       stop_no_engine(family)
     }
-  }
-  if (is.null(dim(theta))) {
-    theta <- matrix(theta, ncol = space_dim(family@parameter_space))
   }
   log_scale <- has_log_form(x)
   vapply(

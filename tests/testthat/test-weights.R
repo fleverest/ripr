@@ -1,7 +1,7 @@
 # Properties of the weight solvers and of atom merging.
 #
 # The exact-Hessian SQP must reach the same optimum as SLSQP, but to a KKT
-# residual near rounding (G = 1 on the support, G <= 1 off it) with exact
+# residual near rounding (g = 1 on the support, g <= 1 off it) with exact
 # zeros, and a solve that stops short must fall back to SLSQP. Merging must
 # remove duplicate atoms without changing the mixture.
 

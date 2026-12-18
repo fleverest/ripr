@@ -39,7 +39,7 @@ read them through \code{trace}.}
 
 \item{oracle}{The linear oracle's verdict on the \emph{current} mixture, or
 \code{NULL} when nothing has measured it: \code{list(value, theta, part, elapsed)},
-with \eqn{\sup G = 1 + \mathrm{gap}}{sup G = 1 + gap}, its argmax, part,
+with \eqn{\sup g = 1 + \mathrm{gap}}{sup g = 1 + gap}, its argmax, part,
 and search seconds. A cache: any step that changes the mixture clears it,
 a \code{record_gap = TRUE} sweep sets it, and the next \code{\link[=fw_step]{fw_step()}} consumes it.
 \code{\link[=gap_below]{gap_below()}} reads it.}

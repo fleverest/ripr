@@ -1,6 +1,6 @@
 # Properties of R/steps.R, observed through the verbs.
 #
-# The identity `sum_c w_c G(theta_c) = 1` is the workhorse. It is algebraic, not
+# The identity `sum_c w_c g(theta_c) = 1` is the workhorse. It is algebraic, not
 # a convergence condition, so it holds at every iterate and fails only if the
 # quadrature weights are unnormalised, the atoms and weights are misaligned, or
 # `log_p` was computed against the wrong mixture.
@@ -51,10 +51,10 @@ lone_atom <- function(...) {
   )
 }
 
-# --- G, as the weight verb sees it --------------------------------------------
+# --- g, as the weight verb sees it --------------------------------------------
 
-test_that("a Csiszar--Tusnady step multiplies each weight by its atom's G", {
-  # `w_c <- w_c G(theta_c)` is the exact M-step for the weights, and the
+test_that("a Csiszar--Tusnady step multiplies each weight by its atom's g", {
+  # `w_c <- w_c g(theta_c)` is the exact M-step for the weights, and the
   # identity makes it self-normalising. Checked at weights that are nowhere
   # near optimal, since the identity is algebra and does not care.
   st <- fw_step(plurality(), 3L)
@@ -72,25 +72,25 @@ test_that("a Csiszar--Tusnady step multiplies each weight by its atom's G", {
       atoms = lapply(by_part, \(i) a[i, , drop = FALSE]),
       weights = lapply(by_part, \(i) w[i])
     )
-    G <- exact_g(fresh, atoms(fresh@mixing))
-    expect_equal(sum(w[ord] * G), 1, tolerance = rounding_tol(1))
+    g <- exact_g(fresh, atoms(fresh@mixing))
+    expect_equal(sum(w[ord] * g), 1, tolerance = rounding_tol(1))
     swept <- ct_step(fresh, 1L)
-    expect_equal(weights(swept@mixing), w[ord] * G, tolerance = rounding_tol(1))
+    expect_equal(weights(swept@mixing), w[ord] * g, tolerance = rounding_tol(1))
   }
 })
 
 test_that("a weight row's oracle value is the support gap before the step", {
-  # `max_c G(theta_c)`, measured before the sweep or solve: what it had left to
+  # `max_c g(theta_c)`, measured before the sweep or solve: what it had left to
   # gain over the current support.
   st <- fw_step(plurality(), 3L)
-  G <- exact_g(st, atoms(st@mixing))
+  g <- exact_g(st, atoms(st@mixing))
   for (step in list(ct_step, weight_step)) {
     swept <- step(st)
-    expect_equal(utils::tail(swept@trace$oracle_value, 1L), max(G))
+    expect_equal(utils::tail(swept@trace$oracle_value, 1L), max(g))
   }
   # And the predicate reading the same number agrees on either side of it.
-  expect_true(support_gap_below(max(G) - 1 + 1e-9)(st))
-  expect_false(support_gap_below(max(G) - 1 - 1e-9)(st))
+  expect_true(support_gap_below(max(g) - 1 + 1e-9)(st))
+  expect_false(support_gap_below(max(g) - 1 - 1e-9)(st))
 })
 
 test_that("Csiszar--Tusnady steps are monotone and record the KL they reach", {
@@ -106,12 +106,12 @@ test_that("Csiszar--Tusnady steps are monotone and record the KL they reach", {
 })
 
 test_that("a weight step solves the weights on the current support", {
-  # Optimal for the atoms held fixed: G = 1 on the support, G <= 1 on any atom
+  # Optimal for the atoms held fixed: g = 1 on the support, g <= 1 on any atom
   # it zeroed, so the support gap is closed in one step.
   st <- fw_step(plurality(), 5L)
   solved <- weight_step(st)
-  G <- exact_g(solved, atoms(st@mixing))
-  expect_lt(max(G), 1 + 1e-10)
+  g <- exact_g(solved, atoms(st@mixing))
+  expect_lt(max(g), 1 + 1e-10)
   expect_equal(
     exact_g(solved, atoms(solved@mixing)),
     rep(1, n_atoms(solved@mixing)),
@@ -302,8 +302,8 @@ test_that("the finishing weight solve respects both its budget and tolerance", {
 
 # --- Oracles ------------------------------------------------------------------
 
-test_that("the linear oracle's value is G at the point it reports", {
-  # And at least G at every atom, since the atoms seed the search and the
+test_that("the linear oracle's value is g at the point it reports", {
+  # And at least g at every atom, since the atoms seed the search and the
   # identity makes their maximum at least 1.
   st <- fw_step(plurality(), 2L, record_gap = TRUE)
   expect_equal(st@oracle$value, exact_g(st, st@oracle$theta))
@@ -318,7 +318,7 @@ test_that("the linear oracle's value is G at the point it reports", {
   ))
 })
 
-test_that("the linear oracle finds the maximum of G over a small null", {
+test_that("the linear oracle finds the maximum of g over a small null", {
   # A wrong gradient or batch evaluator does not break the search outright; it
   # leaves it short of the maximum. On a two-part K = 3 null a grid is dense
   # enough to know the maximum, so the search must reach it.
@@ -376,7 +376,7 @@ test_that("an EM sweep keeps every atom in its own part", {
 
 test_that("an EM sweep's weights are the weight step's", {
   # The M-step for the weights, `E_Q[r_c]`, is the multiplicative update
-  # `w_c G(theta_c)` reached from the other direction, and the atom M-step
+  # `w_c g(theta_c)` reached from the other direction, and the atom M-step
   # that follows leaves the weights alone.
   st <- fw_step(plurality(), 2L)
   expect_equal(
@@ -585,8 +585,8 @@ test_that("the oracles' gradients and batch forms agree with their values", {
 
   # Under `size = "fixed"` the Li-Barron step size does not depend on theta,
   # so the objective is smooth. Under a line search it is flat wherever
-  # G <= 1, since the search then declines to move at all: not a defect, but
-  # why the search depends on some seed landing where G > 1.
+  # g <= 1, since the search then declines to move at all: not a defect, but
+  # why the search depends on some seed landing where g > 1.
   lb <- nonlinear_oracle(st, log_p, ld, size = "fixed", gamma_fixed = 0.4)
   fd <- (lb$value(theta + d) - lb$value(theta - d)) / 2
   expect_equal(sum(lb$grad(theta) * d), fd, tolerance = 1e-6)
@@ -630,7 +630,7 @@ test_that("the oracle keeps every restart's local maximum", {
   expect_identical(nrow(maxima$theta), length(maxima$value))
   expect_identical(length(maxima$part), length(maxima$value))
   expect_equal(max(maxima$value), st@oracle$value, tolerance = 1e-12)
-  # Each value is G at that point.
+  # Each value is g at that point.
   expect_equal(maxima$value, exact_g(st, maxima$theta), tolerance = 1e-10)
 })
 

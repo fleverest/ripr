@@ -50,7 +50,7 @@ below \code{tol}, reading the oracle cached in \code{state@oracle}. Inside
 on the previous verb.
 
 \item \code{support_gap_below()}: Checks whether the Frank--Wolfe gap on the current
-support, \verb{max_c G(theta_c) - 1}, is below \code{tol}: whether the \emph{weights} are
+support, \verb{max_c E_theta_c[Q / P] - 1}, is below \code{tol}: whether the \emph{weights} are
 optimal for the current atoms, not whether the fit is optimal.
 
 }}

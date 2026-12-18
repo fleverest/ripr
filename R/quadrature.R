@@ -215,7 +215,7 @@ mc_engine <- function(n) {
 #' Resolve an engine spec against an alternative and a family
 #'
 #' Errors unless the weights sum to one (within `tol`): that identity gives
-#' `sum_j w_j G(theta_j) = 1` for any mixture, which keeps the duality gap
+#' `sum_j w_j E_theta_j[Q / P] = 1` for any mixture, which keeps the duality gap
 #' non-negative. Every spec must satisfy it.
 #' @keywords internal
 #' @noRd

@@ -3,7 +3,7 @@
 # An engine is a rule for E_Q[.]: nodes, log weights, and log q at those nodes.
 # Every quantity the optimiser touches is such an expectation, so these
 # invariants are the contract the whole algorithm rests on. In particular
-# `sum_i w_i = 1` is what makes `sum_j w_j G(theta_j) = 1` hold downstream.
+# `sum_i w_i = 1` is what makes `sum_j w_j g(theta_j) = 1` hold downstream.
 #
 # A caller meets an engine as a spec handed to `ripr_init()`, which resolves it
 # against the alternative and carries the resolved rule on the state it
@@ -366,7 +366,7 @@ test_that("engines and specs print summaries, not dumps", {
 # --- Internal kernels ---------------------------------------------------------
 
 test_that("log_expect_q beats exponentiating before integrating", {
-  # The log-space expectation behind the oracle's `G(theta)`. Its stability is
+  # The log-space expectation behind the oracle's `g(theta)`. Its stability is
   # only visible publicly at audit scale, where likelihood ratios overflow a
   # double -- far too slow to fit in a unit test -- so it is pinned directly.
   # The naive route from logs -- exponentiate, integrate, take the log -- is

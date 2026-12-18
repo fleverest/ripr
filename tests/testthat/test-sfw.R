@@ -193,7 +193,7 @@ test_that("merge_coincident merges at the weight-averaged position, within toler
 
 test_that("insert_candidates merges a maximum found from two parts into one", {
   # (0, 0.5, 0.5) lies on the face both parts share, so each part's search
-  # can end there; it must be inserted once, in the part with the higher G.
+  # can end there; it must be inserted once, in the part with the higher g.
   # The search output is synthetic, as in the near_tol test above.
   st <- ripr_init(
     sfw_fixture()@alternative,

@@ -207,7 +207,7 @@ gap_below <- function(tol = 1e-8) {
 }
 
 #' @describeIn predicates Checks whether the Frank--Wolfe gap on the current
-#'   support, `max_c G(theta_c) - 1`, is below `tol`: whether the *weights* are
+#'   support, `max_c E_theta_c[Q / P] - 1`, is below `tol`: whether the *weights* are
 #'   optimal for the current atoms, not whether the fit is optimal.
 #' @export
 support_gap_below <- function(tol = 1e-8) {
@@ -399,7 +399,7 @@ step_towards <- function(state, found, oracle_value, log_p, ld, ...) {
 
 #' Frank--Wolfe step
 #'
-#' Maximises \eqn{G(\theta)}{G(theta)} over the null, then moves the iterate
+#' Maximises \eqn{g(\theta)}{g(theta)} over the null, then moves the iterate
 #' towards the maximiser; see [oracles]. The search is skipped if
 #' `state@oracle` already holds it (e.g. after `record_gap = TRUE`), so each
 #' step costs one search.
@@ -420,7 +420,7 @@ step_towards <- function(state, found, oracle_value, log_p, ld, ...) {
 #'   does). The solve replaces the step `variant` and `size` would choose, so
 #'   setting either alongside it is an error.
 #' @param insert `"single"` adds the oracle's atom. `"multi"` also adds every
-#'   other distinct local maximiser of \eqn{G}{G} with \eqn{G > 1}{G > 1} that
+#'   other distinct local maximiser of \eqn{g}{g} with \eqn{g > 1}{g > 1} that
 #'   the oracle's multi-start found. This is the multi-point insertion of PDAP
 #'   \insertCite{PieperWalter2021}{ripr}. Needs `correct_weights = TRUE`,
 #'   since only the weight solve can give the extra atoms mass.
@@ -649,7 +649,7 @@ em_step <- function(state, times = 1L, record_gap = FALSE, until = NULL) {
 
 #' Csiszar--Tusnady step
 #'
-#' \eqn{w_c \leftarrow w_c G(\theta_c)}{w_c <- w_c G(theta_c)} with the atoms
+#' \eqn{w_c \leftarrow w_c E_{\theta_c}[Q / P]}{w_c <- w_c E_theta_c[Q / P]} with the atoms
 #' held fixed: the alternating-minimisation update of \insertCite{CsiszarTusnady1984}{ripr}
 #' for the weights, which is also their exact EM (MM) step. Monotone in KL, but
 #' converges only slowly to the optimal weights; [weight_step()] solves for them

@@ -23,7 +23,8 @@ em_responsibilities <- function(state, ld) {
 
 #' The M-step for the weights, \eqn{w_c \leftarrow E_Q[r_c]}{w_c <- E_Q[r_c]}
 #'
-#' Equals `weight_sweep()`, since \eqn{E_Q[r_c] = w_c G(\theta_c)}{E_Q[r_c] = w_c G(theta_c)}.
+#' Equals `weight_sweep()`, since
+#' \eqn{E_Q[r_c] = w_c E_{\theta_c}[Q / P]}{E_Q[r_c] = w_c E_theta_c[Q / P]}.
 #' `wt` is the `(M, C)` responsibilities scaled by the quadrature weights.
 #' @keywords internal
 #' @noRd

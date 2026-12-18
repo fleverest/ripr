@@ -34,7 +34,7 @@ does). The solve replaces the step \code{variant} and \code{size} would choose, 
 setting either alongside it is an error.}
 
 \item{insert}{\code{"single"} adds the oracle's atom. \code{"multi"} also adds every
-other distinct local maximiser of \eqn{G}{G} with \eqn{G > 1}{G > 1} that
+other distinct local maximiser of \eqn{g}{g} with \eqn{g > 1}{g > 1} that
 the oracle's multi-start found. This is the multi-point insertion of PDAP
 \insertCite{PieperWalter2021}{ripr}. Needs \code{correct_weights = TRUE},
 since only the weight solve can give the extra atoms mass.}
@@ -51,7 +51,7 @@ each step; see \link{predicates}.}
 The updated \link{ripr_state}.
 }
 \description{
-Maximises \eqn{G(\theta)}{G(theta)} over the null, then moves the iterate
+Maximises \eqn{g(\theta)}{g(theta)} over the null, then moves the iterate
 towards the maximiser; see \link{oracles}. The search is skipped if
 \code{state@oracle} already holds it (e.g. after \code{record_gap = TRUE}), so each
 step costs one search.

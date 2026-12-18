@@ -8,7 +8,7 @@
 #
 # The reference throughout is direct evaluation of the Bernstein form,
 #
-#   G(lambda) = sum_alpha c_alpha * choose(n; alpha) * prod_j lambda_j^alpha_j,
+#   g(lambda) = sum_alpha c_alpha * choose(n; alpha) * prod_j lambda_j^alpha_j,
 #
 # written out below rather than reused from the package, so that the tests
 # check `dc_*()` against the definition instead of against themselves.

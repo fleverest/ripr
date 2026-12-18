@@ -26,7 +26,7 @@ exact_kl <- function(state, W = state@mixing) {
   sum(ifelse(q > 0, q * (e$log_q - e$log_p), 0))
 }
 
-# G(theta) = E_Q[p_theta / P_W] at each row of `theta`: the linear oracle, and
+# g(theta) = E_Q[p_theta / P_W] at each row of `theta`: the linear oracle, and
 # the gradient of KL in the weights up to sign.
 exact_g <- function(state, theta, W = state@mixing) {
   e <- exact_densities(state, W)

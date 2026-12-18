@@ -16,8 +16,8 @@
 #' `keep_maxima = TRUE` every cell's refined local maxima (`maxima`: `theta`,
 #' `value`, `part`)
 #'
-#' `seeds` defaults to the current atoms: `sum_c w_c G(theta_c) = 1` forces
-#' `max_c G(theta_c) >= 1`, so including them keeps the maximum at least one.
+#' `seeds` defaults to the current atoms: `sum_c w_c g(theta_c) = 1` forces
+#' `max_c g(theta_c) >= 1`, so including them keeps the maximum at least one.
 #' @keywords internal
 #' @noRd
 search_null <- function(
@@ -80,12 +80,12 @@ commit_step <- function(state, theta, part, planned) {
 
 # --- Multi-point insertion ----------------------------------------------------
 
-#' The oracle's atom, then every other distinct local maximiser of `G` above one
+#' The oracle's atom, then every other distinct local maximiser of `g` above one
 #'
 #' The multi-point insertion of the primal-dual active point (PDAP) method
 #' \insertCite{PieperWalter2021}{ripr}. The inserted points come from the
 #' refined multi-start search, `n_restarts` starts per cell, and
-#' `found$maxima` keeps their end points. Those with `G > 1` are candidates,
+#' `found$maxima` keeps their end points. Those with `g > 1` are candidates,
 #' best first. Candidates within `tol` (`near_tol` in [ripr_control()]; in
 #' every coordinate) of each other are the same local maximum reached twice,
 #' and merge into the better one, in any part: a maximum on a face two parts
@@ -140,7 +140,7 @@ insert_candidates <- function(
 #' Insert every candidate at weight zero, then solve the weights
 #'
 #' `correct_state()` over the current atoms and every candidate gives the
-#' candidates their mass: each has `G > 1`, so the solve's first QP frees it.
+#' candidates their mass: each has `g > 1`, so the solve's first QP frees it.
 #' No Frank--Wolfe step seeds the solve, since its result would be replaced.
 #' Atoms left at zero are dropped. Returns `list(state, log_p, row)`, as
 #' `step_towards()` does; the row's `part` is the oracle's atom's, if it kept

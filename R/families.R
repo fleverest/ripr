@@ -17,8 +17,9 @@ NULL
 #' | `gamma_family()` | \eqn{-\theta}{-theta} | [gl_engine()], [mc_engine()] |
 #' | `product_family()` | the factors', stacked | the factors' |
 #'
-#' Every family can be fitted. Bounding is implemented for the multinomial in
-#' its `probabilities` chart and for the Gaussian.
+#' Every family can be fitted. [bound_sup()] covers the multinomial in its
+#' `probabilities` chart, and point nulls of any family with a finite sample
+#' space.
 #'
 #' @param n_trials The number of trials per observation.
 #' @param k The number of categories.

@@ -67,8 +67,9 @@ constants and returns a family whose free parameter is the one under test.
 }
 
 
-Every family can be fitted. Bounding is implemented for the multinomial in
-its \code{probabilities} chart and for the Gaussian.
+Every family can be fitted. \code{\link[=bound_sup]{bound_sup()}} covers the multinomial in its
+\code{probabilities} chart, and point nulls of any family with a finite sample
+space.
 }
 \section{Functions}{
 \itemize{

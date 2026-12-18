@@ -70,7 +70,7 @@ dc_anchor_steps <- 25L
 # steps, are floored at `blend_weight_floor` and polished for
 # `blend_polish_steps` steps an atom.
 tol_ray_rise <- 1e-12
-blend_first_cut <- 2
+blend_first_cut <- 1
 blend_max_rays <- 6L
 blend_max_cuts <- 30L
 blend_vertex_starts <- 4L

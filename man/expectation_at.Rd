@@ -24,9 +24,10 @@ against the family member at \eqn{\theta}{theta}. \code{\link[=bound_sup]{bound_
 values at points from here.
 }
 \details{
-A ratio of a finite mixture of members to a single member has a closed
-form through the log-partition function, and is returned exactly without
-integrating. Otherwise, with \code{engine = NULL} the family's default is used: \code{\link[=exact_engine]{exact_engine()}} where
+A ratio of a finite mixture of members to a single member is a formula in
+the log-partition function, which each family supplies in closed form, so
+it is computed without numerical integration. Otherwise, with
+\code{engine = NULL} the family's default is used: \code{\link[=exact_engine]{exact_engine()}} where
 the sample space is finite, \code{\link[=truncated_engine]{truncated_engine()}} for unbounded counts,
 \code{\link[=gl_engine]{gl_engine()}} for gamma families and \code{\link[=gh_engine]{gh_engine()}} for the Gaussian. Only
 the first is exact. The others are numerical integrals with no error bound

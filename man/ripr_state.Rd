@@ -35,7 +35,13 @@ the null region holding each atom.}
 \item{trace_rows}{List of trace rows, one per step, each a named list;
 read them through \code{trace}.}
 
-\item{snapshots}{List of recorded mixtures, each \code{list(step, phase, mixing, part)}: the trace row and verb it was taken at, and the mixture then.}
+\item{snapshots}{List of recorded mixtures, each \code{list(step, phase, mixing, part)}: the trace row and verb it was taken at, and the mixture then. An
+\code{\link[=sfw_step]{sfw_step()}} snapshot also has \code{slides}, one per descent in the step, in
+order: \code{from} and \code{to} are the atoms before and after, row for row,
+with \code{weights_from}, \code{weights_to} and each atom's \code{part}; \code{new} is the
+row of \code{from} holding the atom the oracle just added, if any. \code{to} is
+before atoms that slid together are merged, so it can have more rows
+than the snapshot's \code{mixing}.}
 
 \item{oracle}{The linear oracle's verdict on the \emph{current} mixture, or
 \code{NULL} when nothing has measured it: \code{list(value, theta, part, elapsed)},

@@ -125,9 +125,11 @@ slide_sweep <- function(state, ld, dg) {
 #' Same-part pairs within `tol` (`near_tol` in [ripr_control()]) are then merged
 #' too, the weights re-solved, and the result kept only if KL rises by no more
 #' than `1e-12` relative. Atoms that are genuinely distinct worsen KL, and stay
-#' apart. Returns `list(state, kkt, converged, capped)`: the slid state, its
-#' weights' KKT residual and whether their solve converged (`correct_state()`),
-#' and whether the descent hit `slide_max_eval`.
+#' apart. Returns `list(state, kkt, converged, capped, moved)`: the slid state,
+#' its weights' KKT residual and whether their solve converged
+#' (`correct_state()`), whether the descent hit `slide_max_eval`, and the
+#' descent itself as `moved`: the mixture before and after, row for row,
+#' before any merging.
 #' @keywords internal
 #' @noRd
 slide_state <- function(
@@ -153,7 +155,14 @@ slide_state <- function(
     state = st,
     kkt = corrected$kkt,
     converged = corrected$converged,
-    capped = slid$capped
+    capped = slid$capped,
+    moved = list(
+      from = state@mixing@atoms,
+      to = slid$atoms,
+      weights_from = state@mixing@weights,
+      weights_to = slid$weights,
+      part = state@part
+    )
   )
   if (nrow(m$atoms) == n_atoms(st@mixing)) {
     return(out)

@@ -224,7 +224,8 @@ support_gap_below <- function(tol = 1e-8) {
 #' Run a verb's loop, recording and snapshotting as it goes
 #'
 #' `advance(state, ld)` returns `list(state, log_p, row)` for one uncommitted
-#' step; the candidate is adopted unless `until(state, candidate)`.
+#' step, and optionally `detail`, a named list kept on the step's snapshot;
+#' the candidate is adopted unless `until(state, candidate)`.
 #'
 #' For `uses_oracle` verbs the linear oracle is searched before the step if not
 #' cached, so `advance` only reads `state@oracle`; this also fills the last
@@ -266,7 +267,7 @@ run_steps <- function(
       state <- search_gap(state, stepped$log_p, ld)
     }
     if (wants_snapshot(state, i == times)) {
-      state <- snapshot_state(state, phase)
+      state <- snapshot_state(state, phase, stepped$detail)
     }
   }
   added <- state@trace[-seq_len(rows_before), , drop = FALSE]
@@ -846,8 +847,10 @@ sfw_step <- function(
       log_p <- log_p_at_nodes(state, ld)
       pre_kkt <- NA_real_
       pre_converged <- NA
+      slides <- list()
       if (!identical(last_row(state)$phase, "sfw")) {
         pre <- slide(state, ld)
+        slides <- list(c(pre$moved, list(new = integer())))
         state <- pre$state
         pre_kkt <- pre$kkt
         pre_converged <- pre$converged
@@ -864,6 +867,11 @@ sfw_step <- function(
         correct_weights = TRUE
       )
       slid <- slide(inserted$state, ld)
+      # The rows of the slide's start that are the oracle's atom.
+      new <- which(
+        rowSums(abs(sweep(slid$moved$from, 2L, found$theta))) == 0
+      )
+      slides <- c(slides, list(c(slid$moved, list(new = new))))
       log_p <- log_p_at_nodes(slid$state, ld)
       row <- inserted$row
       row$kl <- kl_at(slid$state@engine, log_p)
@@ -875,7 +883,12 @@ sfw_step <- function(
         slid$converged,
         na.rm = TRUE
       )
-      list(state = slid$state, log_p = log_p, row = row)
+      list(
+        state = slid$state,
+        log_p = log_p,
+        row = row,
+        detail = list(slides = slides)
+      )
     }
   )
   if (capped > 0L) {

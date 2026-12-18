@@ -72,7 +72,8 @@
 #'   weights once per step call (e.g. [fw_step()]), so `fw_step(times = 10)`
 #'   yields one snapshot; `"all"` records once per iteration, yielding ten.
 #'   The trace is always recorded; snapshots copy the whole mixture, so their
-#'   memory cost grows with support size.
+#'   memory cost grows with support size. An [sfw_step()] snapshot also
+#'   records how each atom slid; see `snapshots` in [ripr_state].
 #' @return A list of control settings for [ripr_init()].
 #' @references
 #'   \insertAllCited{}

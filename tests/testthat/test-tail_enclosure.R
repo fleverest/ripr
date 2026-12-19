@@ -226,6 +226,61 @@ test_that("the pieces of an unbounded cell cover it", {
   )
 })
 
+test_that("a line is cut into two tails that do not overlap", {
+  fam <- product_family(
+    binomial_family(10L, chart = "log_odds"),
+    binomial_family(15L, chart = "log_odds")
+  )
+  null <- null_model(fam, h_region(a = rbind(c(1, -1)), b = 0, eq = TRUE))
+  cell <- null@cells[[1L]]
+  geometry <- cell_geometry(fam, cell)
+  expect_equal(geometry$opposite, c(2L, 1L))
+  expect_equal(geometry$U[1L, ], -geometry$U[2L, ])
+  # The denominator is the projection, so the supremum is one.
+  x <- likelihood(fam(qlogis(c(0.3, 0.6)))) /
+    likelihood(fam(qlogis(c(0.48, 0.48))))
+  nodes <- bound_sup_trace(x, null, max_splits = 200L)
+  b <- attr(nodes, "bound")
+  expect_identical(b@status, "converged")
+  expect_equal(b@sup_ub, 1, tolerance = 1e-5)
+  # Each root tail has one ray, and the two point opposite ways.
+  roots <- nodes[nodes$depth == 0L & lengths(nodes$rays) > 0L, ]
+  expect_equal(nrow(roots), 2L)
+  expect_true(all(vapply(roots$rays, nrow, integer(1L)) == 1L))
+  expect_equal(roots$rays[[1L]], -roots$rays[[2L]])
+  starts <- do.call(rbind, roots$vertices)
+  along <- as.numeric(starts %*% geometry$U[1L, ])
+  expect_lt(prod(along), 0)
+  # A range with no width has one end; a split skips it.
+  expect_equal(
+    slab_vertices(rbind(c(0, 0)), geometry$U, lo = c(3, 0), hi = c(Inf, 0)),
+    3 * geometry$U[1L, , drop = FALSE],
+    ignore_attr = TRUE
+  )
+  grid <- cbind(seq(-6, 6, length.out = 25L), seq(-6, 6, length.out = 25L))
+  expect_true(all(expectation_at(fam, x, grid) <= b@sup_ub + 1e-9))
+})
+
+test_that("a Gaussian strip: a line beside a bounded direction", {
+  fam <- gaussian_location_family(d = 2L)
+  strip <- null_model(
+    fam,
+    h_region(a = rbind(c(0, 1), c(0, -1)), b = c(1, 0))
+  )
+  mix <- fam(finite_dist(
+    atoms = rbind(c(-1, 0), c(1, 0), c(0, 1)),
+    weights = c(0.3, 0.3, 0.4)
+  ))
+  x <- likelihood(fam(c(0, -0.8))) / likelihood(mix)
+  engine <- gh_engine(40L)
+  b <- bound_sup(x, strip, tol = 1e-2, max_splits = 400L, engine = engine)
+  expect_true(b@status %in% c("converged", "budget"))
+  expect_true(is.finite(b@sup_ub))
+  grid <- as.matrix(expand.grid(c(-9, -3, -1, 0, 1, 3, 9), c(0, 0.5, 1)))
+  seen <- expectation_at(fam, x, grid, engine = engine)
+  expect_true(all(seen <= b@sup_ub + 1e-6))
+})
+
 test_that("a gamma rate bounded below: the tail is discarded", {
   fam <- gamma_family(shape = 3)
   null <- null_model(fam, h_region(a = matrix(-1), b = -0.8))

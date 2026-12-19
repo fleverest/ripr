@@ -245,7 +245,8 @@ blend_upper <- function(family, terms, V, rays) {
 #' @keywords internal
 #' @noRd
 slab_vertices <- function(base, U, lo, hi) {
-  ends <- Map(function(a, b) if (is.finite(b)) c(a, b) else a, lo, hi)
+  # A range with no width, like a ray's, has one end.
+  ends <- Map(function(a, b) if (is.finite(b) && b > a) c(a, b) else a, lo, hi)
   steps <- as.matrix(do.call(expand.grid, ends)) %*% U
   pts <- do.call(
     rbind,
@@ -378,6 +379,10 @@ gaussian_divergence <- function(family, terms, U_eta) {
 #' in turn: an infinite range is cut at twice its lower end, a finite one
 #' bisected.
 #'
+#' A line in the cell counts as two opposite rays. No piece runs far out both
+#' ways along it, which would be the whole line again: a piece far out one way
+#' stays put the other way.
+#'
 #' For [gaussian_location_family()] the test for an infinite supremum is
 #' exact, and the part's status `"diverges"` names a direction. For the other
 #' families an infinite tail bound is not a proof, and the part ends
@@ -436,10 +441,19 @@ cell_geometry <- function(family, cell) {
   U <- U / sqrt(rowSums(U^2))
   base <- g$v
   origin <- base[rep(1L, nrow(U)), , drop = FALSE]
+  n_rays <- nrow(g$r)
+  n_lines <- nrow(g$l)
   list(
     base = base,
     U = U,
-    # Natural charts are affine, so a ray maps to a ray.
+    # For each of a line's two rays, the other; `NA` for a ray proper.
+    opposite = c(
+      rep(NA_integer_, n_rays),
+      n_rays + n_lines + seq_len(n_lines),
+      n_rays + seq_len(n_lines)
+    ),
+    # The step in natural parameters along each ray. `tilt_sup()` reads it
+    # only through coordinates in which the chart is affine.
     U_eta = to_natural(family, origin + U) - to_natural(family, origin)
   )
 }
@@ -469,14 +483,25 @@ method(enclosure_roots, blend_enclosure) <- function(enclosure, cell) {
   reach <- sqrt(max(rowSums(sweep(atoms, 2L, colMeans(geometry$base))^2)))
   first <- max(1, blend_first_cut * reach)
   sides <- as.matrix(expand.grid(rep(list(c(FALSE, TRUE)), p)))
+  # Far out both ways along a line is the whole line again: no such piece. A
+  # piece far out one way stays put the other way, so a line's two tails do
+  # not overlap.
+  other <- geometry$opposite
+  paired <- which(!is.na(other))
+  both <- vapply(
+    seq_len(nrow(sides)),
+    function(s) any(sides[s, paired] & sides[s, other[paired]]),
+    logical(1L)
+  )
   unlist(
-    lapply(seq_len(nrow(sides)), function(s) {
+    lapply(which(!both), function(s) {
       far <- sides[s, ]
+      pinned <- !is.na(other) & far[ifelse(is.na(other), 1L, other)]
       slab_boxes(
         enclosure,
         geometry,
         lo = ifelse(far, first, 0),
-        hi = ifelse(far, Inf, first),
+        hi = ifelse(far, Inf, ifelse(pinned, 0, first)),
         cuts = 1L
       )
     }),
@@ -517,7 +542,9 @@ method(enclosure_split, blend_enclosure) <- function(enclosure, box, edge) {
     return(enclosure_split(S7::super(enclosure, to = dc_enclosure), box, edge))
   }
   s <- box$slab
-  k <- s$turn %% length(s$lo) + 1L
+  # The next coordinate in turn with a range to cut.
+  wide <- which(s$hi > s$lo)
+  k <- wide[[s$turn %% length(wide) + 1L]]
   ray <- !is.finite(s$hi[[k]])
   cut <- if (ray) 2 * s$lo[[k]] else (s$lo[[k]] + s$hi[[k]]) / 2
   halves <- list(

@@ -50,6 +50,10 @@ valid bound. An unbounded piece is split in one ray coordinate at a time,
 in turn: an infinite range is cut at twice its lower end, a finite one
 bisected.
 
+A line in the cell counts as two opposite rays. No piece runs far out both
+ways along it, which would be the whole line again: a piece far out one way
+stays put the other way.
+
 For \code{\link[=gaussian_location_family]{gaussian_location_family()}} the test for an infinite supremum is
 exact, and the part's status \code{"diverges"} names a direction. For the other
 families an infinite tail bound is not a proof, and the part ends

@@ -2,6 +2,7 @@
 
 export(atoms)
 export(binomial_family)
+export(blend_enclosure)
 export(bound_sup)
 export(bound_sup_trace)
 export(bounding_method)

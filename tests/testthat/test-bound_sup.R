@@ -399,7 +399,7 @@ test_that("bound_sup() refuses a family and geometry it has no method for", {
     function(x) rep(1, nrow(as.matrix(x))),
     sample_space = family@sample_space
   )
-  expect_error(bound_sup(x, null), "the region is unbounded")
+  expect_error(bound_sup(x, null), "cannot be checked")
   expect_error(bound_sup(x, null), "gaussian_location_family")
   expect_error(bound_sup(x, null), "halfspace_region")
 })
@@ -584,7 +584,7 @@ test_that("the refusal is not repeated once per part", {
   )
   msg <- tryCatch(bound_sup(x, null), error = conditionMessage)
   expect_identical(
-    lengths(regmatches(msg, gregexpr("the region is unbounded", msg))),
+    lengths(regmatches(msg, gregexpr("cannot be checked", msg))),
     1L
   )
 })
@@ -721,7 +721,7 @@ test_that("the wildcard does not make every refusal its business", {
     bound_sup(y, null_model(gaussian, halfspace_region(normal = c(1, -1)))),
     error = conditionMessage
   )
-  expect_match(msg, "the region is unbounded")
+  expect_match(msg, "cannot be checked")
   expect_false(grepl("standard simplex", msg))
   expect_false(grepl("Exact evaluation", msg))
 })

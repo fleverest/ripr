@@ -48,15 +48,18 @@ available. For non-negative \code{X}, \code{X / bound} is then an e-variable for
 (or \code{X} itself if the bound is at most 1); \code{\link[=e_variable]{e_variable()}} makes that choice.
 }
 \details{
-Two methods are implemented. A \code{\link[=point_region]{point_region()}} is bounded by exact
-evaluation, for any family with an enumerable sample space. Otherwise,
-multinomial families over simplices use branch and bound
+A \code{\link[=point_region]{point_region()}} is bounded by evaluation at the point. Multinomial
+families over simplices use branch and bound
 \insertCite{Leroy2012}{ripr} on the simplicial Bernstein range enclosure
 \insertCite{Garloff1986}{ripr}, subdividing by de Casteljau's algorithm
 \insertCite{PrautzschBoehmPaluszny2002}{ripr}. Bounded polytopes are
 triangulated first, and \code{\link[=null_model]{null_model()}} clips every part to the simplex, so
 any multinomial null is bounded, even one declared with a
-\code{\link[=halfspace_region]{halfspace_region()}}. Anything else is refused with a message saying why.
+\code{\link[=halfspace_region]{halfspace_region()}}. Likelihood ratios under the other exponential
+families, in a natural chart, use branch and bound on the d.c. bound
+(\code{\link[=dc_enclosure]{dc_enclosure()}}) over polytopes, with the blend bound on the tails of an
+unbounded region (\code{\link[=blend_enclosure]{blend_enclosure()}}). Anything else is refused with a
+message saying why.
 \subsection{Speeding things up: seeding the incumbent}{
 
 Branch and bound algorithms prune nodes once their bounds cannot beat the

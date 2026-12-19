@@ -201,7 +201,8 @@ node_stub <- function(box, retired, fate) {
     retired = retired,
     fate = fate,
     ub = box$ub,
-    V = box$V
+    V = box$V,
+    rays = box$rays
   )
 }
 

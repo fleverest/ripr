@@ -116,7 +116,7 @@ tilt_sup_line <- function(one, v, rays, delta, up) {
 }
 
 
-# --- The blend bound -----------------------------------------------------------
+# --- The tail bound ------------------------------------------------------------
 
 #' A ratio of finite mixtures of members, in natural parameters
 #'
@@ -124,7 +124,7 @@ tilt_sup_line <- function(one, v, rays, delta, up) {
 #' family's members.
 #' @keywords internal
 #' @noRd
-blend_terms <- function(family, x) {
+tail_terms <- function(family, x) {
   if (!S7_inherits(x, likelihood_ratio) || is.null(x@denominator)) {
     return(NULL)
   }
@@ -148,14 +148,14 @@ blend_terms <- function(family, x) {
 }
 
 
-#' The blend bound on `log E_eta[p_mu_i / P_W]` over a polyhedron
+#' The tail bound on `log E_eta[p_mu_i / P_W]` over a polyhedron
 #'
 #' `P_W` is at least the geometric mean of its atoms with weights `r`, which
 #' is a multiple of the member at their `r`-weighted mean, so the ratio is at
 #' most a multiple of a ratio of members: a tilt. Valid for every `r`.
 #' @keywords internal
 #' @noRd
-blend_log_bound <- function(family, terms, i, r, V, rays) {
+tail_log_bound <- function(family, terms, i, r, V, rays) {
   on <- r > 0
   delta <- terms$mu[i, ] - colSums(r[on] * terms$nu[on, , drop = FALSE])
   tilt_sup(family, V, rays, delta) -
@@ -170,22 +170,22 @@ softmax <- function(z) {
 }
 
 
-#' Blend weights worth trying for component `i` over a polyhedron
+#' Weights worth trying for component `i` over a polyhedron
 #'
 #' Each atom alone, the mixture's own weights, and for a few vertices the
 #' weights the atoms have at the tilted mean there, where the bound at that
 #' vertex is tightest.
 #' @keywords internal
 #' @noRd
-blend_candidates <- function(family, terms, i, V) {
+tail_candidates <- function(family, terms, i, V) {
   n <- length(terms$w)
   out <- c(
     lapply(seq_len(n), function(j) replace(numeric(n), j, 1)),
     list(terms$w / sum(terms$w))
   )
-  for (k in seq_len(min(nrow(V), blend_vertex_starts))) {
+  for (k in seq_len(min(nrow(V), tail_vertex_starts))) {
     r <- terms$w / sum(terms$w)
-    for (step in seq_len(blend_fixed_point_steps)) {
+    for (step in seq_len(tail_fixed_point_steps)) {
       at <- V[k, ] + terms$mu[i, ] - colSums(r * terms$nu)
       m <- as.numeric(family@mean(as_row_matrix(at)))
       z <- log(terms$w) + as.numeric(terms$nu %*% m) - terms$a_nu
@@ -200,19 +200,19 @@ blend_candidates <- function(family, terms, i, V) {
 }
 
 
-#' The blend bound on `E_eta[X]` over a polyhedron, each component with the
+#' The tail bound on `E_eta[X]` over a polyhedron, each component with the
 #' best weights found
 #'
 #' The search for weights affects tightness only: the bound holds for any.
 #' @keywords internal
 #' @noRd
-blend_upper <- function(family, terms, V, rays) {
+tail_upper <- function(family, terms, V, rays) {
   n <- length(terms$w)
   per <- vapply(
     seq_along(terms$pi),
     function(i) {
-      value <- function(r) blend_log_bound(family, terms, i, r, V, rays)
-      tried <- blend_candidates(family, terms, i, V)
+      value <- function(r) tail_log_bound(family, terms, i, r, V, rays)
+      tried <- tail_candidates(family, terms, i, V)
       values <- vapply(tried, value, numeric(1L))
       values[is.na(values)] <- Inf
       best <- min(values)
@@ -220,7 +220,7 @@ blend_upper <- function(family, terms, V, rays) {
         return(best)
       }
       # Convex in the weights; polished from the best start.
-      start <- log(pmax(tried[[which.min(values)]], blend_weight_floor))
+      start <- log(pmax(tried[[which.min(values)]], tail_weight_floor))
       polished <- stats::optim(
         start,
         function(z) {
@@ -228,7 +228,7 @@ blend_upper <- function(family, terms, V, rays) {
           if (is.finite(v)) v else .Machine$double.xmax
         },
         method = "Nelder-Mead",
-        control = list(maxit = blend_polish_steps * n)
+        control = list(maxit = tail_polish_steps * n)
       )
       min(best, polished$value)
     },
@@ -261,8 +261,8 @@ slab_vertices <- function(base, U, lo, hi) {
 #' Boxes covering `base + {sum_k t_k u_k : lo <= t <= hi}`
 #'
 #' A bounded piece is triangulated and handed to the d.c. bound. An unbounded
-#' one is a single box under the blend bound, final once it has been cut
-#' `blend_max_cuts` times along its rays and is still not finite.
+#' one is a single box under the tail bound, final once it has been cut
+#' `tail_max_cuts` times along its rays and is still not finite.
 #' @keywords internal
 #' @noRd
 slab_boxes <- function(enclosure, geometry, lo, hi, turn = 0L, cuts = 0L) {
@@ -299,9 +299,9 @@ slab_boxes <- function(enclosure, geometry, lo, hi, turn = 0L, cuts = 0L) {
     rays = geometry$U[open, , drop = FALSE],
     slab = list(lo = lo, hi = hi, turn = turn, cuts = cuts),
     geometry = geometry,
-    slab_ub = blend_upper(family, enclosure@terms, eta, rays)
+    slab_ub = tail_upper(family, enclosure@terms, eta, rays)
   )
-  if (!is.finite(box$slab_ub) && cuts >= blend_max_cuts) {
+  if (!is.finite(box$slab_ub) && cuts >= tail_max_cuts) {
     box$final <- paste0(
       "the tail bound is still infinite ",
       signif(max(lo[open]), 3L),
@@ -343,15 +343,19 @@ gaussian_divergence <- function(family, terms, U_eta) {
 }
 
 
-#' The d.c. enclosure with a blend bound on tails, for unbounded cells
+#' The d.c. enclosure with a bound on tails, for unbounded cells
 #'
-#' An unbounded cell is its vertices' hull plus a cone of rays
-#' \eqn{u_1, \dots, u_p}{u_1, ..., u_p}. It is cut into pieces
-#' \eqn{\mathrm{conv}(V) + \{\sum_k t_k u_k : l \le t \le h\}}{conv(V) + {sum_k t_k u_k : l <= t <= h}},
-#' boxes in the ray coordinates \eqn{t}{t}. A piece with every
-#' \eqn{h_k}{h_k} finite is a polytope, triangulated and bounded as in
-#' [dc_enclosure()]. A piece with an infinite \eqn{h_k}{h_k} is bounded by
-#' the *blend bound*.
+#' An unbounded cell is the hull of its vertices plus the cone of its rays
+#' \eqn{u_1, \dots, u_p}{u_1, ..., u_p}. Its points are
+#' \deqn{\theta = v + \sum_k t_k u_k, \qquad v \in \mathrm{conv}(V), \quad
+#'   t_k \ge 0,}{theta = v + sum_k t_k u_k, with v in conv(V) and t_k >= 0,}
+#' where \eqn{t_k}{t_k} is how far \eqn{\theta}{theta} lies along ray
+#' \eqn{u_k}{u_k}. The cell is cut into pieces by limiting each
+#' \eqn{t_k}{t_k} to an interval \eqn{a_k \le t_k \le b_k}{a_k <= t_k <= b_k},
+#' where \eqn{b_k}{b_k} may be infinite. A piece with every \eqn{b_k}{b_k}
+#' finite is a polytope: it is triangulated and bounded as in
+#' [dc_enclosure()]. A piece with some \eqn{b_k}{b_k} infinite is a *tail
+#' piece*, and is bounded as follows.
 #'
 #' For a ratio of finite mixtures of members
 #' \eqn{X = \sum_i \pi_i p_{\mu_i} / \sum_j w_j p_{\nu_j}}{X = sum_i pi_i p_(mu_i) / sum_j w_j p_(nu_j)}
@@ -372,12 +376,12 @@ gaussian_divergence <- function(family, terms, U_eta) {
 #' for every \eqn{r}{r} and is convex in it; each component \eqn{i}{i} takes
 #' the best weights found.
 #'
-#' The blend bound is looser than the d.c. bound by a factor that need not
+#' The tail bound is looser than the d.c. bound by a factor that need not
 #' shrink with the piece, so it serves to discard a tail, not to locate a
 #' supremum that is approached along a ray: such a part ends `"budget"` with a
-#' valid bound. An unbounded piece is split in one ray coordinate at a time,
-#' in turn: an infinite range is cut at twice its lower end, a finite one
-#' bisected.
+#' valid bound. A tail piece is split along one ray at a time, in turn: an
+#' infinite interval \eqn{[a_k, \infty)}{[a_k, Inf)} is cut at
+#' \eqn{2 a_k}{2 a_k}, a finite one bisected.
 #'
 #' A line in the cell counts as two opposite rays. No piece runs far out both
 #' ways along it, which would be the whole line again: a piece far out one way
@@ -393,8 +397,8 @@ gaussian_divergence <- function(family, terms, U_eta) {
 #' families and their products.
 #' @param family,log_value,terms Filled in when [bound_sup()] prepares the
 #'   method; leave unset.
-#' @return A `blend_enclosure`, an [enclosure] reported as method
-#'   `"dc+blend"`.
+#' @return A `tail_enclosure`, an [enclosure] reported as method
+#'   `"dc+tail"`.
 #' @examples
 #' # A gamma rate of at least 0.8, against an alternative of rate 0.4.
 #' fam <- gamma_family(shape = 3)
@@ -402,8 +406,8 @@ gaussian_divergence <- function(family, terms, U_eta) {
 #' x <- likelihood(fam(0.4)) / likelihood(fam(0.8))
 #' bound_sup(x, null, tol = 1e-6)
 #' @export
-blend_enclosure <- new_class(
-  "blend_enclosure",
+tail_enclosure <- new_class(
+  "tail_enclosure",
   parent = dc_enclosure,
   properties = list(terms = class_any),
   constructor = function(family = NULL, log_value = NULL, terms = NULL) {
@@ -411,22 +415,22 @@ blend_enclosure <- new_class(
       dc_enclosure(family = family, log_value = log_value),
       terms = terms
     )
-    out@label <- "dc+blend"
+    out@label <- "dc+tail"
     out
   }
 )
 
 
-method(prepare_enclosure, blend_enclosure) <- function(
+method(prepare_enclosure, tail_enclosure) <- function(
   enclosure,
   x,
   family,
   control
 ) {
-  blend_enclosure(
+  tail_enclosure(
     family = family,
     log_value = vertex_evaluator(family, x, control$engine),
-    terms = blend_terms(family, x)
+    terms = tail_terms(family, x)
   )
 }
 
@@ -459,7 +463,7 @@ cell_geometry <- function(family, cell) {
 }
 
 
-method(enclosure_roots, blend_enclosure) <- function(enclosure, cell) {
+method(enclosure_roots, tail_enclosure) <- function(enclosure, cell) {
   family <- enclosure@family
   terms <- enclosure@terms
   geometry <- cell_geometry(family, cell)
@@ -481,7 +485,7 @@ method(enclosure_roots, blend_enclosure) <- function(enclosure, cell) {
     geometry$base
   )
   reach <- sqrt(max(rowSums(sweep(atoms, 2L, colMeans(geometry$base))^2)))
-  first <- max(1, blend_first_cut * reach)
+  first <- max(1, tail_first_cut * reach)
   sides <- as.matrix(expand.grid(rep(list(c(FALSE, TRUE)), p)))
   # Far out both ways along a line is the whole line again: no such piece. A
   # piece far out one way stays put the other way, so a line's two tails do
@@ -510,7 +514,7 @@ method(enclosure_roots, blend_enclosure) <- function(enclosure, cell) {
 }
 
 
-method(enclosure_upper, blend_enclosure) <- function(enclosure, box) {
+method(enclosure_upper, tail_enclosure) <- function(enclosure, box) {
   if (!is.null(box$diverges)) {
     return(Inf)
   }
@@ -521,7 +525,7 @@ method(enclosure_upper, blend_enclosure) <- function(enclosure, box) {
 }
 
 
-method(enclosure_best, blend_enclosure) <- function(enclosure, box) {
+method(enclosure_best, tail_enclosure) <- function(enclosure, box) {
   if (!is.null(box$slab) || !is.null(box$diverges)) {
     return(list(value = -Inf, theta = NULL))
   }
@@ -529,7 +533,7 @@ method(enclosure_best, blend_enclosure) <- function(enclosure, box) {
 }
 
 
-method(enclosure_edge, blend_enclosure) <- function(enclosure, box) {
+method(enclosure_edge, tail_enclosure) <- function(enclosure, box) {
   if (!is.null(box$slab)) {
     return(NULL)
   }
@@ -537,7 +541,7 @@ method(enclosure_edge, blend_enclosure) <- function(enclosure, box) {
 }
 
 
-method(enclosure_split, blend_enclosure) <- function(enclosure, box, edge) {
+method(enclosure_split, tail_enclosure) <- function(enclosure, box, edge) {
   if (is.null(box$slab)) {
     return(enclosure_split(S7::super(enclosure, to = dc_enclosure), box, edge))
   }

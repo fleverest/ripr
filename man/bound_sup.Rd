@@ -57,8 +57,8 @@ triangulated first, and \code{\link[=null_model]{null_model()}} clips every part
 any multinomial null is bounded, even one declared with a
 \code{\link[=halfspace_region]{halfspace_region()}}. Likelihood ratios under the other exponential
 families, in a natural chart, use branch and bound on the d.c. bound
-(\code{\link[=dc_enclosure]{dc_enclosure()}}) over polytopes, with the blend bound on the tails of an
-unbounded region (\code{\link[=blend_enclosure]{blend_enclosure()}}). Anything else is refused with a
+(\code{\link[=dc_enclosure]{dc_enclosure()}}) over polytopes, with a bound on the tails of an
+unbounded region (\code{\link[=tail_enclosure]{tail_enclosure()}}). Anything else is refused with a
 message saying why.
 \subsection{Speeding things up: seeding the incumbent}{
 

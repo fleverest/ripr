@@ -61,22 +61,22 @@ vertex_gl_nodes <- 60L
 dc_anchor_share <- 0.1
 dc_anchor_steps <- 25L
 
-# The blend bound on tails. A slope along a ray below `tol_ray_rise` of the
+# The bound on tails. A slope along a ray below `tol_ray_rise` of the
 # slope's size is rounding. The first cut along each ray is at
-# `blend_first_cut` times the reach of the atoms and vertices; a cell may
-# have `blend_max_rays` rays, and an unbounded piece still infinite after
-# `blend_max_cuts` cuts along rays is given up. The weights start from
-# `blend_vertex_starts` vertices' `blend_fixed_point_steps` fixed-point
-# steps, are floored at `blend_weight_floor` and polished for
-# `blend_polish_steps` steps an atom.
+# `tail_first_cut` times the reach of the atoms and vertices; a cell may
+# have `tail_max_rays` rays, and an unbounded piece still infinite after
+# `tail_max_cuts` cuts along rays is given up. The weights start from
+# `tail_vertex_starts` vertices' `tail_fixed_point_steps` fixed-point
+# steps, are floored at `tail_weight_floor` and polished for
+# `tail_polish_steps` steps an atom.
 tol_ray_rise <- 1e-12
-blend_first_cut <- 1
-blend_max_rays <- 6L
-blend_max_cuts <- 30L
-blend_vertex_starts <- 4L
-blend_fixed_point_steps <- 25L
-blend_weight_floor <- 1e-8
-blend_polish_steps <- 40L
+tail_first_cut <- 1
+tail_max_rays <- 6L
+tail_max_cuts <- 30L
+tail_vertex_starts <- 4L
+tail_fixed_point_steps <- 25L
+tail_weight_floor <- 1e-8
+tail_polish_steps <- 40L
 
 
 #' Replace NaN entries with zero

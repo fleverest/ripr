@@ -712,7 +712,7 @@ node_table <- function(result, cell, part) {
 #' Each cell is a separate run and `id` restarts at 1 in each, so group by
 #' `cell` before matching `parent`. A triangulated part contributes one tree per
 #' cell. A point cell contributes a single root node. An unbounded piece of an
-#' unbounded cell (see [blend_enclosure()]) is its `vertices` plus the cone of
+#' unbounded cell (see [tail_enclosure()]) is its `vertices` plus the cone of
 #' its `rays`, and has infinite `volume`; `rays` is `NULL` for a bounded node.
 #' @param x A [random_variable].
 #' @param null A [null_model].
@@ -780,8 +780,8 @@ bound_sup_trace <- function(
 #' any multinomial null is bounded, even one declared with a
 #' [halfspace_region()]. Likelihood ratios under the other exponential
 #' families, in a natural chart, use branch and bound on the d.c. bound
-#' ([dc_enclosure()]) over polytopes, with the blend bound on the tails of an
-#' unbounded region ([blend_enclosure()]). Anything else is refused with a
+#' ([dc_enclosure()]) over polytopes, with a bound on the tails of an
+#' unbounded region ([tail_enclosure()]). Anything else is refused with a
 #' message saying why.
 #'
 #' ## Speeding things up: seeding the incumbent

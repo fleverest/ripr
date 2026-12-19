@@ -109,19 +109,19 @@ dc_or_refusal <- function(family, cell, x) {
     why <- tail_obstruction(family, cell, x)
   }
   if (is.null(why)) {
-    return(blend_enclosure())
+    return(tail_enclosure())
   }
   refusal_message("The d.c. enclosure", why, family, cell)
 }
 
 
-#' Why the blend bound cannot cover an unbounded cell's tails, or `NULL`
+#' Why the tail bound cannot cover an unbounded cell, or `NULL`
 #' @keywords internal
 #' @noRd
 tail_obstruction <- function(family, cell, x) {
   g <- cell@generators
   n_rays <- nrow(g$r) + 2L * nrow(g$l)
-  terms <- blend_terms(family, x)
+  terms <- tail_terms(family, x)
   if (is.null(terms)) {
     return(list(
       because = paste0(
@@ -131,13 +131,13 @@ tail_obstruction <- function(family, cell, x) {
       remedy = "`estimate_sup()` can still approximate a least upper bound."
     ))
   }
-  if (n_rays > blend_max_rays) {
+  if (n_rays > tail_max_rays) {
     return(list(
       because = paste0(
         "the region is unbounded along ",
         n_rays,
         " rays, more than the ",
-        blend_max_rays,
+        tail_max_rays,
         " its tails can be cut along"
       ),
       remedy = "State the null as a union of regions with fewer rays each."

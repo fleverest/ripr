@@ -53,7 +53,7 @@ draws the partition at every step.
 Each cell is a separate run and \code{id} restarts at 1 in each, so group by
 \code{cell} before matching \code{parent}. A triangulated part contributes one tree per
 cell. A point cell contributes a single root node. An unbounded piece of an
-unbounded cell (see \code{\link[=blend_enclosure]{blend_enclosure()}}) is its \code{vertices} plus the cone of
+unbounded cell (see \code{\link[=tail_enclosure]{tail_enclosure()}}) is its \code{vertices} plus the cone of
 its \code{rays}, and has infinite \code{volume}; \code{rays} is \code{NULL} for a bounded node.
 }
 \examples{

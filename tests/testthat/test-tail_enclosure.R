@@ -135,9 +135,9 @@ test_that("a product's tilt is the sum over its factors, and none without a rule
 })
 
 
-# --- The blend bound -----------------------------------------------------------
+# --- The tail bound ------------------------------------------------------------
 
-test_that("the blend bound holds for any weights, at points and over tails", {
+test_that("the tail bound holds for any weights, at points and over tails", {
   fam <- gamma_family(shape = 2)
   top <- fam(finite_dist(atoms = rbind(0.5, 3), weights = c(0.6, 0.4)))
   bottom <- fam(finite_dist(
@@ -145,7 +145,7 @@ test_that("the blend bound holds for any weights, at points and over tails", {
     weights = c(0.5, 0.3, 0.2)
   ))
   x <- likelihood(top) / likelihood(bottom)
-  terms <- blend_terms(fam, x)
+  terms <- tail_terms(fam, x)
   expect_equal(terms$pi, c(0.6, 0.4))
   expect_equal(as.numeric(terms$nu), -c(1, 1.6, 2.4))
   none <- matrix(0, 0L, 1L)
@@ -161,22 +161,22 @@ test_that("the blend bound holds for any weights, at points and over tails", {
     for (i in 1:2) {
       one <- likelihood(fam(top@mixing@atoms[i, ])) / likelihood(bottom)
       truth <- log(expectation_at(fam, one, rate, engine = gl_engine(80L)))
-      at_point <- blend_log_bound(fam, terms, i, r, rbind(-rate), none)
+      at_point <- tail_log_bound(fam, terms, i, r, rbind(-rate), none)
       expect_gte(at_point, truth - 1e-8)
       # Over [rate, Inf) the bound covers every point further out.
-      tail <- blend_log_bound(fam, terms, i, r, rbind(-rate), rbind(-1))
-      further <- blend_log_bound(fam, terms, i, r, rbind(-3 * rate), none)
+      tail <- tail_log_bound(fam, terms, i, r, rbind(-rate), rbind(-1))
+      further <- tail_log_bound(fam, terms, i, r, rbind(-3 * rate), none)
       expect_gte(tail, max(at_point, further) - 1e-12)
     }
   }
   # The searched weights do no worse than any tried by hand.
-  best <- blend_upper(fam, terms, rbind(-2), rbind(-1))
+  best <- tail_upper(fam, terms, rbind(-2), rbind(-1))
   by_hand <- sum(
     terms$pi *
       exp(vapply(
         1:2,
         function(i) {
-          blend_log_bound(fam, terms, i, terms$w, rbind(-2), rbind(-1))
+          tail_log_bound(fam, terms, i, terms$w, rbind(-2), rbind(-1))
         },
         numeric(1L)
       ))
@@ -184,11 +184,11 @@ test_that("the blend bound holds for any weights, at points and over tails", {
   expect_lte(best, by_hand + 1e-12)
 })
 
-test_that("the blend terms need a ratio of finite mixtures of members", {
+test_that("the tail terms need a ratio of finite mixtures of members", {
   fam <- gamma_family(shape = 2)
-  expect_null(blend_terms(fam, likelihood(fam(1))))
+  expect_null(tail_terms(fam, likelihood(fam(1))))
   other <- gamma_family(shape = 3)
-  expect_null(blend_terms(fam, likelihood(other(1)) / likelihood(fam(1))))
+  expect_null(tail_terms(fam, likelihood(other(1)) / likelihood(fam(1))))
 })
 
 
@@ -286,7 +286,7 @@ test_that("a gamma rate bounded below: the tail is discarded", {
   null <- null_model(fam, h_region(a = matrix(-1), b = -0.8))
   x <- likelihood(fam(0.4)) / likelihood(fam(0.8))
   b <- bound_sup(x, null, tol = 1e-6)
-  expect_identical(b@method, "dc+blend")
+  expect_identical(b@method, "dc+tail")
   expect_identical(b@status, "converged")
   # The supremum is at the boundary, where the ratio's expectation is one.
   expect_equal(b@sup_lb, 1, tolerance = 1e-9)
@@ -320,9 +320,9 @@ test_that("a Poisson log-rate bounded above: the tail runs to minus infinity", {
   # every tail bound: a piece cut the most it may be says so.
   up <- null_model(fam, h_region(a = matrix(-1), b = -log(2)))
   expect_identical(bound_sup(x, up, tol = 1e-6, max_splits = 80L)@sup_ub, Inf)
-  enc <- prepare_enclosure(blend_enclosure(), x, fam, list(engine = NULL))
+  enc <- prepare_enclosure(tail_enclosure(), x, fam, list(engine = NULL))
   geometry <- cell_geometry(fam, up@cells[[1L]])
-  given_up <- slab_boxes(enc, geometry, lo = 4, hi = Inf, cuts = blend_max_cuts)
+  given_up <- slab_boxes(enc, geometry, lo = 4, hi = Inf, cuts = tail_max_cuts)
   expect_identical(given_up[[1L]]$slab_ub, Inf)
   expect_match(given_up[[1L]]$final, "may be unbounded")
   expect_null(
@@ -349,7 +349,7 @@ test_that("Gaussian divergence is decided exactly, on the cone and not its rays"
   mix <- fam(finite_dist(atoms = diag(nrow = 2), weights = c(0.5, 0.5)))
   # Each ray alone has a negative rate; their sum has rate 0.2.
   x <- likelihood(fam(c(0.6, 0.6))) / likelihood(mix)
-  terms <- blend_terms(fam, x)
+  terms <- tail_terms(fam, x)
   along <- gaussian_divergence(fam, terms, diag(nrow = 2))
   expect_equal(along, c(0.5, 0.5))
   b <- bound_sup(x, orthant)
@@ -368,7 +368,7 @@ test_that("Gaussian divergence is decided exactly, on the cone and not its rays"
   inside <- likelihood(fam(c(-0.5, -0.5))) / likelihood(mix)
   expect_null(gaussian_divergence(
     fam,
-    blend_terms(fam, inside),
+    tail_terms(fam, inside),
     diag(nrow = 2)
   ))
   ok <- bound_sup(inside, orthant, tol = 1e-3, engine = gh_engine(40L))

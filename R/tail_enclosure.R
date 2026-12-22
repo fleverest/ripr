@@ -654,10 +654,12 @@ free_coordinates <- function(cell) {
 #' @keywords internal
 #' @noRd
 triangulate_flat <- function(V, coords) {
-  key <- function(m) apply(format(m, digits = 17L, trim = TRUE), 1L, toString)
   W <- V[, coords, drop = FALSE]
   lapply(cells(polytope_region(vertices = unique(W))), function(s) {
-    V[match(key(s@vertices), key(W)), , drop = FALSE]
+    nearest <- apply(s@vertices, 1L, function(v) {
+      which.min(colSums((t(W) - v)^2))
+    })
+    V[nearest, , drop = FALSE]
   })
 }
 

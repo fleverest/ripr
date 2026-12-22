@@ -40,12 +40,14 @@ So, with \eqn{A}{A} the log-partition function,
   A(\theta + \mu_i - \bar\nu) - A(\theta) - A(\mu_i) +
   \sum_j r_j \left\{ A(\nu_j) + \log(r_j / w_j) \right\}.}{log E_theta[p_(mu_i) / sum_j w_j p_(nu_j)] <= A(theta + mu_i - nu_bar) - A(theta) - A(mu_i) + sum_j r_j {A(nu_j) + log(r_j / w_j)}.}
 Only the first two terms depend on \eqn{\theta}{theta}, and their supremum
-over a polyhedron has a closed form: for the Gaussian they are linear, so
-it is at a vertex or infinite along a ray; in one natural coordinate they
-are monotone, so it is at an end of the range, and a product family adds
-its factors' suprema over the polyhedron's bounding box. The bound holds
-for every \eqn{r}{r} and is convex in it; each component \eqn{i}{i} takes
-the best weights found.
+over a polyhedron is bounded in closed form: for the Gaussian they are
+linear, so it is at a vertex or infinite along a ray; in one natural
+coordinate they are monotone, so it is at an end of the range. A product
+family adds its factors' suprema over the polyhedron's bounding box, except
+that its Gaussian factors, and its Poisson ones, are summed first: one
+factor's rise along a ray may be cancelled by another's fall, as it is for
+two Poisson samples of equal rate. The bound holds for every \eqn{r}{r};
+each component \eqn{i}{i} takes the best weights found.
 
 The tail bound is looser than the d.c. bound by a factor that need not
 shrink with the piece, so it serves to discard a tail, not to locate a

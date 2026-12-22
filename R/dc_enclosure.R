@@ -158,6 +158,14 @@ vertex_evaluator <- function(family, x, engine) {
   function(theta) {
     at <- paste0("(", toString(signif(theta, 4L)), ")")
     if (!is.null(closed)) {
+      # `A(eta + delta) - A(eta)` is wrong by about the rounding in `A(eta)`.
+      size <- abs(family@log_partition(to_natural(family, theta)))
+      if (is.finite(size) && size > max_log_partition) {
+        return(list(
+          value = NaN,
+          why = paste0("the expectation at ", at, " is lost to rounding")
+        ))
+      }
       value <- closed(theta)
     } else if (isFALSE(ratio_integrable(family, x, theta))) {
       # A Gauss rule returns a finite number for an infinite integral.
@@ -192,6 +200,9 @@ vertex_evaluator <- function(family, x, engine) {
       paste0("the expectation at ", at, " could not be computed")
     } else if (value == Inf) {
       paste0("the expectation at ", at, " is infinite")
+    } else if (value > max_log_value) {
+      value <- Inf
+      paste0("the expectation at ", at, " is too large to represent")
     } else {
       ""
     }

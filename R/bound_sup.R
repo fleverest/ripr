@@ -689,8 +689,14 @@ node_table <- function(result, cell, part) {
     retired = field("retired", NA_integer_),
     fate = field("fate", NA_character_),
     upper = field("ub", NA_real_),
-    volume = vapply(nodes, function(b) node_volume(b$V), numeric(1L)),
+    volume = vapply(
+      nodes,
+      # A piece with rays has no volume.
+      function(b) if (length(b$rays)) Inf else node_volume(b$V),
+      numeric(1L)
+    ),
     vertices = I(lapply(nodes, function(b) b$V)),
+    rays = I(lapply(nodes, function(b) b$rays)),
     row.names = NULL
   )
 }
@@ -705,13 +711,16 @@ node_table <- function(result, cell, part) {
 #'
 #' Each cell is a separate run and `id` restarts at 1 in each, so group by
 #' `cell` before matching `parent`. A triangulated part contributes one tree per
-#' cell. A point cell contributes a single root node.
+#' cell. A point cell contributes a single root node. An unbounded piece of an
+#' unbounded cell (see [tail_enclosure()]) is its `vertices` plus the cone of
+#' its `rays`, and has infinite `volume`; `rays` is `NULL` for a bounded node.
 #' @param x A [random_variable].
 #' @param null A [null_model].
 #' @inheritParams bound_sup
 #' @return A data frame with `part`, `cell`, `id`, `parent`, `depth`, `born`,
-#'   `retired`, `fate`, `upper`, `volume` and a `vertices` list column, plus the
-#'   [ripr_bound] itself in the `"bound"` attribute and the per-iteration
+#'   `retired`, `fate`, `upper`, `volume` and list columns `vertices` and
+#'   `rays`, plus the [ripr_bound] itself in the `"bound"` attribute and the
+#'   per-iteration
 #'   bound in `"trace"`. It is the same [ripr_bound] that [bound_sup()]
 #'   returns.
 #' @seealso [bound_sup()]
@@ -762,15 +771,18 @@ bound_sup_trace <- function(
 #' available. For non-negative `X`, `X / bound` is then an e-variable for `H0`
 #' (or `X` itself if the bound is at most 1); [e_variable()] makes that choice.
 #'
-#' Two methods are implemented. A [point_region()] is bounded by exact
-#' evaluation, for any family with an enumerable sample space. Otherwise,
-#' multinomial families over simplices use branch and bound
+#' A [point_region()] is bounded by evaluation at the point. Multinomial
+#' families over simplices use branch and bound
 #' \insertCite{Leroy2012}{ripr} on the simplicial Bernstein range enclosure
 #' \insertCite{Garloff1986}{ripr}, subdividing by de Casteljau's algorithm
 #' \insertCite{PrautzschBoehmPaluszny2002}{ripr}. Bounded polytopes are
 #' triangulated first, and [null_model()] clips every part to the simplex, so
 #' any multinomial null is bounded, even one declared with a
-#' [halfspace_region()]. Anything else is refused with a message saying why.
+#' [halfspace_region()]. Likelihood ratios under the other exponential
+#' families, in a natural chart, use branch and bound on the d.c. bound
+#' ([dc_enclosure()]) over polytopes, with a bound on the tails of an
+#' unbounded region ([tail_enclosure()]). Anything else is refused with a
+#' message saying why.
 #'
 #' ## Speeding things up: seeding the incumbent
 #'

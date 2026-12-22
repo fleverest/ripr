@@ -201,7 +201,8 @@ node_stub <- function(box, retired, fate) {
     retired = retired,
     fate = fate,
     ub = box$ub,
-    V = box$V
+    V = box$V,
+    rays = box$rays
   )
 }
 
@@ -272,7 +273,8 @@ stop_reason <- function(
   it,
   max_iter
 ) {
-  if (n_active == 0L || bound <= incumbent + tol) {
+  # An infinite incumbent is an overflow, which nothing can converge to.
+  if (bound < Inf && (n_active == 0L || bound <= incumbent + tol)) {
     return("converged")
   }
   if (open_bound <= incumbent + tol) {

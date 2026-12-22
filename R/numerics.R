@@ -43,6 +43,11 @@ tol_weight_sum <- 1e-9
 tol_integer <- 1e-9
 
 # Off the ladder.
+# A closed-form `log E_theta[X]` is a difference of log-partitions, wrong by
+# about a rounding of their size: past this size, by more than 1e-6.
+max_log_partition <- 1e-6 / .Machine$double.eps
+# The largest log of a value a double can hold.
+max_log_value <- log(.Machine$double.xmax)
 # Sign test on one multiplier: a few ulps, far below `weight_sqp_tol`.
 tol_multiplier <- 1e-15
 # Generator weights dropped before the exact re-solve, which verifies the
@@ -60,6 +65,23 @@ vertex_gl_nodes <- 60L
 # gives a valid bound, so these affect speed only.
 dc_anchor_share <- 0.1
 dc_anchor_steps <- 25L
+
+# The bound on tails. A slope along a ray below `tol_ray_rise` of the
+# slope's size is rounding. The first cut along each ray is at
+# `tail_first_cut` times the reach of the atoms and vertices; a cell may
+# have `tail_max_rays` rays, and an unbounded piece still infinite after
+# `tail_max_cuts` cuts along rays is given up. The weights start from
+# `tail_vertex_starts` vertices' `tail_fixed_point_steps` fixed-point
+# steps, are floored at `tail_weight_floor` and polished for
+# `tail_polish_steps` steps an atom.
+tol_ray_rise <- 1e-12
+tail_first_cut <- 1
+tail_max_rays <- 6L
+tail_max_cuts <- 30L
+tail_vertex_starts <- 4L
+tail_fixed_point_steps <- 25L
+tail_weight_floor <- 1e-8
+tail_polish_steps <- 40L
 
 
 #' Replace NaN entries with zero

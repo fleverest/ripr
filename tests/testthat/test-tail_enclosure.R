@@ -500,6 +500,26 @@ test_that("two or more Poisson samples of equal rate: the tilts cancel", {
   expect_true(nzchar(b@notes))
 })
 
+test_that("a flat cell's pieces keep its dimension under rounding", {
+  one <- poisson_family(1, chart = "log_rate")
+  fam <- product_family(one, one, one)
+  # A line, and a plane, neither through the origin.
+  equalities <- list(rbind(c(1, -1, 0), c(0, 1, -1)), rbind(c(1, -1, 0)))
+  for (a in equalities) {
+    region <- h_region(
+      a = a,
+      b = log(c(1.3, 3.7))[seq_len(nrow(a))],
+      eq = rep(TRUE, nrow(a))
+    )
+    geometry <- cell_geometry(fam, null_model(fam, region)@cells[[1L]])
+    p <- nrow(geometry$U)
+    V <- slab_vertices(geometry$base, geometry$U, numeric(p), rep(1.7, p))
+    pieces <- triangulate_flat(V, geometry$coords)
+    expect_true(all(vapply(pieces, nrow, integer(1L)) == 4L - nrow(a)))
+    expect_false(anyNA(unlist(pieces)))
+  }
+})
+
 test_that("Poisson rates in a fixed ratio cancel, whatever the rounding", {
   one <- poisson_family(1, chart = "log_rate")
   fam <- product_family(one, one)
@@ -513,6 +533,7 @@ test_that("Poisson rates in a fixed ratio cancel, whatever the rounding", {
     b <- bound_sup(x, null, tol = 1e-4)
     expect_identical(b@status, "converged")
     expect_equal(b@sup_ub, 1, tolerance = 2e-4)
+    expect_lt(b@iterations, 1000L)
   }
 })
 

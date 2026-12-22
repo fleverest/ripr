@@ -435,7 +435,7 @@ slab_boxes <- function(enclosure, geometry, lo, hi, turn = 0L, cuts = 0L) {
     pieces <- if (nrow(V) == 1L) {
       list(V)
     } else {
-      lapply(cells(polytope_region(vertices = V)), function(s) s@vertices)
+      triangulate_flat(V, geometry$coords)
     }
     seen <- new.env(parent = emptyenv())
     at <- function(v) {
@@ -624,8 +624,41 @@ cell_geometry <- function(family, cell) {
     ),
     # The step in natural parameters along each ray. `tilt_sup()` reads it
     # only through coordinates in which the chart is affine.
-    U_eta = to_natural(family, origin + U) - to_natural(family, origin)
+    U_eta = to_natural(family, origin + U) - to_natural(family, origin),
+    coords = free_coordinates(cell)
   )
+}
+
+
+#' As many chart coordinates as the cell has dimensions, which determine the
+#' rest through its equalities
+#' @keywords internal
+#' @noRd
+free_coordinates <- function(cell) {
+  f <- cell@facets
+  all <- seq_len(ncol(f$a))
+  # Without redundant rows, each equality fixes one coordinate.
+  fixed <- sum(f$eq)
+  if (fixed == 0L) {
+    return(all)
+  }
+  solved <- qr(f$a[f$eq, , drop = FALSE], LAPACK = TRUE)$pivot[seq_len(fixed)]
+  setdiff(all, solved)
+}
+
+
+#' Triangulate the hull of the rows of `V`, in the coordinates `coords`
+#'
+#' Rounding moves points off a cell flatter than its space, and their exact
+#' hull is then a sliver of a higher dimension, with needless edges to split.
+#' @keywords internal
+#' @noRd
+triangulate_flat <- function(V, coords) {
+  key <- function(m) apply(format(m, digits = 17L, trim = TRUE), 1L, toString)
+  W <- V[, coords, drop = FALSE]
+  lapply(cells(polytope_region(vertices = unique(W))), function(s) {
+    V[match(key(s@vertices), key(W)), , drop = FALSE]
+  })
 }
 
 

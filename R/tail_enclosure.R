@@ -25,39 +25,12 @@ method(tilt_sup, gaussian_location_family) <- function(
   rays,
   delta
 ) {
-  slope <- as.numeric(family@mean(as_row_matrix(delta)))
-  rises <- rays %*% slope
-  if (any(rises > tol_ray_rise * sqrt(sum(slope^2)))) {
-    return(Inf)
-  }
-  max(V %*% slope) + family@log_partition(as_row_matrix(delta))
+  gaussian_tilt_sup(leaf_factors(family), V, rays, delta)
 }
 
 method(tilt_sup, exponential_family) <- function(family, V, rays, delta) {
   if (family@name == "product") {
-    factors <- family@params$factors
-    blocks <- column_blocks(vapply(
-      factors,
-      function(f) space_dim(f@natural_domain),
-      integer(1L)
-    ))
-    # The sum of the factors' suprema bounds the supremum of their sum.
-    per <- Map(
-      function(f, cols) {
-        tilt_sup(
-          f,
-          V[, cols, drop = FALSE],
-          rays[, cols, drop = FALSE],
-          delta[cols]
-        )
-      },
-      factors,
-      blocks
-    )
-    if (any(vapply(per, is.null, logical(1L)))) {
-      return(NULL)
-    }
-    return(sum(unlist(per)))
+    return(tilt_sup_product(family, V, rays, delta))
   }
   if (family@name == "binomial") {
     # A function of the log-odds `s = eta_1 - eta_2` alone, plus `n delta_2`.
@@ -85,6 +58,146 @@ method(tilt_sup, exponential_family) <- function(family, V, rays, delta) {
     return(tilt_sup_line(one, V, rays, delta, up = Inf))
   }
   NULL
+}
+
+
+#' A product family's factors and their natural coordinates, products within
+#' products unpacked
+#' @keywords internal
+#' @noRd
+leaf_factors <- function(family, offset = 0L) {
+  if (family@name != "product") {
+    cols <- offset + seq_len(space_dim(family@natural_domain))
+    return(list(list(family = family, cols = cols)))
+  }
+  out <- list()
+  for (f in family@params$factors) {
+    out <- c(out, leaf_factors(f, offset))
+    offset <- offset + space_dim(f@natural_domain)
+  }
+  out
+}
+
+is_gaussian_leaf <- function(leaf) {
+  S7_inherits(leaf$family, gaussian_location_family)
+}
+
+is_poisson_leaf <- function(leaf) leaf$family@name == "poisson"
+
+
+#' `tilt_sup()` for a product family
+#'
+#' The sum of the factors' suprema bounds the supremum of their sum, but is
+#' infinite where one factor rises along a ray and another falls at least as
+#' fast. Only Gaussian and Poisson tilts can rise without bound inside the
+#' natural domain, so each of those kinds is summed before its supremum is
+#' taken. A Gaussian rise cancelled by a Poisson fall is not recognised.
+#' @keywords internal
+#' @noRd
+tilt_sup_product <- function(family, V, rays, delta) {
+  leaves <- leaf_factors(family)
+  gaussian <- vapply(leaves, is_gaussian_leaf, logical(1L))
+  poisson <- vapply(leaves, is_poisson_leaf, logical(1L))
+  per <- lapply(leaves[!gaussian & !poisson], function(leaf) {
+    tilt_sup(
+      leaf$family,
+      V[, leaf$cols, drop = FALSE],
+      rays[, leaf$cols, drop = FALSE],
+      delta[leaf$cols]
+    )
+  })
+  if (any(vapply(per, is.null, logical(1L)))) {
+    return(NULL)
+  }
+  if (any(gaussian)) {
+    per <- c(per, gaussian_tilt_sup(leaves[gaussian], V, rays, delta))
+  }
+  if (any(poisson)) {
+    cols <- vapply(leaves[poisson], function(leaf) leaf$cols, integer(1L))
+    exposure <- vapply(
+      leaves[poisson],
+      function(leaf) leaf$family@params$exposure,
+      numeric(1L)
+    )
+    per <- c(
+      per,
+      poisson_tilt_sup(
+        exposure * expm1(delta[cols]),
+        V[, cols, drop = FALSE],
+        rays[, cols, drop = FALSE]
+      )
+    )
+  }
+  sum(unlist(per))
+}
+
+
+#' The supremum of several Gaussian factors' tilts together: linear, so at a
+#' vertex, or infinite up a ray
+#' @keywords internal
+#' @noRd
+gaussian_tilt_sup <- function(leaves, V, rays, delta) {
+  cols <- unlist(lapply(leaves, function(leaf) leaf$cols))
+  slope <- unlist(lapply(leaves, function(leaf) {
+    as.numeric(leaf$family@mean(as_row_matrix(delta[leaf$cols])))
+  }))
+  if (any(rays[, cols, drop = FALSE] %*% slope > rounding_rise(slope))) {
+    return(Inf)
+  }
+  constant <- vapply(
+    leaves,
+    function(leaf) leaf$family@log_partition(as_row_matrix(delta[leaf$cols])),
+    numeric(1L)
+  )
+  max(V[, cols, drop = FALSE] %*% slope) + sum(constant)
+}
+
+rounding_rise <- function(slope) tol_ray_rise * sqrt(sum(slope^2))
+
+
+#' The supremum of `sum_k coef_k exp(eta_k)` over a polyhedron, bounded
+#'
+#' Term by term, a rising term with a positive coefficient is infinite. Where
+#' no ray raises `eta_k` faster than `eta_m`, `eta_m - eta_k` is smallest at a
+#' vertex, so `exp(eta_m) >= rho exp(eta_k)` with `rho` its exponential there,
+#' and a negative `coef_m` cancels up to `rho |coef_m|` of a positive
+#' `coef_k`. What is left is bounded term by term. The smaller of the two
+#' bounds is returned.
+#' @param coef One coefficient per column of `V` and `rays`.
+#' @keywords internal
+#' @noRd
+poisson_tilt_sup <- function(coef, V, rays) {
+  top <- exp(apply(V, 2L, max))
+  bottom <- exp(apply(V, 2L, min))
+  rises <- colSums(rays > 0) > 0
+  top[rises] <- Inf
+  bottom[colSums(rays < 0) > 0] <- 0
+  by_term <- function(coef) {
+    up <- coef > 0
+    sum(coef[up] * top[up]) + sum(coef[!up] * bottom[!up])
+  }
+  left <- coef
+  positive <- which(coef > 0)
+  # Those that rise need cancelling; the others only gain by it.
+  for (k in positive[order(!rises[positive])]) {
+    for (m in which(coef < 0)) {
+      # Up to rounding: the rays are differences of points.
+      if (any(rays[, m] < rays[, k] - tol_ray_rise)) {
+        next
+      }
+      rho <- exp(min(V[, m] - V[, k]))
+      used <- min(left[[k]], -left[[m]] * rho)
+      if (used > 0) {
+        left[[k]] <- left[[k]] - used
+        left[[m]] <- min(left[[m]] + used / rho, 0)
+      }
+    }
+    # A remainder of rounding's size is a tie.
+    if (left[[k]] <= tol_ray_rise * coef[[k]]) {
+      left[[k]] <- 0
+    }
+  }
+  min(by_term(coef), by_term(left))
 }
 
 
@@ -200,6 +313,50 @@ tail_candidates <- function(family, terms, i, V) {
 }
 
 
+#' Weights for component `i` under which the tail bound rises along no ray
+#'
+#' The bound is finite when no Gaussian slope along a ray, and no shift of a
+#' Poisson coordinate that some ray raises, is positive. These are linear in
+#' the weights, so the weights making the largest of them smallest solve a
+#' linear programme. With several rays they may lie strictly between the
+#' atoms, where no other candidate need be finite. `NULL` where nothing rises.
+#' @keywords internal
+#' @noRd
+flattest_weights <- function(family, terms, i, rays) {
+  n <- length(terms$w)
+  gaps <- terms$mu[rep(i, n), , drop = FALSE] - terms$nu
+  # (J, .): one column per rate that must not be positive.
+  slopes <- NULL
+  shifts <- NULL
+  for (leaf in leaf_factors(family)) {
+    u <- rays[, leaf$cols, drop = FALSE]
+    gap <- gaps[, leaf$cols, drop = FALSE]
+    if (is_gaussian_leaf(leaf)) {
+      slope <- leaf$family@mean(gap) %*% t(u)
+      slopes <- if (is.null(slopes)) slope else slopes + slope
+    } else if (is_poisson_leaf(leaf) && any(u > 0)) {
+      shifts <- cbind(shifts, gap)
+    }
+  }
+  rates <- cbind(slopes, shifts)
+  if (is.null(rates)) {
+    return(NULL)
+  }
+  # Variables (r_1, ..., r_J, t): t >= every rate, r on the simplex.
+  h <- rbind(
+    cbind(0, 0, -t(rates), 1),
+    cbind(0, 0, diag(nrow = n), 0),
+    c(1, 1, rep(-1, n), 0)
+  )
+  lp <- lp_maximise(h, c(rep(0, n), -1))
+  if (is.null(lp)) {
+    return(NULL)
+  }
+  r <- pmax(lp$at[seq_len(n)], 0)
+  r / sum(r)
+}
+
+
 #' The tail bound on `E_eta[X]` over a polyhedron, each component with the
 #' best weights found
 #'
@@ -215,11 +372,18 @@ tail_upper <- function(family, terms, V, rays) {
       tried <- tail_candidates(family, terms, i, V)
       values <- vapply(tried, value, numeric(1L))
       values[is.na(values)] <- Inf
+      if (n > 1L && all(values == Inf)) {
+        r <- flattest_weights(family, terms, i, rays)
+        if (!is.null(r)) {
+          tried <- c(tried, list(r))
+          values <- c(values, value(r))
+        }
+      }
       best <- min(values)
       if (n == 1L || !is.finite(best)) {
         return(best)
       }
-      # Convex in the weights; polished from the best start.
+      # Polished from the best start.
       start <- log(pmax(tried[[which.min(values)]], tail_weight_floor))
       polished <- stats::optim(
         start,
@@ -369,12 +533,14 @@ gaussian_divergence <- function(family, terms, U_eta) {
 #'   A(\theta + \mu_i - \bar\nu) - A(\theta) - A(\mu_i) +
 #'   \sum_j r_j \left\{ A(\nu_j) + \log(r_j / w_j) \right\}.}{log E_theta[p_(mu_i) / sum_j w_j p_(nu_j)] <= A(theta + mu_i - nu_bar) - A(theta) - A(mu_i) + sum_j r_j {A(nu_j) + log(r_j / w_j)}.}
 #' Only the first two terms depend on \eqn{\theta}{theta}, and their supremum
-#' over a polyhedron has a closed form: for the Gaussian they are linear, so
-#' it is at a vertex or infinite along a ray; in one natural coordinate they
-#' are monotone, so it is at an end of the range, and a product family adds
-#' its factors' suprema over the polyhedron's bounding box. The bound holds
-#' for every \eqn{r}{r} and is convex in it; each component \eqn{i}{i} takes
-#' the best weights found.
+#' over a polyhedron is bounded in closed form: for the Gaussian they are
+#' linear, so it is at a vertex or infinite along a ray; in one natural
+#' coordinate they are monotone, so it is at an end of the range. A product
+#' family adds its factors' suprema over the polyhedron's bounding box, except
+#' that its Gaussian factors, and its Poisson ones, are summed first: one
+#' factor's rise along a ray may be cancelled by another's fall, as it is for
+#' two Poisson samples of equal rate. The bound holds for every \eqn{r}{r};
+#' each component \eqn{i}{i} takes the best weights found.
 #'
 #' The tail bound is looser than the d.c. bound by a factor that need not
 #' shrink with the piece, so it serves to discard a tail, not to locate a

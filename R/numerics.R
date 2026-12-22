@@ -43,6 +43,11 @@ tol_weight_sum <- 1e-9
 tol_integer <- 1e-9
 
 # Off the ladder.
+# A closed-form `log E_theta[X]` is a difference of log-partitions, wrong by
+# about a rounding of their size: past this size, by more than 1e-6.
+max_log_partition <- 1e-6 / .Machine$double.eps
+# The largest log of a value a double can hold.
+max_log_value <- log(.Machine$double.xmax)
 # Sign test on one multiplier: a few ulps, far below `weight_sqp_tol`.
 tol_multiplier <- 1e-15
 # Generator weights dropped before the exact re-solve, which verifies the

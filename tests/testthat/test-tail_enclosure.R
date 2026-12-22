@@ -424,3 +424,146 @@ test_that("an unbounded cell is refused where there is no tail bound", {
   x <- likelihood(multi(c(0.2, 0.1))) / likelihood(multi(c(0, 0)))
   expect_match(bounding_method(multi, half, x), "no tail bound")
 })
+
+
+# --- Finite suprema that a cruder bound calls infinite --------------------------
+
+test_that("the weights are found where they lie strictly between the atoms", {
+  fam <- gaussian_location_family(d = 2L)
+  orthant <- null_model(fam, h_region(a = -diag(nrow = 2), b = c(0, 0)))
+  engine <- gh_engine(30L)
+  # Finite up both rays only for r_1 in [0.4, 0.6]: not at either atom, nor at
+  # the mixture's own weights once they are unequal.
+  for (w in c(0.7, 0.97)) {
+    mix <- fam(finite_dist(atoms = diag(nrow = 2), weights = c(w, 1 - w)))
+    x <- likelihood(fam(c(0.4, 0.4))) / likelihood(mix)
+    r <- flattest_weights(fam, tail_terms(fam, x), 1L, diag(nrow = 2))
+    expect_equal(r, c(0.5, 0.5))
+    b <- bound_sup(x, orthant, tol = 1e-2, max_splits = 400L, engine = engine)
+    expect_identical(b@status, "converged")
+    grid <- as.matrix(expand.grid(c(0, 1, 3, 10), c(0, 1, 3, 10)))
+    seen <- expectation_at(fam, x, grid, engine = engine)
+    expect_true(all(seen <= b@sup_ub + 1e-6))
+  }
+})
+
+test_that("flattest_weights() covers Poisson coordinates that rise", {
+  one <- poisson_family(1, chart = "log_rate")
+  fam <- product_family(one, one)
+  mix <- fam(finite_dist(atoms = 2 * diag(nrow = 2), weights = c(0.9, 0.1)))
+  terms <- tail_terms(fam, likelihood(fam(c(0.8, 0.8))) / likelihood(mix))
+  V <- rbind(c(1, 1))
+  expect_equal(
+    flattest_weights(fam, terms, 1L, diag(nrow = 2)),
+    c(0.5, 0.5)
+  )
+  expect_true(is.finite(tail_upper(fam, terms, V, diag(nrow = 2))))
+  expect_null(flattest_weights(fam, terms, 1L, -diag(nrow = 2)))
+})
+
+test_that("two or more Poisson samples of equal rate: the tilts cancel", {
+  equal_rates <- function(k) {
+    a <- cbind(1, -diag(nrow = k - 1L))
+    h_region(a = a, b = rep(0, k - 1L), eq = rep(TRUE, k - 1L))
+  }
+  cases <- list(
+    list(exposure = c(1, 1), rates = c(1, 3)),
+    list(exposure = c(1, 1), rates = c(0.3, 0.9)),
+    list(exposure = c(2, 5), rates = c(1, 3)),
+    list(exposure = c(1, 1, 1), rates = c(1, 3, 2.3))
+  )
+  for (case in cases) {
+    k <- length(case$rates)
+    fam <- product_family(lapply(
+      case$exposure,
+      poisson_family,
+      chart = "log_rate"
+    ))
+    pooled <- sum(case$exposure * case$rates) / sum(case$exposure)
+    x <- likelihood(fam(log(case$rates))) / likelihood(fam(log(rep(pooled, k))))
+    b <- bound_sup(x, null_model(fam, equal_rates(k)), tol = 1e-4)
+    # The expectation is one all along the null.
+    expect_identical(b@status, "converged")
+    expect_equal(b@sup_lb, 1, tolerance = 1e-6)
+    expect_equal(b@sup_ub, 1, tolerance = 2e-4)
+  }
+  # A denominator below the pooled rate: this one does diverge.
+  fam <- product_family(
+    poisson_family(1, chart = "log_rate"),
+    poisson_family(1, chart = "log_rate")
+  )
+  x <- likelihood(fam(log(c(1, 3)))) / likelihood(fam(log(c(1.9, 1.9))))
+  b <- bound_sup(x, null_model(fam, equal_rates(2L)), tol = 1e-4)
+  expect_identical(b@sup_ub, Inf)
+  expect_identical(b@status, "stalled")
+  expect_true(is.finite(b@sup_lb))
+  expect_true(nzchar(b@notes))
+})
+
+test_that("Poisson rates in a fixed ratio cancel, whatever the rounding", {
+  one <- poisson_family(1, chart = "log_rate")
+  fam <- product_family(one, one)
+  for (ratio in c(1.3, 2, 3.7, 10)) {
+    null <- null_model(
+      fam,
+      h_region(a = rbind(c(1, -1)), b = log(ratio), eq = TRUE)
+    )
+    below <- log(4 / (1 + ratio) * c(ratio, 1))
+    x <- likelihood(fam(log(c(1, 3)))) / likelihood(fam(below))
+    b <- bound_sup(x, null, tol = 1e-4)
+    expect_identical(b@status, "converged")
+    expect_equal(b@sup_ub, 1, tolerance = 2e-4)
+  }
+})
+
+test_that("a one-sided Poisson null, and Gaussian factors, cancel too", {
+  one <- poisson_family(1, chart = "log_rate")
+  fam <- product_family(one, one)
+  x <- likelihood(fam(log(c(1, 3)))) / likelihood(fam(log(c(2, 2))))
+  null <- null_model(fam, h_region(a = rbind(c(-1, 1)), b = 0))
+  b <- bound_sup(x, null, tol = 1e-3)
+  expect_identical(b@status, "converged")
+  expect_equal(b@sup_ub, 1, tolerance = 2e-3)
+
+  line <- gaussian_location_family(d = 1L)
+  fam <- product_family(line, line)
+  x <- likelihood(fam(c(-0.5, 0.7))) / likelihood(fam(c(0.1, 0.1)))
+  null <- null_model(fam, h_region(a = rbind(c(1, -1)), b = 0, eq = TRUE))
+  b <- bound_sup(x, null, tol = 1e-4)
+  expect_identical(b@status, "converged")
+  expect_equal(b@sup_ub, 1, tolerance = 2e-4)
+})
+
+test_that("the joint Poisson bound holds, with and without rays", {
+  set.seed(1)
+  finite <- 0L
+  for (trial in 1:500) {
+    k <- sample(2:4, 1L)
+    coef <- stats::rnorm(k) * exp(stats::rnorm(k))
+    V <- matrix(stats::rnorm(3L * k), 3L)
+    n_rays <- sample(0:2, 1L)
+    rays <- matrix(sample(-1:2, n_rays * k, replace = TRUE), n_rays, k)
+    bound <- poisson_tilt_sup(coef, V, rays)
+    if (!is.finite(bound)) {
+      next
+    }
+    finite <- finite + 1L
+    lambda <- matrix(stats::rexp(120), 40L)
+    t <- matrix(stats::rexp(40L * n_rays, 0.3), 40L, n_rays)
+    at <- rbind(V, (lambda / rowSums(lambda)) %*% V + t %*% rays)
+    seen <- max(exp(at) %*% coef)
+    expect_lte(seen, bound + 1e-9 * max(1, abs(seen)))
+  }
+  expect_gt(finite, 100L)
+})
+
+test_that("a vertex value lost to rounding is not used", {
+  one <- poisson_family(1, chart = "log_rate")
+  fam <- product_family(one, one)
+  x <- likelihood(fam(log(c(1, 3)))) / likelihood(fam(log(c(2, 2))))
+  value <- vertex_evaluator(fam, x, NULL)
+  expect_equal(value(c(5, 5))$value, 0, tolerance = 1e-9)
+  # Every one of these is one; computed at 40 it overflows.
+  expect_identical(value(c(40, 40))$value, NaN)
+  expect_match(value(c(40, 40))$why, "lost to rounding")
+})

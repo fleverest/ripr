@@ -178,8 +178,17 @@ longest_edge <- function(V, edges) {
 #' A branch-and-bound node: a box plus its cached upper bound and lineage
 #' @keywords internal
 #' @noRd
-node <- function(enc, box, id, parent = NA_integer_, depth = 0L, born = 0L) {
-  box$ub <- enclosure_upper(enc, box)
+node <- function(
+  enc,
+  box,
+  id,
+  parent = NA_integer_,
+  depth = 0L,
+  born = 0L,
+  cap = Inf
+) {
+  # `cap` is the parent's bound: it holds here too, and may be the tighter.
+  box$ub <- min(enclosure_upper(enc, box), cap)
   box$id <- id
   box$parent <- parent
   box$depth <- depth
@@ -357,7 +366,8 @@ branch_and_bound <- function(
         id = next_id + i - 1L,
         parent = parent$id,
         depth = parent$depth + 1L,
-        born = it
+        born = it,
+        cap = parent$ub
       )
     })
     next_id <- next_id + length(kids)

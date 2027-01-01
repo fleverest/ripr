@@ -7,30 +7,46 @@ NULL
 #'
 #' `V` and `rays` are the polyhedron's vertices and rays as rows of natural
 #' parameters. Any upper bound on the supremum will do, `Inf` included.
-#' `NULL` where the family has no rule.
+#' `NULL` where the family has no rule. `err` is the error in `delta`, as from
+#' `tilt_err()`.
 #' @keywords internal
 #' @noRd
 tilt_sup <- new_generic(
   "tilt_sup",
   "family",
-  function(family, V, rays, delta) S7::S7_dispatch()
+  function(family, V, rays, delta, err = 0 * delta) S7::S7_dispatch()
 )
 
-method(tilt_sup, parametric_family) <- function(family, V, rays, delta) NULL
+method(tilt_sup, parametric_family) <- function(
+  family,
+  V,
+  rays,
+  delta,
+  err = 0 * delta
+) {
+  NULL
+}
 
 # Linear in `eta`: `<eta, delta>_Sigma + A(delta)`.
 method(tilt_sup, gaussian_location_family) <- function(
   family,
   V,
   rays,
-  delta
+  delta,
+  err = 0 * delta
 ) {
-  gaussian_tilt_sup(leaf_factors(family), V, rays, delta)
+  gaussian_tilt_sup(leaf_factors(family), V, rays, delta, err)
 }
 
-method(tilt_sup, exponential_family) <- function(family, V, rays, delta) {
+method(tilt_sup, exponential_family) <- function(
+  family,
+  V,
+  rays,
+  delta,
+  err = 0 * delta
+) {
   if (family@name == "product") {
-    return(tilt_sup_product(family, V, rays, delta))
+    return(tilt_sup_product(family, V, rays, delta, err))
   }
   if (family@name == "binomial") {
     # A function of the log-odds `s = eta_1 - eta_2` alone, plus `n delta_2`.
@@ -94,7 +110,7 @@ is_poisson_leaf <- function(leaf) leaf$family@name == "poisson"
 #' taken. A Gaussian rise cancelled by a Poisson fall is not recognised.
 #' @keywords internal
 #' @noRd
-tilt_sup_product <- function(family, V, rays, delta) {
+tilt_sup_product <- function(family, V, rays, delta, err) {
   leaves <- leaf_factors(family)
   gaussian <- vapply(leaves, is_gaussian_leaf, logical(1L))
   poisson <- vapply(leaves, is_poisson_leaf, logical(1L))
@@ -110,7 +126,7 @@ tilt_sup_product <- function(family, V, rays, delta) {
     return(NULL)
   }
   if (any(gaussian)) {
-    per <- c(per, gaussian_tilt_sup(leaves[gaussian], V, rays, delta))
+    per <- c(per, gaussian_tilt_sup(leaves[gaussian], V, rays, delta, err))
   }
   if (any(poisson)) {
     cols <- vapply(leaves[poisson], function(leaf) leaf$cols, integer(1L))
@@ -132,18 +148,67 @@ tilt_sup_product <- function(family, V, rays, delta) {
 }
 
 
-#' The supremum of several Gaussian factors' tilts together: linear, so at a
-#' vertex, or infinite up a ray
+#' The error in a tilt `mu - sum_j r_j nu_j` that accounts for all rounding in
+#' its slopes along rays
+#'
+#' @param size The tilt with every term replaced by its absolute value, or a
+#'   matrix of one per row.
+#' @param n_atoms The number of atoms averaged.
+#' @return A matrix with a row per tilt.
 #' @keywords internal
 #' @noRd
-gaussian_tilt_sup <- function(leaves, V, rays, delta) {
+tilt_err <- function(size, n_atoms = 1L) {
+  # Each term of the dot product `<delta, u>_Sigma` is rounded at most this
+  # often: `2 * n_atoms + 3` times in `delta`, and `2 * d + 3` after. One more
+  # covers the products of those errors.
+  size <- as_row_matrix(size)
+  n_rounded <- 2 * (n_atoms + ncol(size)) + 7
+  n_rounded * .Machine$double.neg.eps * size
+}
+
+
+#' The slopes of Gaussian factors' tilts along rays, and their rounding error
+#'
+#' A tilt by `delta` rises along a ray `u` at the rate `<delta, u>_Sigma`,
+#' summed over the factors, so its supremum is infinite where that is positive.
+#' @param delta,err One tilt per row, and its error, as from `tilt_err()`.
+#' @return `list(slope, err)`, each with a row per tilt and a column per ray.
+#' @keywords internal
+#' @noRd
+gaussian_slopes <- function(leaves, delta, err, rays) {
+  along <- function(x, rays, entry) {
+    Reduce(
+      `+`,
+      lapply(leaves, function(leaf) {
+        x[, leaf$cols, drop = FALSE] %*%
+          entry(leaf$family@params$sigma) %*%
+          t(rays[, leaf$cols, drop = FALSE])
+      })
+    )
+  }
+  list(
+    slope = along(delta, rays, identity),
+    # Bounds the floating-point error of the dot product above.
+    err = along(err, abs(rays), abs)
+  )
+}
+
+
+#' The supremum of several Gaussian factors' tilts together: linear, so at a
+#' vertex, or infinite up a ray
+#'
+#' A slope no larger than its rounding error is taken to be zero.
+#' @keywords internal
+#' @noRd
+gaussian_tilt_sup <- function(leaves, V, rays, delta, err) {
+  up <- gaussian_slopes(leaves, as_row_matrix(delta), as_row_matrix(err), rays)
+  if (any(up$slope > up$err)) {
+    return(Inf)
+  }
   cols <- unlist(lapply(leaves, function(leaf) leaf$cols))
   slope <- unlist(lapply(leaves, function(leaf) {
     as.numeric(leaf$family@mean(as_row_matrix(delta[leaf$cols])))
   }))
-  if (any(rays[, cols, drop = FALSE] %*% slope > rounding_rise(slope))) {
-    return(Inf)
-  }
   constant <- vapply(
     leaves,
     function(leaf) leaf$family@log_partition(as_row_matrix(delta[leaf$cols])),
@@ -151,8 +216,6 @@ gaussian_tilt_sup <- function(leaves, V, rays, delta) {
   )
   max(V[, cols, drop = FALSE] %*% slope) + sum(constant)
 }
-
-rounding_rise <- function(slope) tol_ray_rise * sqrt(sum(slope^2))
 
 
 #' The supremum of `sum_k coef_k exp(eta_k)` over a polyhedron, bounded
@@ -270,8 +333,10 @@ tail_terms <- function(family, x) {
 #' @noRd
 tail_log_bound <- function(family, terms, i, r, V, rays) {
   on <- r > 0
-  delta <- terms$mu[i, ] - colSums(r[on] * terms$nu[on, , drop = FALSE])
-  tilt_sup(family, V, rays, delta) -
+  nu <- terms$nu[on, , drop = FALSE]
+  delta <- terms$mu[i, ] - colSums(r[on] * nu)
+  err <- tilt_err(abs(terms$mu[i, ]) + colSums(r[on] * abs(nu)), sum(on))
+  tilt_sup(family, V, rays, delta, err) -
     terms$a_mu[[i]] +
     sum(r[on] * (terms$a_nu[on] + log(r[on] / terms$w[on])))
 }
@@ -324,21 +389,22 @@ tail_candidates <- function(family, terms, i, V) {
 #' @noRd
 flattest_weights <- function(family, terms, i, rays) {
   n <- length(terms$w)
-  gaps <- terms$mu[rep(i, n), , drop = FALSE] - terms$nu
+  mu <- terms$mu[rep(i, n), , drop = FALSE]
+  gaps <- mu - terms$nu
+  leaves <- leaf_factors(family)
+  gaussian <- vapply(leaves, is_gaussian_leaf, logical(1L))
   # (J, .): one column per rate that must not be positive.
-  slopes <- NULL
-  shifts <- NULL
-  for (leaf in leaf_factors(family)) {
-    u <- rays[, leaf$cols, drop = FALSE]
-    gap <- gaps[, leaf$cols, drop = FALSE]
-    if (is_gaussian_leaf(leaf)) {
-      slope <- leaf$family@mean(gap) %*% t(u)
-      slopes <- if (is.null(slopes)) slope else slopes + slope
-    } else if (is_poisson_leaf(leaf) && any(u > 0)) {
-      shifts <- cbind(shifts, gap)
+  rates <- NULL
+  if (any(gaussian)) {
+    err <- tilt_err(abs(mu) + abs(terms$nu))
+    up <- gaussian_slopes(leaves[gaussian], gaps, err, rays)
+    rates <- up$slope - up$err
+  }
+  for (leaf in leaves) {
+    if (is_poisson_leaf(leaf) && any(rays[, leaf$cols] > 0)) {
+      rates <- cbind(rates, gaps[, leaf$cols, drop = FALSE])
     }
   }
-  rates <- cbind(slopes, shifts)
   if (is.null(rates)) {
     return(NULL)
   }
@@ -480,26 +546,28 @@ slab_boxes <- function(enclosure, geometry, lo, hi, turn = 0L, cuts = 0L) {
 #'
 #' Component `i` grows along `u` at the exact rate `min_j <mu_i - nu_j, u>`
 #' in the covariance's inner product. Its maximum over the cone's unit
-#' simplex of ray weights is a linear programme, solved exactly; a positive
-#' optimum is a direction of divergence, and none means a finite supremum.
+#' simplex of ray weights is a linear programme, solved exactly. Each slope is
+#' first lowered by its rounding error, so a positive optimum is a direction of
+#' divergence and not rounding. None means a finite supremum, a rate within
+#' rounding of zero being taken as zero.
 #' Returns the ray weights, or `NULL`.
 #' @keywords internal
 #' @noRd
 gaussian_divergence <- function(family, terms, U_eta) {
   p <- nrow(U_eta)
   for (i in seq_along(terms$pi)) {
-    gaps <- terms$mu[rep(i, nrow(terms$nu)), , drop = FALSE] - terms$nu
+    mu <- terms$mu[rep(i, nrow(terms$nu)), , drop = FALSE]
+    err <- tilt_err(abs(mu) + abs(terms$nu))
     # (J, p): the slope of atom j's bound along ray k.
-    slopes <- family@mean(gaps) %*% t(U_eta)
+    up <- gaussian_slopes(leaf_factors(family), mu - terms$nu, err, U_eta)
     # Variables (c_1, ..., c_p, t); rows are `b + a x >= 0`.
     h <- rbind(
-      cbind(0, 0, slopes, -1),
+      cbind(0, 0, up$slope - up$err, -1),
       cbind(0, 0, diag(nrow = p), 0),
       c(0, 1, rep(-1, p), 0)
     )
     lp <- lp_maximise(h, c(rep(0, p), 1))
-    # A rate of rounding's size is a tie, not a divergence.
-    if (!is.null(lp) && lp$value > tol_ray_rise * max(abs(slopes))) {
+    if (!is.null(lp) && lp$value > 0) {
       return(lp$at[seq_len(p)])
     }
   }
@@ -554,9 +622,11 @@ gaussian_divergence <- function(family, terms, U_eta) {
 #' stays put the other way.
 #'
 #' For [gaussian_location_family()] the test for an infinite supremum is
-#' exact, and the part's status `"diverges"` names a direction. For the other
-#' families an infinite tail bound is not a proof, and the part ends
-#' `"stalled"` with a note.
+#' exact up to rounding, and the part's status `"diverges"` names a direction.
+#' A growth rate within its rounding error of zero is taken to be zero, as
+#' when a denominator's atom is the projection of the numerator's onto the
+#' null. For the other families an infinite tail bound is not a proof, and the
+#' part ends `"stalled"` with a note.
 #'
 #' [bound_sup()] uses it over the unbounded cells of a null in a natural
 #' chart, for the Gaussian, gamma, Poisson, negative binomial and binomial
@@ -610,7 +680,6 @@ cell_geometry <- function(family, cell) {
   U <- rbind(g$r, g$l, -g$l)
   U <- U / sqrt(rowSums(U^2))
   base <- g$v
-  origin <- base[rep(1L, nrow(U)), , drop = FALSE]
   n_rays <- nrow(g$r)
   n_lines <- nrow(g$l)
   list(
@@ -623,8 +692,9 @@ cell_geometry <- function(family, cell) {
       n_rays + seq_len(n_lines)
     ),
     # The step in natural parameters along each ray. `tilt_sup()` reads it
-    # only through coordinates in which the chart is affine.
-    U_eta = to_natural(family, origin + U) - to_natural(family, origin),
+    # only through coordinates in which the chart is affine. Taken from zero,
+    # not from a vertex, whose size would add to the rounding.
+    U_eta = to_natural(family, U) - to_natural(family, 0 * U),
     coords = free_coordinates(cell)
   )
 }

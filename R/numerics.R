@@ -66,8 +66,9 @@ vertex_gl_nodes <- 60L
 dc_anchor_share <- 0.1
 dc_anchor_steps <- 25L
 
-# The bound on tails. A slope along a ray below `tol_ray_rise` of the
-# slope's size is rounding. The first cut along each ray is at
+# The bound on tails. A difference of two rates along a ray, or what is left of
+# a cancelled Poisson coefficient, is rounding below `tol_ray_rise` (Gaussian
+# slopes have their own, from `tilt_err()`). The first cut along each ray is at
 # `tail_first_cut` times the reach of the atoms and vertices; a cell may
 # have `tail_max_rays` rays, and an unbounded piece still infinite after
 # `tail_max_cuts` cuts along rays is given up. The weights start from

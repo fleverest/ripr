@@ -378,6 +378,71 @@ test_that("Gaussian divergence is decided exactly, on the cone and not its rays"
   expect_true(all(seen <= ok@sup_ub + 1e-6))
 })
 
+test_that("a Gaussian slope is within its rounding error of the exact one", {
+  # Fractions no double holds, far from zero so that the tilt cancels.
+  q <- function(n, offset = "0") {
+    x <- paste0(sample(-999L:999L, n, TRUE), "/", sample(1001L:1999L, n, TRUE))
+    rcdd::qpq(x, rep(offset, n))
+  }
+  d <- 3L
+  set.seed(1)
+  for (n_atoms in c(1L, 20L)) {
+    for (offset in c("0", "1000")) {
+      mu <- matrix(q(d, offset), 1L)
+      nu <- matrix(q(n_atoms * d, offset), n_atoms)
+      u <- matrix(q(d), 1L)
+      r <- matrix(rep(paste0("1/", n_atoms), n_atoms), 1L)
+      root <- matrix(q(d * d), d)
+      sigma <- rcdd::qmatmult(root, t(root))
+      tilt <- rcdd::qmq(mu, rcdd::qmatmult(r, nu))
+      exact <- rcdd::qmatmult(rcdd::qmatmult(matrix(tilt, 1L), sigma), t(u))
+      fam <- gaussian_location_family(d, sigma = matrix(rcdd::q2d(sigma), d))
+      mu <- rcdd::q2d(mu)
+      nu <- matrix(rcdd::q2d(nu), n_atoms)
+      up <- gaussian_slopes(
+        leaf_factors(fam),
+        as_row_matrix(mu - colMeans(nu)),
+        tilt_err(abs(mu) + colMeans(abs(nu)), n_atoms),
+        matrix(rcdd::q2d(u), 1L)
+      )
+      gap <- rcdd::qmq(rcdd::d2q(as.numeric(up$slope)), as.character(exact))
+      expect_lte(abs(rcdd::q2d(gap)), as.numeric(up$err))
+    }
+  }
+})
+
+test_that("a growth rate of zero up to rounding is a tie, not a divergence", {
+  # The denominator is the alternative's projection onto the null, so the
+  # expectation is one all along it.
+  tie <- function(sigma, offset, shift = 0) {
+    fam <- gaussian_location_family(d = 2L, sigma = sigma)
+    region <- h_region(a = rbind(c(1, -1)), b = offset, eq = TRUE)
+    mu <- c(-0.5, 0.7)
+    w <- solve(sigma, c(1, 1))
+    nu <- sum(w * (mu - c(offset, 0))) / sum(w) + c(offset, 0) - shift
+    x <- likelihood(fam(mu)) / likelihood(fam(nu))
+    bound_sup(x, null_model(fam, region), tol = 1e-3)
+  }
+  for (sigma in list(diag(nrow = 2), matrix(c(2, 0.9, 0.9, 1), 2L))) {
+    for (offset in c(0, 10)) {
+      b <- tie(sigma, offset)
+      expect_identical(b@status, "converged")
+      expect_equal(b@sup_ub, 1, tolerance = 2e-3)
+    }
+    # A rate far smaller than the atoms, but no rounding error.
+    expect_identical(tie(sigma, 0, shift = 1e-12)@status, "diverges")
+  }
+  # A product's Gaussian factors tell the two apart as well.
+  one <- gaussian_location_family(d = 1L)
+  fam <- product_family(one, one)
+  tail <- function(shift) {
+    x <- likelihood(fam(c(-0.5, 0.7))) / likelihood(fam(c(0.1, 0.1) - shift))
+    tail_upper(fam, tail_terms(fam, x), rbind(c(0, 0)), rbind(c(1, 1)))
+  }
+  expect_equal(tail(0), 1)
+  expect_identical(tail(1e-12), Inf)
+})
+
 test_that("a wedge of two gamma rates: a valid bound, and the record keeps rays", {
   fam <- product_family(gamma_family(shape = 2), gamma_family(shape = 2))
   wedge <- null_model(

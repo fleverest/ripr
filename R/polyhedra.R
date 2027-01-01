@@ -326,6 +326,28 @@ without_rng <- function(expr) {
 }
 
 
+#' Maximise `<objective, x>` over `{x : b + a x >= 0}`, by exact arithmetic
+#'
+#' `h` has a row `(0, b, a)` per inequality, as cddlib does. Returns
+#' `list(value, at)`, or `NULL` unless there is an optimum.
+#' @keywords internal
+#' @noRd
+lp_maximise <- function(h, objective) {
+  lp <- without_rng(rcdd::lpcdd(
+    rcdd::d2q(h),
+    rcdd::d2q(objective),
+    minimize = FALSE
+  ))
+  if (!identical(lp$solution.type, "Optimal")) {
+    return(NULL)
+  }
+  list(
+    value = rcdd::q2d(lp$optimal.value),
+    at = rcdd::q2d(lp$primal.solution)
+  )
+}
+
+
 #' Convert a rational representation to the other one
 #'
 #' The exact double-description step, in rationals.

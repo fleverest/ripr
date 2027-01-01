@@ -642,8 +642,8 @@ outright:</p>
 <span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a><span class="fu">bound_sup</span>(Y, null)</span>
 <span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="co">#&gt; Error:</span></span>
 <span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="co">#&gt; ! Cannot bound:</span></span>
-<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a><span class="co">#&gt; The d.c. enclosure cannot bound gaussian_location_family expectations over this halfspace_region, because the region is unbounded.</span></span>
-<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">#&gt; Bounds over unbounded regions are not implemented yet.</span></span></code></pre></div>
+<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a><span class="co">#&gt; The d.c. enclosure cannot bound gaussian_location_family expectations over this halfspace_region, because the region is unbounded, and its tails need a ratio of finite mixtures of the family&#39;s members.</span></span>
+<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">#&gt; `estimate_sup()` can still approximate a least upper bound.</span></span></code></pre></div>
 <p><code>estimate_sup()</code> still works here as it needs no bounding
 method, only a search. The Gaussian sample space cannot be enumerated,
 so the expectation at each parameter is taken by quadrature instead: the

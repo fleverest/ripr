@@ -230,3 +230,27 @@ test_that("a search that runs out of splits says so", {
   expect_identical(res$status, "budget")
   expect_identical(res$iterations, 3L)
 })
+
+# The Lipschitz toy with a valid bound that loosens as boxes shrink.
+loosening_enclosure <- S7::new_class(
+  "loosening_enclosure",
+  parent = lipschitz_enclosure,
+  constructor = function() {
+    S7::new_object(lipschitz_enclosure(g = function(theta) 0, L = 0))
+  }
+)
+
+S7::method(enclosure_upper, loosening_enclosure) <- function(enclosure, box) {
+  1 / min(stats::dist(box$V))
+}
+
+test_that("splitting never loosens the bound", {
+  enc <- loosening_enclosure()
+  roots <- enclosure_roots(enc, simplex_region(vertices = diag(nrow = 3)))
+  res <- branch_and_bound(enc, roots, tol = 0.1, max_iter = 20L)
+  root_ub <- enclosure_upper(enc, roots[[1L]])
+
+  expect_identical(res$bound, root_ub)
+  expect_identical(res$trace, rep(root_ub, 20L))
+  expect_lte(max(vapply(res$history, `[[`, numeric(1L), "ub")), root_ub)
+})

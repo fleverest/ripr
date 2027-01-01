@@ -74,12 +74,7 @@ dc_or_refusal <- function(family, cell, x) {
   if (is_point_of(family, cell)) {
     return(point_enclosure())
   }
-  why <- if (!is_bounded(cell)) {
-    list(
-      because = "the region is unbounded",
-      remedy = "Bounds over unbounded regions are not implemented yet."
-    )
-  } else if (!S7_inherits(x, likelihood_ratio)) {
+  why <- if (!S7_inherits(x, likelihood_ratio)) {
     list(
       because = paste0(
         "it needs a variable that is never negative, and a `",
@@ -107,10 +102,59 @@ dc_or_refusal <- function(family, cell, x) {
       }
     )
   }
-  if (is.null(why)) {
+  if (is.null(why) && is_bounded(cell)) {
     return(dc_enclosure())
   }
+  if (is.null(why)) {
+    why <- tail_obstruction(family, cell, x)
+  }
+  if (is.null(why)) {
+    return(tail_enclosure())
+  }
   refusal_message("The d.c. enclosure", why, family, cell)
+}
+
+
+#' Why the tail bound cannot cover an unbounded cell, or `NULL`
+#' @keywords internal
+#' @noRd
+tail_obstruction <- function(family, cell, x) {
+  g <- cell@generators
+  n_rays <- nrow(g$r) + 2L * nrow(g$l)
+  terms <- tail_terms(family, x)
+  if (is.null(terms)) {
+    return(list(
+      because = paste0(
+        "the region is unbounded, and its tails need a ratio of finite ",
+        "mixtures of the family's members"
+      ),
+      remedy = "`estimate_sup()` can still approximate a least upper bound."
+    ))
+  }
+  if (n_rays > tail_max_rays) {
+    return(list(
+      because = paste0(
+        "the region is unbounded along ",
+        n_rays,
+        " rays, more than the ",
+        tail_max_rays,
+        " its tails can be cut along"
+      ),
+      remedy = "State the null as a union of regions with fewer rays each."
+    ))
+  }
+  eta <- to_natural(family, g$v)
+  none <- matrix(0, 0L, ncol(eta))
+  if (is.null(tilt_sup(family, eta, none, terms$mu[1L, ] - terms$nu[1L, ]))) {
+    return(list(
+      because = "the region is unbounded, and this family has no tail bound",
+      remedy = paste0(
+        "Tails are bounded for the Gaussian, gamma, Poisson, negative ",
+        "binomial and binomial families and their products."
+      )
+    ))
+  }
+  NULL
 }
 
 

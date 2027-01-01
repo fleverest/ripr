@@ -37,8 +37,9 @@ Monte Carlo is refused.}
 }
 \value{
 A data frame with \code{part}, \code{cell}, \code{id}, \code{parent}, \code{depth}, \code{born},
-\code{retired}, \code{fate}, \code{upper}, \code{volume} and a \code{vertices} list column, plus the
-\link{ripr_bound} itself in the \code{"bound"} attribute and the per-iteration
+\code{retired}, \code{fate}, \code{upper}, \code{volume} and list columns \code{vertices} and
+\code{rays}, plus the \link{ripr_bound} itself in the \code{"bound"} attribute and the
+per-iteration
 bound in \code{"trace"}. It is the same \link{ripr_bound} that \code{\link[=bound_sup]{bound_sup()}}
 returns.
 }
@@ -51,7 +52,9 @@ draws the partition at every step.
 \details{
 Each cell is a separate run and \code{id} restarts at 1 in each, so group by
 \code{cell} before matching \code{parent}. A triangulated part contributes one tree per
-cell. A point cell contributes a single root node.
+cell. A point cell contributes a single root node. An unbounded piece of an
+unbounded cell (see \code{\link[=tail_enclosure]{tail_enclosure()}}) is its \code{vertices} plus the cone of
+its \code{rays}, and has infinite \code{volume}; \code{rays} is \code{NULL} for a bounded node.
 }
 \examples{
 fam <- multinomial_family(n_trials = 4L, k = 3L)

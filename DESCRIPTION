@@ -87,6 +87,7 @@ Collate:
     'sqp.R'
     'step_rules.R'
     'steps.R'
+    'tail_enclosure.R'
     'triangulate.R'
     'weights.R'
     'zzz.R'

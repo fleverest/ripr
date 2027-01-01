@@ -61,9 +61,11 @@ ways along it, which would be the whole line again: a piece far out one way
 stays put the other way.
 
 For \code{\link[=gaussian_location_family]{gaussian_location_family()}} the test for an infinite supremum is
-exact, and the part's status \code{"diverges"} names a direction. For the other
-families an infinite tail bound is not a proof, and the part ends
-\code{"stalled"} with a note.
+exact up to rounding, and the part's status \code{"diverges"} names a direction.
+A growth rate within its rounding error of zero is taken to be zero, as
+when a denominator's atom is the projection of the numerator's onto the
+null. For the other families an infinite tail bound is not a proof, and the
+part ends \code{"stalled"} with a note.
 
 \code{\link[=bound_sup]{bound_sup()}} uses it over the unbounded cells of a null in a natural
 chart, for the Gaussian, gamma, Poisson, negative binomial and binomial
